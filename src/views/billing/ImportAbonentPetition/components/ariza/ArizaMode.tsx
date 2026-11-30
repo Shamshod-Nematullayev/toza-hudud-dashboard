@@ -48,6 +48,9 @@ interface ArizaModeProps {
   rowsDublicate?: any[];
   allPaymentsSumOnDublicate?: number;
   onToggleAdjustmentApplied?: (applied: boolean) => void;
+  isDhjReady?: boolean;
+  arizaLoading?: boolean;
+  tariffsLoading?: boolean;
 }
 
 /** Ariza kiritishda DHJ jadvalidan faqat oxirgi oylar ko'rsatiladi — sahifa cho'zilmasligi uchun */
@@ -224,7 +227,10 @@ export function ArizaMode({
   onCancelAriza,
   rowsDublicate = [],
   allPaymentsSumOnDublicate = 0,
-  onToggleAdjustmentApplied
+  onToggleAdjustmentApplied,
+  isDhjReady = true,
+  arizaLoading = false,
+  tariffsLoading = false
 }: ArizaModeProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -363,14 +369,14 @@ export function ArizaMode({
         <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
           <Button
             id="tour-import-confirm-action"
-            startIcon={<UploadFileOutlined />}
+            startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
             sx={{ flex: 1, py: 1.2 }}
             variant="contained"
             color="primary"
             onClick={handlePrimaryButtonClick}
-            disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading)}
+            disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading && isDhjReady && !arizaLoading && !tariffsLoading)}
           >
-            {t('buttons.submitEntry')}
+            {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
           </Button>
           <Button
             startIcon={<Close />}
@@ -944,14 +950,14 @@ export function ArizaMode({
       <Stack direction="row" spacing={1} sx={{ flexShrink: 0, pt: 0.5 }}>
         <Button
           id="tour-import-confirm-action"
-          startIcon={<UploadFileOutlined />}
+          startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
           sx={{ flex: 1, py: 1 }}
           variant="contained"
           color="primary"
           onClick={handlePrimaryButtonClick}
-          disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading)}
+          disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading && isDhjReady && !arizaLoading && !tariffsLoading)}
         >
-          {t('buttons.submitEntry')}
+          {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
         </Button>
         <Button startIcon={<Close />} sx={{ flex: 0.5, py: 1 }} variant="contained" color="error" disabled={isLoading} onClick={onCancelAriza}>
           {t('buttons.cancel')}

@@ -21,6 +21,7 @@ export interface IAriza {
   document_number: number;
   licshet: string;
   comment: string;
+  gpsReason?: string;
   aktSummasi: number;
   aktSummCounts: {
     total: number;

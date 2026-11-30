@@ -33,6 +33,9 @@ interface ManualEntryModeProps {
   manualActDocumentTypes: any[];
   enteringMode: 'ariza' | 'manual';
   onToggleAdjustmentApplied?: (applied: boolean) => void;
+  isDhjReady?: boolean;
+  arizaLoading?: boolean;
+  tariffsLoading?: boolean;
 }
 
 export function ManualEntryMode({
@@ -59,7 +62,10 @@ export function ManualEntryMode({
   isLoading,
   manualActDocumentTypes,
   enteringMode,
-  onToggleAdjustmentApplied
+  onToggleAdjustmentApplied,
+  isDhjReady = true,
+  arizaLoading = false,
+  tariffsLoading = false
 }: ManualEntryModeProps) {
   const theme = useTheme();
 
@@ -251,16 +257,19 @@ export function ManualEntryMode({
           </TextField>
           <Button
             variant="contained"
-            startIcon={<FileUploadOutlinedIcon />}
+            startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <FileUploadOutlinedIcon />}
             disabled={
               isLoading ||
+              arizaLoading ||
+              !isDhjReady ||
+              tariffsLoading ||
               (aktType === 'gps' && photos.length === 0) ||
               (!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading) && enteringMode !== 'manual')
             }
             onClick={handlePrimaryButtonClick}
             sx={{ px: 3 }}
           >
-            {t('buttons.submitEntry')}
+            {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
           </Button>
           {aktType === 'gps' && (
             <Button variant="contained" color="success" disabled={isLoading} onClick={() => setOpenPasteImageDialog(true)}>

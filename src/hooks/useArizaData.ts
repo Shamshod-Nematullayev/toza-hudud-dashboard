@@ -21,6 +21,8 @@ interface UseArizaDataReturn {
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  isDhjReady: boolean;
+  loadedResidentId: number | null;
 }
 
 export function useArizaData(ariza: IAriza | null, manualResidentId?: number | null): UseArizaDataReturn {
@@ -29,6 +31,7 @@ export function useArizaData(ariza: IAriza | null, manualResidentId?: number | n
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [allPaymentsSumOnDublicate, setAllPaymentsSumOnDuplicate] = useState<number>(0);
+  const [loadedResidentId, setLoadedResidentId] = useState<number | null>(null);
 
   const transformRows = (data: any[]): IRow[] =>
     data.map((row, i) => ({
@@ -49,26 +52,44 @@ export function useArizaData(ariza: IAriza | null, manualResidentId?: number | n
         ? manualResidentId
         : null;
 
+  useEffect(() => {
+    // Abonent o'zgarganda eskirgan DHJ qatorlari darhol tozalanadi
+    setRows([]);
+    setRowsDuplicate([]);
+    setLoadedResidentId(null);
+    setAllPaymentsSumOnDuplicate(0);
+    setError(null);
+  }, [effectiveResidentId]);
+
   const fetchData = useCallback(async () => {
     if (!effectiveResidentId) {
       setRows([]);
       setRowsDuplicate([]);
+      setLoadedResidentId(null);
       setAllPaymentsSumOnDuplicate(0);
       return;
     }
+
+    const currentTargetId = effectiveResidentId;
 
     try {
       setLoading(true);
       setError(null);
 
-      const rows = await getAbonentDxjByResidentId(effectiveResidentId);
+      const resRows = await getAbonentDxjByResidentId(currentTargetId);
 
-      const mappedRows = transformRows(rows);
+      // Agar so'rov vaqtida boshqa abonent tanlangan bo'lsa, eskirgan ma'lumot saqlanmaydi
+      if (currentTargetId !== effectiveResidentId) return;
 
+      const mappedRows = transformRows(resRows);
       setRows(mappedRows);
+      setLoadedResidentId(currentTargetId);
+
       if ((ariza?.document_type === 'dvaynik' || ariza?.document_type === 'yashovchi_kuchirish') && ariza.ikkilamchi_licshet) {
         const abonentData = await getAbonentDataByAccountnumber(ariza.ikkilamchi_licshet);
+        if (currentTargetId !== effectiveResidentId) return;
         const responseDublicateRows = await getAbonentDxjByResidentId(abonentData.id);
+        if (currentTargetId !== effectiveResidentId) return;
         const mappedRowsDublicate = transformRows(responseDublicateRows);
         const sumOnDublicate = mappedRowsDublicate.reduce((sum, row) => sum + row.allPaymentsSum, 0);
         setAllPaymentsSumOnDuplicate(sumOnDublicate);
@@ -78,10 +99,15 @@ export function useArizaData(ariza: IAriza | null, manualResidentId?: number | n
         setAllPaymentsSumOnDuplicate(0);
       }
     } catch (err) {
+      if (currentTargetId !== effectiveResidentId) return;
       const message = err instanceof Error ? err.message : 'Failed to fetch ariza data';
       setError(message);
+      setRows([]);
+      setLoadedResidentId(null);
     } finally {
-      setLoading(false);
+      if (currentTargetId === effectiveResidentId) {
+        setLoading(false);
+      }
     }
   }, [ariza?._id, ariza?.document_type, ariza?.ikkilamchi_licshet, effectiveResidentId]);
 
@@ -89,12 +115,20 @@ export function useArizaData(ariza: IAriza | null, manualResidentId?: number | n
     fetchData();
   }, [fetchData]);
 
+  const isDhjReady =
+    Boolean(effectiveResidentId) &&
+    loadedResidentId === effectiveResidentId &&
+    !loading &&
+    !error;
+
   return {
     rows,
     rowsDublicate,
     allPaymentsSumOnDublicate,
     loading,
     error,
-    refetch: fetchData
+    refetch: fetchData,
+    isDhjReady,
+    loadedResidentId
   };
 }

@@ -57,7 +57,10 @@ function FindedDataTable() {
     autoAdjustEnabled,
     setAutoAdjustEnabled,
     pendingActModalInfo,
-    setPendingActModalInfo
+    setPendingActModalInfo,
+    isDhjReady,
+    arizaLoading,
+    tariffsLoading
   } = useFindedTableLogic();
   const { isLoading } = useLoaderStore();
   const { pdfFileLoading } = useUiStore();
@@ -161,6 +164,9 @@ function FindedDataTable() {
         manualActDocumentTypes={manualActDocumentTypes}
         enteringMode={enteringMode}
         onToggleAdjustmentApplied={setAutoAdjustEnabled}
+        isDhjReady={isDhjReady}
+        arizaLoading={arizaLoading}
+        tariffsLoading={tariffsLoading}
       />
     );
   } else if (!ariza && !pdfFileLoading) {
@@ -201,6 +207,9 @@ function FindedDataTable() {
         rowsDublicate={rowsDublicate}
         allPaymentsSumOnDublicate={allPaymentsSumOnDublicate}
         onToggleAdjustmentApplied={setAutoAdjustEnabled}
+        isDhjReady={isDhjReady}
+        arizaLoading={arizaLoading}
+        tariffsLoading={tariffsLoading}
       />
     );
   }

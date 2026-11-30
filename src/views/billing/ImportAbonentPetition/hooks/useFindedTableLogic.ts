@@ -208,7 +208,9 @@ export function useFindedTableLogic() {
     rows,
     rowsDublicate,
     allPaymentsSumOnDublicate,
-    loading: arizaLoading
+    loading: arizaLoading,
+    isDhjReady,
+    loadedResidentId
   } = useArizaData(ariza as IAriza | null, manualResidentIdForDh);
   const [rowAfterAkt, setRowAfterAkt] = useState<IRow | null>(null);
 
@@ -486,6 +488,17 @@ export function useFindedTableLogic() {
     const validAriza = hasValidAriza(ariza as IAriza | null);
     if (enteringMode !== 'manual' && !validAriza) return toast.error('Ariza tanlanmadi');
 
+    const targetResidentId = enteringMode === 'manual' ? abonentData?.id : (ariza as any)?.abonentId;
+    if (!targetResidentId) {
+      return toast.error("Abonent ma'lumotlari aniqlanmadi");
+    }
+    if (arizaLoading || !isDhjReady || loadedResidentId !== targetResidentId) {
+      return toast.error("Abonentning DHJ jadvali to'liq yuklanmaguncha akt kiritib bo'lmaydi! Iltimos, yuklanishini kuting.");
+    }
+    if (tariffsLoading) {
+      return toast.error("Tariflar yuklanmoqda, iltimos kuting...");
+    }
+
     if (enteringMode !== 'manual' && validAriza && ariza?.document_type === 'dvaynik') {
       const transferAmount = Number(allPaymentsSumOnDublicate || 0);
       if (transferAmount > 0) {
@@ -610,6 +623,9 @@ export function useFindedTableLogic() {
     autoAdjustEnabled,
     setAutoAdjustEnabled,
     pendingActModalInfo,
-    setPendingActModalInfo
+    setPendingActModalInfo,
+    isDhjReady,
+    arizaLoading,
+    tariffsLoading
   };
 }

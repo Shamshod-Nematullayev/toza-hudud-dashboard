@@ -31,8 +31,19 @@ function RecalculatorAbonent() {
     rowsDhjTable,
     hisoblandiJadval,
     setHisoblandiJadval,
-    abonentData
+    abonentData,
+    dhjResidentId,
+    isDhjFullyLoaded,
+    isDhjLoading
   } = useStore();
+
+  const isDhjReady =
+    Boolean(abonentData?.id) &&
+    dhjResidentId === abonentData.id &&
+    isDhjFullyLoaded &&
+    !isDhjLoading;
+
+  const isTariffReady = hisoblandiJadval.length > 0;
 
   const [currentTotal, setCurrentTotal] = useState(0);
   const [withQQS, setWithQQS] = useState(0);
@@ -47,6 +58,14 @@ function RecalculatorAbonent() {
 
   /** Xato bo'lsa toast ko'rsatadi va false qaytaradi */
   const checkDates = () => {
+    if (!isDhjReady) {
+      toast.error("Abonentning DHJ jadvali to'liq yuklanmaguncha qayta hisob kiritib bo'lmaydi! Iltimos kuting.");
+      return false;
+    }
+    if (!isTariffReady) {
+      toast.error("Tariflar to'liq yuklanmagan! Iltimos kuting.");
+      return false;
+    }
     if (!startDate?.isValid() || !endDate?.isValid()) {
       toast.error('Sanalarni kiriting');
       return false;
@@ -92,6 +111,11 @@ function RecalculatorAbonent() {
     toYear: number;
     yashovchilar?: number;
   }) => {
+    if (!isDhjReady || !isTariffReady) {
+      setCurrentTotal(0);
+      setWithQQS(0);
+      return;
+    }
     if (aktType === 'gps') {
       let summ = 0;
       let withNdsSumm = 0;
@@ -310,46 +334,52 @@ function RecalculatorAbonent() {
         {/* Debitor / Kreditor tugmalari */}
         <Grid size={{ xs: 12, sm: 3.2, md: 3.4 }} id="tour-debitor-kreditor">
           <Stack direction="row" spacing={1}>
-            <Tooltip title={`${t('recalculator.debitor')} — Qarz qo'shiladi (manfiy summa)`} arrow>
-              <Button
-                variant="contained"
-                color="error"
-                size="small"
-                fullWidth
-                onClick={handleAddButtonClick}
-                startIcon={<TrendingDownIcon sx={{ fontSize: '15px' }} />}
-                sx={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  borderRadius: 1.5,
-                  textTransform: 'none',
-                  py: 0.7,
-                  boxShadow: 'none'
-                }}
-              >
-                {t('recalculator.debitor')} (-)
-              </Button>
+            <Tooltip title={!isDhjReady ? "DHJ jadvali to'liq yuklanmoqda..." : `${t('recalculator.debitor')} — Qarz qo'shiladi (manfiy summa)`} arrow>
+              <span>
+                <Button
+                  variant="contained"
+                  color="error"
+                  size="small"
+                  fullWidth
+                  disabled={!isDhjReady || !isTariffReady}
+                  onClick={handleAddButtonClick}
+                  startIcon={<TrendingDownIcon sx={{ fontSize: '15px' }} />}
+                  sx={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    borderRadius: 1.5,
+                    textTransform: 'none',
+                    py: 0.7,
+                    boxShadow: 'none'
+                  }}
+                >
+                  {t('recalculator.debitor')} (-)
+                </Button>
+              </span>
             </Tooltip>
 
-            <Tooltip title={`${t('recalculator.kreditor')} — Qarz kamayadi (musbat summa)`} arrow>
-              <Button
-                variant="contained"
-                color="success"
-                size="small"
-                fullWidth
-                onClick={handleRemoveButtonClick}
-                startIcon={<TrendingUpIcon sx={{ fontSize: '15px' }} />}
-                sx={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  borderRadius: 1.5,
-                  textTransform: 'none',
-                  py: 0.7,
-                  boxShadow: 'none'
-                }}
-              >
-                {t('recalculator.kreditor')} (+)
-              </Button>
+            <Tooltip title={!isDhjReady ? "DHJ jadvali to'liq yuklanmoqda..." : `${t('recalculator.kreditor')} — Qarz kamayadi (musbat summa)`} arrow>
+              <span>
+                <Button
+                  variant="contained"
+                  color="success"
+                  size="small"
+                  fullWidth
+                  disabled={!isDhjReady || !isTariffReady}
+                  onClick={handleRemoveButtonClick}
+                  startIcon={<TrendingUpIcon sx={{ fontSize: '15px' }} />}
+                  sx={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    borderRadius: 1.5,
+                    textTransform: 'none',
+                    py: 0.7,
+                    boxShadow: 'none'
+                  }}
+                >
+                  {t('recalculator.kreditor')} (+)
+                </Button>
+              </span>
             </Tooltip>
           </Stack>
         </Grid>

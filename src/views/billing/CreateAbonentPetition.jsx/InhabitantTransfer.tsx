@@ -201,22 +201,25 @@ export function InhabitantTransferSummary() {
 
   useEffect(() => {
     setToRows([]);
+    useStore.getState().setDhjResidentId2(null);
+    useStore.getState().setDhj2FullyLoaded(false);
     if (!abonentData2?.id || abonentData2.id <= 0) return;
     let cancelled = false;
     api.get('/billing/get-abonent-dxj-by-id', { params: { residentId: abonentData2.id } }).then(({ data }) => {
       if (cancelled || !data?.ok) return;
-      setToRows(
-        data.rows.map((row: any, i: number) => ({
-          id: i + 1,
-          davr: row.period,
-          saldo_n: row.nSaldo,
-          nachis: row.accrual,
-          saldo_k: row.kSaldo,
-          akt: row.actAmount,
-          yashovchilar_soni: row.inhabitantCount,
-          allPaymentsSum: row.allPaymentsSum
-        }))
-      );
+      const mapped = data.rows.map((row: any, i: number) => ({
+        id: i + 1,
+        davr: row.period,
+        saldo_n: row.nSaldo,
+        nachis: row.accrual,
+        saldo_k: row.kSaldo,
+        akt: row.actAmount,
+        yashovchilar_soni: row.inhabitantCount,
+        allPaymentsSum: row.allPaymentsSum
+      }));
+      setToRows(mapped);
+      useStore.getState().setDhjResidentId2(abonentData2.id);
+      useStore.getState().setDhj2FullyLoaded(true);
     });
     return () => {
       cancelled = true;

@@ -16,6 +16,7 @@ export interface GpsDalolatnoma157Props {
   recalculationPeriods?: any[];
   muzlatiladi?: boolean;
   asoslantiruvchi?: string;
+  gpsReason?: string;
   vakil?: {
     relation: string;
     fullName: string;
@@ -48,10 +49,14 @@ export default function GpsDalolatnoma157({
   recalculationPeriods,
   muzlatiladi,
   asoslantiruvchi,
+  gpsReason,
   vakil,
   participants
 }: GpsDalolatnoma157Props) {
   const { company, user } = useCustomizationStore();
+
+  const defaultReasonCyr = 'йўлнинг яроқсизлиги (ёки техник сабаблар) туфайли';
+  const effectiveReason = cyr(ariza?.gpsReason || gpsReason || defaultReasonCyr);
 
   const isRelative = !!vakil?.fullName;
   const currentApplicant = isRelative ? vakil?.fullName : abonentData?.fullName;
@@ -211,9 +216,9 @@ export default function GpsDalolatnoma157({
       {/* Tasdiqlovchi matn */}
       <p style={{ textIndent: '40px', textAlign: 'justify', lineHeight: '24px', margin: '0 0 8px' }}>
         {periodText ? (
-          <>Ҳақиқатдан ҳам абонент хонадонига <b>{periodText}</b> {formattedLoc} «{cyr(mahallaName)}» МФЙдаги {cyr(streetName)} кўчаси {homeNumber ? `${homeNumber}-уй` : ''} {flatNumber ? `${flatNumber}-хонадонида` : 'хонадонида'} истиқомат қилувчи фуқаро <b>{cyr(abonentData?.fullName || '')}</b>га юқорида келтирилган манзил бўйича йўлнинг яроқсизлиги (ёки техник сабаблар) туфайли хизматлар кўрсатилмаганлигини (тегишли бўлмаган сифатдаги хизматлар кўрсатилганлигини) тасдиқлаймиз ва ҳисобга олишнинг ягона электрон тизимида қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз. (GPS маълумоти илова қилинади).</>
+          <>Ҳақиқатдан ҳам абонент хонадонига <b>{periodText}</b> {formattedLoc} «{cyr(mahallaName)}» МФЙдаги {cyr(streetName)} кўчаси {homeNumber ? `${homeNumber}-уй` : ''} {flatNumber ? `${flatNumber}-хонадонида` : 'хонадонида'} истиқомат қилувчи фуқаро <b>{cyr(abonentData?.fullName || '')}</b>га юқорида келтирилган манзил бўйича <b>{effectiveReason}</b> хизматлар кўрсатилмаганлигини (тегишли бўлмаган сифатдаги хизматлар кўрсатилганлигини) тасдиқлаймиз ва ҳисобга олишнинг ягона электрон тизимида қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз. (GPS маълумоти илова қилинади).</>
         ) : (
-          <>{formattedLoc} «{cyr(mahallaName)}» МФЙдаги {cyr(streetName)} кўчаси {homeNumber ? `${homeNumber}-уй` : ''} {flatNumber ? `${flatNumber}-хонадонида` : 'хонадонида'} истиқомат қилувчи фуқаро <b>{cyr(abonentData?.fullName || '')}</b>га юқорида келтирилган манзил бўйича хизматлар кўрсатилмаганлигини (тегишли бўлмаган сифатдаги хизматлар кўрсатилганлигини) тасдиқлаймиз ва ҳисобга олишнинг ягона электрон тизимида қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз. (GPS маълумоти илова қилинади).</>
+          <>{formattedLoc} «{cyr(mahallaName)}» МФЙдаги {cyr(streetName)} кўчаси {homeNumber ? `${homeNumber}-уй` : ''} {flatNumber ? `${flatNumber}-хонадонида` : 'хонадонида'} истиқомат қилувчи фуқаро <b>{cyr(abonentData?.fullName || '')}</b>га юқорида келтирилган манзил бўйича <b>{effectiveReason}</b> хизматлар кўрсатилмаганлигини (тегишли бўлмаган сифатдаги хизматлар кўрсатилганлигини) тасдиқлаймиз ва ҳисобга олишнинг ягона электрон тизимида қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз. (GPS маълумоти илова қилинади).</>
         )}
         {muzlatiladi && <> Ушбу абонентга бугунги кунда ҳам хизмат кўрсатиш имконияти мавжуд эмас.</>}
       </p>

@@ -190,6 +190,7 @@ const DocumentRenderer = ({
           muzlatiladi={muzlatiladi}
           photos={photos}
           documentType="gps"
+          gpsReason={ariza?.gpsReason || (useStore.getState() as any)?.gpsReason}
           useMahalla2026Blank={useMahalla2026Blank}
         />
       );

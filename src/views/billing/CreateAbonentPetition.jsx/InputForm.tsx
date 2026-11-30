@@ -71,6 +71,7 @@ import {
   CancelContractReason,
   defaultAbonentData,
   dublicateRelations,
+  DEFAULT_GPS_REASON,
   useStore,
   validateKuchirish
 } from './useStore';
@@ -128,6 +129,8 @@ export default function InputForm({ onStartTour }: InputFormProps) {
   const {
     gpsLocation,
     gpsLocationRequired,
+    gpsReason,
+    setGpsReason,
     recalcMode,
     setRecalcMode,
     aktType,
@@ -189,7 +192,13 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     editingAriza,
     cancelEditArizaRecalc,
     saveEditedArizaRecalc,
-    isSavingEditedAriza
+    isSavingEditedAriza,
+    dhjResidentId,
+    isDhjLoading,
+    isDhjFullyLoaded,
+    dhjResidentId2,
+    isDhj2FullyLoaded,
+    hisoblandiJadval
   } = useStore();
 
   const theme = useTheme();
@@ -407,10 +416,25 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     (aktType === 'dvaynik' && isMahallaBlockedForPetition(abonentData2?.mahallaId)) ||
     (aktType === 'yashovchi_kuchirish' && isMahallaBlockedForPetition(abonentData2?.mahallaId));
 
+  // DHJ jadvali va tariflar tekshiruvi
+  const isDhjReady =
+    !abonentData.id ||
+    (dhjResidentId === abonentData.id && isDhjFullyLoaded && !isDhjLoading);
+
+  const isDhj2Ready =
+    aktType !== 'dvaynik' && aktType !== 'yashovchi_kuchirish'
+      ? true
+      : !abonentData2.id || (dhjResidentId2 === abonentData2.id && isDhj2FullyLoaded);
+
+  const isTariffReady = hisoblandiJadval.length > 0;
+
   const isCreateDisabled =
     isBlockedMahalla ||
     !abonentData.accountNumber ||
     !aktType ||
+    !isTariffReady ||
+    !isDhjReady ||
+    !isDhj2Ready ||
     isGlobalAbonent ||
     (aktType === 'odam_soni' && recalcMode === 'oddiy' && recalculationPeriods.length === 0) ||
     (aktType === 'dvaynik' && !abonentData2.accountNumber) ||
@@ -429,6 +453,11 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     if (aktType === 'dvaynik' && isGlobalAbonent2) return t('Ikkilamchi abonent boshqa tashkilotga tegishli');
     if (!abonentData.accountNumber) return t('Avval asosiy hisob raqamini kiriting') || '';
     if (!aktType) return t('Hujjat turini tanlang') || '';
+    if (!isTariffReady) return t("Tariflar tizimdan to'liq yuklanmagan. Iltimos kuting...") || '';
+    if (!isDhjReady)
+      return t(`Abonent (${abonentData.accountNumber}) DHJ jadvali to'liq yuklanmaguncha ariza yaratib bo'lmaydi (Yuklanmoqda...)`) || '';
+    if (!isDhj2Ready)
+      return t(`Ikkinchi abonent (${abonentData2.accountNumber}) DHJ jadvali to'liq yuklanmaguncha ariza yaratib bo'lmaydi (Yuklanmoqda...)`) || '';
     if (aktType === 'odam_soni' && recalcMode === 'oddiy' && recalculationPeriods.length === 0)
       return t("Har bir chiquvchi odam uchun qachondan ekanligini kiritish majburiy (o'ngdagi kalkulyatordan davr qo'shing)") || '';
     if (aktType === 'dvaynik' && !abonentData2.accountNumber) return t('Ikkilamchi hisob raqamini kiriting') || '';
@@ -1159,6 +1188,48 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                     }
                   />
 
+                  {/* GPS dalolatnomasi xizmat ko'rsatilmaganlik sababi */}
+                  <Box>
+                    <TextField
+                      label="Xizmat ko'rsatilmaganlik sababi"
+                      placeholder="yo'lning yaroqsizligi (yoki texnik sabablar) tufayli"
+                      value={gpsReason}
+                      onChange={(e) => setGpsReason(e.target.value)}
+                      multiline
+                      minRows={2}
+                      maxRows={3}
+                      size="small"
+                      fullWidth
+                      helperText="Standart sabab to'ldirilgan. Zarur bo'lsa o'zgartiring."
+                    />
+                    <Stack direction="row" spacing={0.6} sx={{ flexWrap: 'wrap', gap: 0.6, mt: 0.8 }}>
+                      <Chip
+                        label="Yo'l yaroqsizligi (standart)"
+                        size="small"
+                        variant={gpsReason === DEFAULT_GPS_REASON ? 'filled' : 'outlined'}
+                        color={gpsReason === DEFAULT_GPS_REASON ? 'primary' : 'default'}
+                        onClick={() => setGpsReason(DEFAULT_GPS_REASON)}
+                        sx={{ fontSize: '11px', cursor: 'pointer' }}
+                      />
+                      <Chip
+                        label="Ta'mirlash ishlari tufayli"
+                        size="small"
+                        variant={gpsReason === "ko'chada ta'mirlash ishlari olib borilganligi tufayli" ? 'filled' : 'outlined'}
+                        color={gpsReason === "ko'chada ta'mirlash ishlari olib borilganligi tufayli" ? 'primary' : 'default'}
+                        onClick={() => setGpsReason("ko'chada ta'mirlash ishlari olib borilganligi tufayli")}
+                        sx={{ fontSize: '11px', cursor: 'pointer' }}
+                      />
+                      <Chip
+                        label="Texnika kira olmaganligi tufayli"
+                        size="small"
+                        variant={gpsReason === "maxsus texnika kira olmaganligi tufayli" ? 'filled' : 'outlined'}
+                        color={gpsReason === "maxsus texnika kira olmaganligi tufayli" ? 'primary' : 'default'}
+                        onClick={() => setGpsReason("maxsus texnika kira olmaganligi tufayli")}
+                        sx={{ fontSize: '11px', cursor: 'pointer' }}
+                      />
+                    </Stack>
+                  </Box>
+
                   {autoMobile && (
                     <Paper
                       elevation={0}
@@ -1558,7 +1629,7 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                   size="large"
                   disabled={isCreateDisabled || isCreatingAriza}
                   onClick={createAriza}
-                  startIcon={isCreatingAriza ? <CircularProgress size={18} color="inherit" /> : <Send />}
+                  startIcon={isCreatingAriza || isDhjLoading ? <CircularProgress size={18} color="inherit" /> : <Send />}
                   sx={{
                     py: 1.4,
                     borderRadius: 2.5,
@@ -1568,7 +1639,7 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                     boxShadow: theme.shadows[4]
                   }}
                 >
-                  {isCreatingAriza ? t('Shakllantirilmoqda...') : t('Arizani shakllantirish')}
+                  {isCreatingAriza ? t('Shakllantirilmoqda...') : isDhjLoading ? t("DHJ yuklanmoqda...") : t('Arizani shakllantirish')}
                 </Button>
               </span>
             </Tooltip>

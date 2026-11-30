@@ -65,6 +65,7 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
 
   useEffect(() => {
     if (store.hisoblandiJadval.length === 0) {
+      store.setIsTariffLoading(true);
       api
         .get('/billing/get-tariffs', { headers: { 'hide-error': 'true' } })
         .then((res) => {
@@ -83,6 +84,8 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
             );
           }
           store.setHisoblandiJadval(result.sort((r1, r2) => r1.year - r2.year || r1.month - r2.month));
+          store.setIsTariffLoaded(true);
+          store.setIsTariffLoading(false);
         })
         .catch((err) => {
           console.warn('Tariflar yuklanmadi, standart tariflar ishlatilmoqda:', err);
@@ -92,7 +95,11 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
               { month: 1, year: 2024, hisoblandi: 4000, withQQS: 4000 }
             ]);
           }
+          store.setIsTariffLoaded(true);
+          store.setIsTariffLoading(false);
         });
+    } else {
+      store.setIsTariffLoaded(true);
     }
   }, []);
 
@@ -116,6 +123,11 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
 
     if (abonentData.accountNumber && abonentData.id > 0) {
       setIsDhjLoading(true);
+      if (!preview) {
+        store.setDhjLoading(true);
+        store.setDhjFullyLoaded(false);
+        store.setDhjError(null);
+      }
       // To'liq yuklash tugaganini belgilaydi: agar u 15 qatorli so'rovdan oldin qaytsa,
       // kechikkan 15 qatorli javob to'liq jadvalni qisqartirmasin va "Fonda yuklanmoqda" qayta yoqilmasin.
       let fullLoaded = false;
@@ -146,7 +158,7 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
           if (data?.ok && Array.isArray(data.rows) && data.rows.length > 0) {
             const mapped = mapRowList(data.rows);
             setRowsDhjTable(mapped);
-            if (!preview) store.setRowsDhjTable(mapped);
+            if (!preview) store.setRowsDhjTable(mapped, abonentData.id, false);
             setIsDhjLoading(false);
             setIsBackgroundLoading(true);
           }
@@ -170,6 +182,7 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
             fullLoaded = true;
             setIsDhjLoading(false);
             setIsBackgroundLoading(false);
+            if (!preview) store.setDhjError(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
             return toast.error(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
           }
 
@@ -201,7 +214,9 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
           fullLoaded = true;
           const fullMapped = mapRowList(allRows);
           setRowsDhjTable(fullMapped);
-          if (!preview) store.setRowsDhjTable(fullMapped);
+          if (!preview) {
+            store.setRowsDhjTable(fullMapped, abonentData.id, true);
+          }
           setIsDhjLoading(false);
           setIsBackgroundLoading(false);
         })
@@ -210,11 +225,16 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
           fullLoaded = true;
           setIsDhjLoading(false);
           setIsBackgroundLoading(false);
+          if (!preview) {
+            store.setDhjError("DHJ tarixini to'liq yuklab bo'lmadi");
+          }
           toast.warn("DHJ tarixining to'liq qismini yuklab bo'lmadi");
         });
     } else {
       setRowsDhjTable([]);
-      if (!preview) store.setRowsDhjTable([]);
+      if (!preview) {
+        store.setRowsDhjTable([], undefined, false);
+      }
       setIsDhjLoading(false);
       setIsBackgroundLoading(false);
     }

@@ -15,6 +15,7 @@ function Gps({
   muzlatiladi,
   photos,
   asoslantiruvchi,
+  gpsReason,
   vakil,
   participants,
   useMahalla2026Blank = false,
@@ -29,6 +30,7 @@ function Gps({
   muzlatiladi: boolean;
   photos: any[];
   asoslantiruvchi?: string;
+  gpsReason?: string;
   vakil?: {
     relation: string;
     fullName: string;
@@ -85,6 +87,7 @@ function Gps({
           recalculationPeriods={recalculationPeriods}
           muzlatiladi={muzlatiladi}
           asoslantiruvchi={asoslantiruvchi}
+          gpsReason={gpsReason || ariza?.gpsReason}
           vakil={vakil}
           participants={participants}
         />

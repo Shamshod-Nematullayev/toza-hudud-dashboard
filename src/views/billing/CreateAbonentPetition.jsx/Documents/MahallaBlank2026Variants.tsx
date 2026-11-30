@@ -350,13 +350,15 @@ export function DeathBlank2026({ recalculationPeriods, ...props }: CommonProps &
 export function GpsBlank2026({
   recalculationPeriods,
   muzlatiladi,
+  gpsReason,
   ...props
-}: CommonProps & { recalculationPeriods?: any[]; muzlatiladi?: boolean }) {
+}: CommonProps & { recalculationPeriods?: any[]; muzlatiladi?: boolean; gpsReason?: string }) {
   return (
     <GpsDalolatnoma157
       {...props}
       recalculationPeriods={recalculationPeriods}
       muzlatiladi={muzlatiladi}
+      gpsReason={gpsReason}
     />
   );
 }

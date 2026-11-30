@@ -441,7 +441,14 @@ interface StoreActionsState {
   setBekorQilish: (patch: Partial<{ sabab: CancelContractReason; asos: string }>) => void;
   setShowPrintSection: (showPrintSection: boolean) => void;
   setRecalculationPeriods: (recalculationPeriods: any[]) => void;
-  setRowsDhjTable: (rowsDhjTable: dhjRow[]) => void;
+  setRowsDhjTable: (rowsDhjTable: dhjRow[], residentId?: number, isFullyLoaded?: boolean) => void;
+  setDhjLoading: (loading: boolean) => void;
+  setDhjFullyLoaded: (fullyLoaded: boolean) => void;
+  setDhjError: (error: string | null) => void;
+  setDhjResidentId2: (id: number | null) => void;
+  setDhj2FullyLoaded: (fullyLoaded: boolean) => void;
+  setIsTariffLoading: (loading: boolean) => void;
+  setIsTariffLoaded: (loaded: boolean) => void;
   setImages: (images: ImgType[]) => void;
   setAbonentData: (abonentData: AbonentDetails) => void;
   setAbonentData2: (abonentData: AbonentDetails) => void;
@@ -479,7 +486,10 @@ interface StoreActionsState {
   startEditArizaRecalc: (arizaId: string) => Promise<boolean>;
   cancelEditArizaRecalc: () => void;
   saveEditedArizaRecalc: (navigate?: (path: string) => void) => Promise<boolean>;
+  setGpsReason: (reason: string) => void;
 }
+
+export const DEFAULT_GPS_REASON = "yo'lning yaroqsizligi (yoki texnik sabablar) tufayli";
 
 interface UIState {
   abonentCardOpenState: boolean;
@@ -499,6 +509,14 @@ interface StoreDataState {
   aktType: aktType;
   showPrintSection: boolean;
   rowsDhjTable: dhjRow[];
+  dhjResidentId: number | null;
+  isDhjLoading: boolean;
+  isDhjFullyLoaded: boolean;
+  dhjError: string | null;
+  dhjResidentId2: number | null;
+  isDhj2FullyLoaded: boolean;
+  isTariffLoading: boolean;
+  isTariffLoaded: boolean;
   abonentData: AbonentDetails;
   abonentData2: AbonentDetails;
   isGlobalAbonent: boolean;
@@ -518,6 +536,7 @@ interface StoreDataState {
   pasteImageDialogOpen: boolean;
   images: ImgType[];
   muzlatiladi: boolean;
+  gpsReason: string;
   /** GPS dalolatnomasi: abonent uyi joylashuvi va tashkilot sozlamasiga ko'ra majburiyligi */
   gpsLocation: LatLngPoint | null;
   gpsLocationRequired: boolean;
@@ -579,8 +598,17 @@ const initialStoreDataState: StoreDataState = {
   yashovchiSoniInput: '',
   pasteImageDialogOpen: false,
   muzlatiladi: false,
+  gpsReason: DEFAULT_GPS_REASON,
   showPrintSection: false,
   rowsDhjTable: [],
+  dhjResidentId: null,
+  isDhjLoading: false,
+  isDhjFullyLoaded: false,
+  dhjError: null,
+  dhjResidentId2: null,
+  isDhj2FullyLoaded: false,
+  isTariffLoading: false,
+  isTariffLoaded: false,
   autoMobile: null,
   isCreatingAriza: false,
   recalcMode: 'oddiy',
@@ -669,11 +697,40 @@ export const useStore = create<StoreState>((set, get) => ({
   },
   setStages: (stages) => set({ stages }),
   setShowPrintSection: (showPrintSection: boolean) => set({ showPrintSection: showPrintSection }),
-  setRowsDhjTable: (rowsDhjTable: dhjRow[]) => set({ rowsDhjTable }),
+  setRowsDhjTable: (rowsDhjTable: dhjRow[], residentId?: number, isFullyLoaded = true) => {
+    const currentAbonentId = get().abonentData?.id;
+    if (residentId && currentAbonentId && residentId !== currentAbonentId) {
+      console.warn(`[useStore] Eskirgan DHJ javobi qabul qilinmadi (so'rov ${residentId}, hozirgi abonent ${currentAbonentId})`);
+      return;
+    }
+    set({
+      rowsDhjTable,
+      dhjResidentId: residentId || currentAbonentId || null,
+      isDhjFullyLoaded: Boolean(isFullyLoaded),
+      isDhjLoading: !isFullyLoaded,
+      dhjError: null
+    });
+  },
+  setDhjLoading: (loading: boolean) => set({ isDhjLoading: loading }),
+  setDhjFullyLoaded: (fullyLoaded: boolean) => set({ isDhjFullyLoaded: fullyLoaded }),
+  setDhjError: (error: string | null) => set({ dhjError: error, isDhjLoading: false, isDhjFullyLoaded: false }),
+  setDhjResidentId2: (id: number | null) => set({ dhjResidentId2: id }),
+  setDhj2FullyLoaded: (fullyLoaded: boolean) => set({ isDhj2FullyLoaded: fullyLoaded }),
+  setIsTariffLoading: (loading: boolean) => set({ isTariffLoading: loading }),
+  setIsTariffLoaded: (loaded: boolean) => set({ isTariffLoaded: loaded }),
   setAbonentData: (data) => {
     const { aktType, recalcMode, bekorQilish, mahalla } = get();
     const cnt = data?.house?.inhabitantCnt ?? 0;
-    const patch: Partial<StoreState> = { abonentData: data };
+    const patch: Partial<StoreState> = {
+      abonentData: data,
+      rowsDhjTable: [],
+      dhjResidentId: null,
+      isDhjLoading: false,
+      isDhjFullyLoaded: false,
+      dhjError: null,
+      recalculationPeriods: [],
+      aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
+    };
     if (aktType === 'death') {
       patch.yashovchiSoniInput = String(Math.max(0, Number(cnt) - 1));
     } else if (aktType === 'odam_soni' && recalcMode === 'oddiy') {
@@ -689,7 +746,12 @@ export const useStore = create<StoreState>((set, get) => ({
     }
     set(patch);
   },
-  setAbonentData2: (data) => set({ abonentData2: data }),
+  setAbonentData2: (data) =>
+    set({
+      abonentData2: data,
+      dhjResidentId2: null,
+      isDhj2FullyLoaded: false
+    }),
   setAriza: (data) => set({ ariza: data }),
   setMahalla: (mfy) => {
     const { aktType, bekorQilish, abonentData } = get();
@@ -727,9 +789,22 @@ export const useStore = create<StoreState>((set, get) => ({
   setPasteImageDialogOpen: (pasteImageDialogOpen) => set({ pasteImageDialogOpen }),
   setImages: (images) => set({ images }),
   setMuzlatiladi: (muzlatiladi) => set({ muzlatiladi }),
+  setGpsReason: (gpsReason) => set({ gpsReason }),
   setGpsLocation: (gpsLocation) => set({ gpsLocation }),
   setGpsLocationRequired: (gpsLocationRequired) => set({ gpsLocationRequired }),
-  setInitialState: () => set({ ...initialStoreDataState, kuchirish: emptyKuchirish(), bekorQilish: emptyBekorQilish() }),
+  setInitialState: () =>
+    set({
+      ...initialStoreDataState,
+      kuchirish: emptyKuchirish(),
+      bekorQilish: emptyBekorQilish(),
+      rowsDhjTable: [],
+      dhjResidentId: null,
+      isDhjLoading: false,
+      isDhjFullyLoaded: false,
+      dhjError: null,
+      dhjResidentId2: null,
+      isDhj2FullyLoaded: false
+    }),
   setHisoblandiJadval: (hisoblandiJadval: IHisoblandiItem[]) => set({ hisoblandiJadval }),
   setAktSumma: (aktSumma: IAktSumma) => set({ aktSumma }),
   createAriza: async () => {
@@ -765,6 +840,24 @@ export const useStore = create<StoreState>((set, get) => ({
       ) {
         toast.error(BLOCKED_MAHALLA_PETITION_MESSAGE);
         return;
+      }
+
+      // DHJ jadvali va tariflar to'liq yuklanganligini qat'iy tekshirish
+      if (!abonentData?.id || get().dhjResidentId !== abonentData.id || !get().isDhjFullyLoaded) {
+        toast.error("Abonentning DHJ jadvali to'liq yuklanmaguncha ariza yaratib bo'lmaydi! Iltimos, jadval to'liq yuklanishini kuting.");
+        return;
+      }
+
+      if (get().hisoblandiJadval.length === 0) {
+        toast.error("Tariflar ma'lumotlari to'liq yuklanmagan! Iltimos kuting yoki sahifani yangilang.");
+        return;
+      }
+
+      if (aktType === 'dvaynik' || aktType === 'yashovchi_kuchirish') {
+        if (!abonentData2?.id || get().dhjResidentId2 !== abonentData2.id || !get().isDhj2FullyLoaded) {
+          toast.error("Ikkinchi abonentning DHJ jadvali to'liq yuklanmaguncha ariza yaratib bo'lmaydi! Iltimos, kuting.");
+          return;
+        }
       }
 
       if (aktType === 'pul_kuchirish') {
@@ -1042,6 +1135,7 @@ export const useStore = create<StoreState>((set, get) => ({
             recalculationPeriods,
             bosqichlar,
             muzlatiladi,
+            gpsReason: aktType === 'gps' ? (get().gpsReason?.trim() || DEFAULT_GPS_REASON) : undefined,
             location:
               aktType === 'gps' && gpsLocation
                 ? {
@@ -1116,14 +1210,23 @@ export const useStore = create<StoreState>((set, get) => ({
           abonentData: data.abonentData,
           notFoundInCompanyMain: false,
           isGlobalAbonent: false,
-          globalCardDetails: null
+          globalCardDetails: null,
+          rowsDhjTable: [],
+          dhjResidentId: null,
+          isDhjLoading: true,
+          isDhjFullyLoaded: false,
+          dhjError: null,
+          recalculationPeriods: [],
+          aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
         };
       } else if (abonentData === 'dublicate') {
         updateObj = {
           abonentData2: data.abonentData,
           notFoundInCompanyDublicate: false,
           isGlobalAbonent2: false,
-          globalCardDetails2: null
+          globalCardDetails2: null,
+          dhjResidentId2: null,
+          isDhj2FullyLoaded: false
         };
 
         // Ikkilamchi hisobga to'langan to'lovlarning umumiy yig'indisini hisoblash (Saldo oxiri emas!)
@@ -1137,7 +1240,9 @@ export const useStore = create<StoreState>((set, get) => ({
               const totalPaymentsSum = dxjRes.data.rows.reduce((acc: number, r: any) => acc + (Number(r.allPaymentsSum) || 0), 0);
               set({
                 moneyTransferAmount: totalPaymentsSum,
-                shouldBeMoneyTransfer: totalPaymentsSum > 0
+                shouldBeMoneyTransfer: totalPaymentsSum > 0,
+                dhjResidentId2: data.abonentData.id,
+                isDhj2FullyLoaded: true
               });
             }
           } catch (e) {
@@ -1259,7 +1364,11 @@ export const useStore = create<StoreState>((set, get) => ({
             isGlobalAbonent: true,
             globalCardDetails: cardData,
             notFoundInCompanyMain: false,
-            rowsDhjTable: dhjMapped
+            rowsDhjTable: dhjMapped,
+            dhjResidentId: residentId,
+            isDhjFullyLoaded: true,
+            isDhjLoading: false,
+            dhjError: null
           });
         } else {
           const totalPaymentsSum = dhjMapped.reduce((acc, r) => acc + (Number(r.allPaymentsSum) || 0), 0);
@@ -1268,6 +1377,8 @@ export const useStore = create<StoreState>((set, get) => ({
             isGlobalAbonent2: true,
             globalCardDetails2: cardData,
             notFoundInCompanyDublicate: false,
+            dhjResidentId2: residentId,
+            isDhj2FullyLoaded: true,
             moneyTransferAmount: totalPaymentsSum,
             shouldBeMoneyTransfer: totalPaymentsSum > 0
           });
@@ -1357,6 +1468,11 @@ export const useStore = create<StoreState>((set, get) => ({
         set({ stages: parsedStages });
       }
 
+      // GPS sababi
+      if (a.document_type === 'gps') {
+        set({ gpsReason: a.gpsReason || DEFAULT_GPS_REASON });
+      }
+
       return true;
     } catch (err: any) {
       console.error('[startEditArizaRecalc] error:', err);
@@ -1411,7 +1527,8 @@ export const useStore = create<StoreState>((set, get) => ({
             : yashovchiSoniInput === '' || yashovchiSoniInput === null || yashovchiSoniInput === undefined
               ? undefined
               : Number(yashovchiSoniInput),
-        bosqichlar
+        bosqichlar,
+        gpsReason: editingAriza.document_type === 'gps' ? (get().gpsReason?.trim() || DEFAULT_GPS_REASON) : undefined
       };
 
       const res = await api.put(`/arizalar/${editingAriza._id}`, payload);
