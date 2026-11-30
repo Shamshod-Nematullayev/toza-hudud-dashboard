@@ -47,6 +47,7 @@ interface ArizaModeProps {
   onCancelAriza: () => void;
   rowsDublicate?: any[];
   allPaymentsSumOnDublicate?: number;
+  onToggleAdjustmentApplied?: (applied: boolean) => void;
 }
 
 /** Ariza kiritishda DHJ jadvalidan faqat oxirgi oylar ko'rsatiladi — sahifa cho'zilmasligi uchun */
@@ -222,7 +223,8 @@ export function ArizaMode({
   handleDeleteButtonClick,
   onCancelAriza,
   rowsDublicate = [],
-  allPaymentsSumOnDublicate = 0
+  allPaymentsSumOnDublicate = 0,
+  onToggleAdjustmentApplied
 }: ArizaModeProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -823,7 +825,12 @@ export function ArizaMode({
 
       {!isKuchirish && (
         <Box sx={{ flexShrink: 0 }}>
-          <AdjustmentAlert adjustmentData={adjustmentData} aktSumm={aktSumm} onApplyRecommendedSum={handleApplyAdjustment} />
+          <AdjustmentAlert
+            adjustmentData={adjustmentData}
+            aktSumm={aktSumm}
+            onApplyRecommendedSum={handleApplyAdjustment}
+            onToggleApplied={onToggleAdjustmentApplied}
+          />
         </Box>
       )}
 

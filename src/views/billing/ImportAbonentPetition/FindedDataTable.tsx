@@ -18,6 +18,7 @@ import { ArizaMode } from './components/ariza/ArizaMode';
 import { useAdjustmentCalculation } from './hooks/useAdjustmentCalculation';
 import { GridColDef } from '@mui/x-data-grid';
 import { MoneyTransferConfirmDialog } from './MoneyTransferConfirmDialog';
+import { PendingActPermissionDialog } from './PendingActPermissionDialog';
 
 function FindedDataTable() {
   const { ariza, setAriza, ui, pdfFiles, currentFile, enteringMode, setEnteringMode } = useStore();
@@ -52,7 +53,11 @@ function FindedDataTable() {
     allPaymentsSumOnDublicate,
     moneyTransferDialogOpen,
     setMoneyTransferDialogOpen,
-    handleMoneyTransferConfirm
+    handleMoneyTransferConfirm,
+    autoAdjustEnabled,
+    setAutoAdjustEnabled,
+    pendingActModalInfo,
+    setPendingActModalInfo
   } = useFindedTableLogic();
   const { isLoading } = useLoaderStore();
   const { pdfFileLoading } = useUiStore();
@@ -155,6 +160,7 @@ function FindedDataTable() {
         isLoading={isLoading}
         manualActDocumentTypes={manualActDocumentTypes}
         enteringMode={enteringMode}
+        onToggleAdjustmentApplied={setAutoAdjustEnabled}
       />
     );
   } else if (!ariza && !pdfFileLoading) {
@@ -194,6 +200,7 @@ function FindedDataTable() {
         onCancelAriza={handleCancelArizaClick}
         rowsDublicate={rowsDublicate}
         allPaymentsSumOnDublicate={allPaymentsSumOnDublicate}
+        onToggleAdjustmentApplied={setAutoAdjustEnabled}
       />
     );
   }
@@ -206,6 +213,18 @@ function FindedDataTable() {
         onConfirm={handleMoneyTransferConfirm}
         totalAmount={allPaymentsSumOnDublicate}
         arizaChoice={ariza?.shouldBeMoneyTransfer}
+      />
+      <PendingActPermissionDialog
+        open={Boolean(pendingActModalInfo)}
+        actInfo={pendingActModalInfo}
+        onClose={() => {
+          setPendingActModalInfo(null);
+          handleDeleteButtonClick();
+        }}
+        onDone={() => {
+          setPendingActModalInfo(null);
+          handleDeleteButtonClick();
+        }}
       />
       <PasteImageDialog
         key="paste-image-dialog"

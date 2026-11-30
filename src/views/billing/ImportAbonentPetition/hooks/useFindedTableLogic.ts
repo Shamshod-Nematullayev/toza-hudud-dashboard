@@ -15,6 +15,7 @@ import api from 'utils/api';
 import { toast } from 'react-toastify';
 import { IAriza } from 'types/models';
 import { AxiosError } from 'axios';
+import { PendingActModalInfo } from '../PendingActPermissionDialog';
 
 /** Backend: createResidentAct — ariza ixtiyoriy */
 export const CREATE_RESIDENT_ACT_URL = '/billing/create-full-akt';
@@ -77,7 +78,7 @@ function buildArizaActDescription(a: IAriza): string {
 }
 
 // 1. Manual holat uchun FormData yig'ish
-const prepareManualFormData = async (currentFile: any, aktSumm: string, aktType: string, photos: string[]): Promise<FormData | null> => {
+const prepareManualFormData = async (currentFile: any, aktSumm: string, aktType: string, photos: string[], autoAdjustEnabled?: boolean): Promise<FormData | null> => {
   const { abonentData: ad, recalculationPeriods, yashovchiSoniInput } = useRecalculatorStore.getState();
   const nextInhabitantRaw = Number(yashovchiSoniInput);
   const next_inhabitant_count = !Number.isNaN(nextInhabitantRaw) ? nextInhabitantRaw : (ad.house?.inhabitantCnt ?? 1);
@@ -90,6 +91,9 @@ const prepareManualFormData = async (currentFile: any, aktSumm: string, aktType:
   formData.append('next_inhabitant_count', String(next_inhabitant_count));
   formData.append('akt_sum', String(parseAktSumExpression(aktSumm)));
   formData.append('amountWithoutQQS', String(withoutQQS));
+  if (autoAdjustEnabled !== undefined) {
+    formData.append('autoAdjustEnabled', String(autoAdjustEnabled));
+  }
 
   if (aktType === 'cancelContract') {
     const izoh = await promptDialog({
@@ -119,7 +123,8 @@ const prepareFormDataForAriza = (
   aktSumm: string,
   rows: IRow[],
   customShouldTransferMoney?: boolean,
-  adjustmentData?: any
+  adjustmentData?: any,
+  autoAdjustEnabled?: boolean
 ) => {
   const formData = new FormData();
   formData.append('file', currentFile.blob, currentFile.file.name);
@@ -138,6 +143,9 @@ const prepareFormDataForAriza = (
   if (a.document_type === 'dvaynik') {
     const shouldTransfer = customShouldTransferMoney !== undefined ? customShouldTransferMoney : a.shouldBeMoneyTransfer;
     formData.append('shouldTransferMoney', shouldTransfer ? '1' : '0');
+  }
+  if (autoAdjustEnabled !== undefined) {
+    formData.append('autoAdjustEnabled', String(autoAdjustEnabled));
   }
   if (adjustmentData) {
     try {
@@ -183,6 +191,8 @@ export function useFindedTableLogic() {
   const manualLookupInFlight = useRef(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [moneyTransferDialogOpen, setMoneyTransferDialogOpen] = useState(false);
+  const [autoAdjustEnabled, setAutoAdjustEnabled] = useState(true);
+  const [pendingActModalInfo, setPendingActModalInfo] = useState<PendingActModalInfo | null>(null);
 
   const { setIsLoading } = useLoaderStore();
   const { refetch: refetchTariffs, currentTariff, loading: tariffsLoading } = useTariff();
@@ -383,7 +393,7 @@ export function useFindedTableLogic() {
         if (!aktType) throw new Error('Akt (hujjat) turini tanlang');
         if (aktType === 'dvaynik') throw new Error('Ikkilamchi kod akti uchun ariza talab qilinadi');
 
-        const manualFormData = await prepareManualFormData(currentFile, aktSumm, aktType, photos);
+        const manualFormData = await prepareManualFormData(currentFile, aktSumm, aktType, photos, autoAdjustEnabled);
         if (!manualFormData) return;
         formData = manualFormData;
         const urlMap: Record<string, string> = {
@@ -411,7 +421,8 @@ export function useFindedTableLogic() {
             aktSumm,
             rows,
             overrideShouldTransferMoney,
-            adjustmentData
+            adjustmentData,
+            autoAdjustEnabled
           );
 
           const urlMap: Record<string, string> = {
@@ -429,6 +440,31 @@ export function useFindedTableLogic() {
       });
 
       if (!data.ok) throw new Error(data.message);
+
+      if (data.isPendingAct || data.status === 'keyinroq_kiritiladigan') {
+        const docType = data.document_type || (ariza as IAriza)?.document_type || (enteringMode === 'manual' ? useRecalculatorStore.getState().aktType : undefined);
+        const isMuz = Boolean(data.isMuzlatish || (ariza as IAriza)?.muzlatiladi);
+        const isAdjustEligible = ['odam_soni', 'death', 'yashovchi_kuchirish'].includes(docType as string) || (docType === 'gps' && isMuz);
+
+        if (isAdjustEligible && data.pendingActId) {
+          const abonentNumber = enteringMode === 'manual'
+            ? useRecalculatorStore.getState().abonentData?.accountNumber
+            : ((ariza as any)?.hisob_raqam || (ariza as any)?.accountNumber || (ariza as any)?.abonent?.accountNumber);
+
+          setPendingActModalInfo({
+            pendingActId: data.pendingActId,
+            accountNumber: abonentNumber,
+            documentType: docType,
+            actAmount: Number(aktSumm || 0),
+            isMuzlatish: isMuz
+          });
+          return;
+        }
+
+        handleDeleteButtonClick();
+        toast.info(data.message || 'Akt kutilayotgan ro‘yxatga qo‘shildi');
+        return;
+      }
 
       handleDeleteButtonClick();
       toast.success(data.message || 'Muvaffaqiyatli bajarildi');
@@ -570,6 +606,10 @@ export function useFindedTableLogic() {
     allPaymentsSumOnDublicate,
     moneyTransferDialogOpen,
     setMoneyTransferDialogOpen,
-    handleMoneyTransferConfirm
+    handleMoneyTransferConfirm,
+    autoAdjustEnabled,
+    setAutoAdjustEnabled,
+    pendingActModalInfo,
+    setPendingActModalInfo
   };
 }

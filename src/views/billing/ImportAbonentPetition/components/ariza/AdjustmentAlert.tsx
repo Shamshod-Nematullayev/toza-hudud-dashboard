@@ -7,9 +7,10 @@ interface AdjustmentAlertProps {
   adjustmentData: any;
   aktSumm: string;
   onApplyRecommendedSum: (sum: string) => void;
+  onToggleApplied?: (applied: boolean) => void;
 }
 
-export function AdjustmentAlert({ adjustmentData, aktSumm, onApplyRecommendedSum }: AdjustmentAlertProps) {
+export function AdjustmentAlert({ adjustmentData, aktSumm, onApplyRecommendedSum, onToggleApplied }: AdjustmentAlertProps) {
   const { isLoading } = useLoaderStore();
   const [baseSum, setBaseSum] = useState<string | null>(null);
   const [isApplied, setIsApplied] = useState<boolean>(true);
@@ -25,6 +26,7 @@ export function AdjustmentAlert({ adjustmentData, aktSumm, onApplyRecommendedSum
       autoAppliedRef.current = '';
       setIsApplied(false);
       setBaseSum(null);
+      onToggleApplied?.(true);
       return;
     }
 
@@ -34,9 +36,10 @@ export function AdjustmentAlert({ adjustmentData, aktSumm, onApplyRecommendedSum
         adjustmentData.baseAmount !== undefined ? String(adjustmentData.baseAmount) : aktSumm;
       setBaseSum(original);
       setIsApplied(true);
+      onToggleApplied?.(true);
       onApplyRecommendedSum(String(adjustmentData.recommendedSum));
     }
-  }, [autoAppliedKey, adjustmentData, onApplyRecommendedSum]);
+  }, [autoAppliedKey, adjustmentData, onApplyRecommendedSum, onToggleApplied]);
 
   if (!adjustmentData || adjustmentData.adjustment === 0) return null;
 
@@ -55,10 +58,12 @@ export function AdjustmentAlert({ adjustmentData, aktSumm, onApplyRecommendedSum
       // Dastlabki summaga qaytarish
       const restore = baseSum !== null ? baseSum : String(originalAmount);
       setIsApplied(false);
+      onToggleApplied?.(false);
       onApplyRecommendedSum(restore);
     } else {
       // Tavsiya etilgan summani qayta qo'llash
       setIsApplied(true);
+      onToggleApplied?.(true);
       onApplyRecommendedSum(String(recommendedSum));
     }
   };

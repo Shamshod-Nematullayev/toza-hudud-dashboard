@@ -32,6 +32,7 @@ interface ManualEntryModeProps {
   isLoading: boolean;
   manualActDocumentTypes: any[];
   enteringMode: 'ariza' | 'manual';
+  onToggleAdjustmentApplied?: (applied: boolean) => void;
 }
 
 export function ManualEntryMode({
@@ -57,7 +58,8 @@ export function ManualEntryMode({
   adjustmentData,
   isLoading,
   manualActDocumentTypes,
-  enteringMode
+  enteringMode,
+  onToggleAdjustmentApplied
 }: ManualEntryModeProps) {
   const theme = useTheme();
 
@@ -186,7 +188,12 @@ export function ManualEntryMode({
         </Stack>
       </Box>
 
-      <AdjustmentAlert adjustmentData={adjustmentData} aktSumm={aktSumm} onApplyRecommendedSum={setAktSumm} />
+      <AdjustmentAlert
+        adjustmentData={adjustmentData}
+        aktSumm={aktSumm}
+        onApplyRecommendedSum={setAktSumm}
+        onToggleApplied={onToggleAdjustmentApplied}
+      />
 
       <Box
         sx={{

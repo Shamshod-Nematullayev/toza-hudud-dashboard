@@ -22,7 +22,7 @@ function PaperComponent(props: React.ComponentProps<typeof Paper>) {
     <Draggable
       nodeRef={nodeRef as any}
       handle="#draggable-dialog-title"
-      cancel={'[class*="MuiDialogContent-root"]'}
+      cancel={'[class*="MuiDialogContent-root"], button, .MuiIconButton-root'}
     >
       <Paper ref={nodeRef} {...props} />
     </Draggable>
@@ -40,7 +40,9 @@ export default function DraggableDialog({
   fullWidth = true,
   sx,
   contentSX,
-  slotProps
+  slotProps,
+  hideBackdrop = false,
+  ...rest
 }: {
   open: boolean;
   onClose: () => void;
@@ -52,33 +54,45 @@ export default function DraggableDialog({
   sx?: SxProps;
   contentSX?: SxProps;
   slotProps?: DialogSlotsAndSlotProps['slotProps'];
+  hideBackdrop?: boolean;
+  [key: string]: any;
 }) {
   return (
     <Dialog
       open={open}
       onClose={onClose}
       TransitionComponent={Fade}
-      transitionDuration={{ enter: 220, exit: 180 }}
+      transitionDuration={{ enter: 260, exit: 200 }}
       PaperComponent={PaperComponent}
       aria-labelledby="draggable-dialog-title"
       maxWidth={maxWidth}
       fullWidth={fullWidth}
+      hideBackdrop={hideBackdrop}
+      {...rest}
       sx={{
         '& .MuiDialog-paper': {
           boxShadow: '0 24px 48px -12px rgba(15, 23, 42, 0.25), 0 4px 16px rgba(0, 0, 0, 0.08)',
-          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+          // Surish (drag) paytida transform kechikmasligi va mishkaga srazu ergashishi uchun transform ga transition berilmaydi
+          transition: 'box-shadow 0.2s ease, opacity 0.26s ease !important',
+          '&.react-draggable-dragging': {
+            transition: 'none !important',
+            cursor: 'grabbing',
+            userSelect: 'none'
+          }
         },
         ...sx
       }}
       slotProps={{
+        ...slotProps,
         backdrop: {
+          ...slotProps?.backdrop,
           sx: {
-            bgcolor: 'rgba(15, 23, 42, 0.45)',
-            backdropFilter: 'blur(4px)',
-            transition: 'opacity 0.22s ease-in-out !important'
+            bgcolor: 'rgba(15, 23, 42, 0.18)',
+            backdropFilter: 'none',
+            transition: 'opacity 0.26s ease-in-out !important',
+            ...(slotProps?.backdrop?.sx as object)
           }
-        },
-        ...slotProps
+        }
       }}
     >
       {/* HEADER */}

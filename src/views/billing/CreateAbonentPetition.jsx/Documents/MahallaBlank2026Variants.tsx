@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { ResolvedParticipant } from '../participantResolver';
 import { oylar } from '../PrintSection';
 import { B, BlankRow, cyr, MahallaBlank2026Page, ownerRow, vakilRow } from './MahallaDalolatnoma2026';
+import GpsDalolatnoma157 from './GpsDalolatnoma157';
 
 /**
  * Yangi (2026) mahalla blankasining odam soni, pasport viza va o'lim guvohnomasi variantlari.
@@ -345,63 +346,17 @@ export function DeathBlank2026({ recalculationPeriods, ...props }: CommonProps &
   );
 }
 
-// ---------------- GPS (TEGISHLI SIFATDAGI XIZMAT KO'RSATILMAGANLIGI) ----------------
+// ---------------- GPS (TEGISHLI SIFATDAGI XIZMAT KO'RSATILMAGANLIGI - 157-sonli buyruq 3-ilovasi) ----------------
 export function GpsBlank2026({
   recalculationPeriods,
   muzlatiladi,
   ...props
 }: CommonProps & { recalculationPeriods?: any[]; muzlatiladi?: boolean }) {
-  const { ariza, abonentData, vakil, asoslantiruvchi } = props;
-  const acc = abonentData?.accountNumber;
-  const current = toNum(abonentData?.house?.inhabitantCnt);
-
-  const periods =
-    recalculationPeriods && recalculationPeriods.length > 0
-      ? recalculationPeriods
-      : ariza?.recalculationPeriods && ariza?.recalculationPeriods.length > 0
-      ? ariza.recalculationPeriods
-      : [];
-
-  const period = periods[0];
-  const startFmt = period?.startDate ? dayjs(period.startDate).format('DD.MM.YYYY') : '';
-  const endFmt = period?.endDate ? dayjs(period.endDate).format('DD.MM.YYYY') : '';
-
-  const izoh = (
-    <>
-      Ҳақиқатдан ҳам абонент хонадонига{' '}
-      {startFmt && endFmt ? (
-        <>
-          <B>{startFmt}</B> санадан <B>{endFmt}</B> санасигача{' '}
-        </>
-      ) : periods.length > 0 ? (
-        <>
-          {periods.map((p: any, i: number) => {
-            const f = dayjs(p.startDate || p.from).format('DD.MM.YYYY');
-            const t = dayjs(p.endDate || p.to).format('DD.MM.YYYY');
-            return (
-              <React.Fragment key={i}>
-                {i > 0 && ', '}
-                <B>{f} — {t}</B>
-              </React.Fragment>
-            );
-          })}{' '}
-          даврида{' '}
-        </>
-      ) : null}
-      йўлнинг яроқсизлиги сабабли тегишли сифатдаги хизмат кўрсатилмаганлиги аниқланди.{' '}
-      {muzlatiladi && <>Ушбу абонентга бугунги кунда ҳам хизмат кўрсатиш имконияти мавжуд эмас. </>}
-      Юқоридагиларга ва GPS маълумотларига мувофиқ, <B>{acc}</B> ҳисоб рақами бўйича ҳисобга олишнинг ягона электрон тизимида тегишли ўзгартиришлар киритиш ҳамда тўловларни қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз.
-      <Asos text={asoslantiruvchi} />
-    </>
-  );
-
   return (
-    <MahallaBlank2026Page
+    <GpsDalolatnoma157
       {...props}
-      inhabitantCnt={current}
-      rows={props.showTable ? baseRows(abonentData, vakil) : []}
-      showTable={props.showTable}
-      izoh={izoh}
+      recalculationPeriods={recalculationPeriods}
+      muzlatiladi={muzlatiladi}
     />
   );
 }
