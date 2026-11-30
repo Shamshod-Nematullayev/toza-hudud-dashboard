@@ -14,7 +14,8 @@ import {
   Stack,
   Switch,
   TextField,
-  Typography
+  Typography,
+  Box
 } from '@mui/material';
 import api from 'utils/api';
 import { toast } from 'react-toastify';
@@ -35,15 +36,10 @@ const DOCUMENT_TYPE_OPTIONS = [
   { value: 'cancelContract', label: 'Shartnomani bekor qilish' },
   { value: 'pul_kuchirish', label: 'Pul ko‘chirish' },
   { value: 'dvaynik', label: 'Dvaynik akti' },
-  { value: 'yashovchi_kuchirish', label: 'Yashovchi ko‘chirish' },
+  { value: 'yashovchi_kuchirish', label: 'Yashovchi ko‘chirish' }
 ];
 
-const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
-  open,
-  act,
-  onClose,
-  onSuccess
-}) => {
+const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({ open, act, onClose, onSuccess }) => {
   const { t } = useTranslation();
   const [documentType, setDocumentType] = useState<string>('odam_soni');
   const [actAmount, setActAmount] = useState<number | string>('');
@@ -57,7 +53,9 @@ const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
     if (act) {
       setDocumentType(act.document_type || 'odam_soni');
       setActAmount(act.actAmount ?? 0);
-      setNextInhabitantCount(act.next_inhabitant_count !== null && act.next_inhabitant_count !== undefined ? String(act.next_inhabitant_count) : '');
+      setNextInhabitantCount(
+        act.next_inhabitant_count !== null && act.next_inhabitant_count !== undefined ? String(act.next_inhabitant_count) : ''
+      );
       setDescription(act.description || '');
       setStatus(act.status || 'pending');
       setAutoAdjustEnabled(act.autoAdjustEnabled !== false);
@@ -106,20 +104,14 @@ const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
         <Stack spacing={2} sx={{ pt: 1 }}>
           <FormControl fullWidth size="small">
             <InputLabel>Dalolatnoma turi</InputLabel>
-            <Select
-              value={documentType}
-              label="Dalolatnoma turi"
-              onChange={(e) => setDocumentType(e.target.value)}
-            >
+            <Select value={documentType} label="Dalolatnoma turi" onChange={(e) => setDocumentType(e.target.value)}>
               {DOCUMENT_TYPE_OPTIONS.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
                   {opt.label}
                 </MenuItem>
               ))}
             </Select>
-            <FormHelperText>
-              Oddiy dalolatnoma odam soni yoki pasport-viza sifatida kiritilishi mumkin
-            </FormHelperText>
+            <FormHelperText>Oddiy dalolatnoma odam soni yoki pasport-viza sifatida kiritilishi mumkin</FormHelperText>
           </FormControl>
 
           <TextField
@@ -142,13 +134,7 @@ const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
           />
 
           <FormControlLabel
-            control={
-              <Switch
-                checked={autoAdjustEnabled}
-                onChange={(e) => setAutoAdjustEnabled(e.target.checked)}
-                color="primary"
-              />
-            }
+            control={<Switch checked={autoAdjustEnabled} onChange={(e) => setAutoAdjustEnabled(e.target.checked)} color="primary" />}
             label={
               <Box>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -165,11 +151,7 @@ const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
 
           <FormControl fullWidth size="small">
             <InputLabel>Akt holati</InputLabel>
-            <Select
-              value={status}
-              label="Akt holati"
-              onChange={(e) => setStatus(e.target.value)}
-            >
+            <Select value={status} label="Akt holati" onChange={(e) => setStatus(e.target.value)}>
               <MenuItem value="pending">Kutilmoqda (pending)</MenuItem>
               <MenuItem value="processing">Jarayonda (processing)</MenuItem>
               <MenuItem value="completed">Kiritilgan (completed)</MenuItem>
@@ -193,12 +175,7 @@ const EditPendingActDialog: React.FC<EditPendingActDialogProps> = ({
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: 'none' }}>
           Bekor qilish
         </Button>
-        <Button
-          variant="contained"
-          onClick={handleSave}
-          disabled={saving}
-          sx={{ textTransform: 'none', fontWeight: 700 }}
-        >
+        <Button variant="contained" onClick={handleSave} disabled={saving} sx={{ textTransform: 'none', fontWeight: 700 }}>
           {saving ? 'Saqlanmoqda...' : 'Saqlash'}
         </Button>
       </DialogActions>
