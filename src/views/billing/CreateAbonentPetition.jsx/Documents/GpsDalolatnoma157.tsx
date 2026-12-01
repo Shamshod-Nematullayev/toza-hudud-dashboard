@@ -35,6 +35,9 @@ export const formatLocation = (loc?: string) => {
   return `${c} тумани`;
 };
 
+const cyr = (val?: any) => (val ? kirillga(String(val)) : '');
+const cyrShort = (val?: any) => (val ? kirillga(fullNameToShortName(String(val))) : '');
+
 const cleanCompanyName = (name?: string) => {
   if (!name) return 'Тоза Ҳудуд';
   return kirillga(name).replace(/^[«"“]+|[»"”]+$/g, '').trim();
@@ -90,9 +93,6 @@ export default function GpsDalolatnoma157({
   const day = d.getDate();
   const month = kirillga(oylar[d.getMonth()] || '').toLowerCase();
   const year = d.getFullYear();
-
-  const cyr = (val?: any) => (val ? kirillga(String(val)) : '');
-  const cyrShort = (val?: any) => (val ? kirillga(fullNameToShortName(String(val))) : '');
 
   const rawLocation = mahalla?.company?.locationName || company?.locationName || '';
   const formattedLoc = formatLocation(rawLocation);

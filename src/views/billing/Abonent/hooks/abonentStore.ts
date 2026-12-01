@@ -700,13 +700,13 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
   },
   fetchCadastrAbonent: async (cadastralNumber) => {
     const { data } = await api.get('/abonents/cadastr-details', { params: { cadastralNumber } });
-    const details = get().abonentDetails;
-    if (!details || details.house.cadastralNumber !== cadastralNumber) return;
+    const details = get().abonentDetails ?? get().abonentPreview;
+    if (!details || details.house?.cadastralNumber !== cadastralNumber) return;
     set({ cadastrAbonent: data });
   },
   fetchBlockReport: async (residentId: number) => {
     const { data } = await api.get('/abonents/het-warning-report/' + residentId);
-    const current = get().abonentDetails;
+    const current = get().abonentDetails ?? get().abonentPreview;
     if (!current || current.id !== residentId) return;
     set({ blockReport: data });
   },
