@@ -35,7 +35,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import Transitions from 'ui-component/extended/Transitions';
 import MainCard from 'ui-component/cards/MainCard';
-import { useAbonentStore } from './hooks/abonentStore';
+import { isFuturePeriod, useAbonentStore } from './hooks/abonentStore';
 import dayjs, { Dayjs } from 'dayjs';
 
 import { useAbonentLogic } from './hooks/useAbonentLogic';
@@ -109,7 +109,11 @@ function InfoChips(props: InfoChipsProps) {
         : Number(props.balanceToYearEnd)
       : null;
 
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs().endOf('year'));
+  const today = dayjs();
+  const isDecember = today.month() === 11;
+  const [toDate, setToDate] = useState<Dayjs | null>(() =>
+    dayjs().month() === 11 ? dayjs().add(1, 'month').startOf('month') : dayjs().endOf('year')
+  );
   const paidUntil = getPaidUntilPeriod(props.balance, props.tariff, props.inhabitantCount, props.period);
   const paidUntilText = paidUntil ? `Balans ${paidUntil} gacha haqdor` : null;
 
@@ -155,8 +159,9 @@ function InfoChips(props: InfoChipsProps) {
     </Tooltip>
   );
 
-  const currentYear = dayjs().year();
-  const years = Array.from({ length: 6 }, (_, i) => currentYear + i);
+  const currentYear = today.year();
+  const startYear = isDecember ? currentYear + 1 : currentYear;
+  const years = Array.from({ length: 6 }, (_, i) => startYear + i);
   const months = [
     { value: 0, label: 'Yanvar' },
     { value: 1, label: 'Fevral' },
@@ -176,10 +181,10 @@ function InfoChips(props: InfoChipsProps) {
   const selectedMonth = toDate ? toDate.month() : dayjs().month();
 
   const handleYearChange = (newYear: number) => {
-    const today = dayjs();
+    const now = dayjs();
     let nextMonth = selectedMonth;
-    if (newYear === today.year() && selectedMonth <= today.month()) {
-      nextMonth = today.month() + 1;
+    if (newYear === now.year() && selectedMonth <= now.month()) {
+      nextMonth = now.month() + 1;
     }
     setToDate(dayjs().year(newYear).month(nextMonth).startOf('month'));
   };
@@ -188,7 +193,6 @@ function InfoChips(props: InfoChipsProps) {
     setToDate(dayjs().year(selectedYear).month(newMonth).startOf('month'));
   };
 
-  const today = dayjs();
   const validMonths = months.filter((m) => {
     if (selectedYear === today.year()) {
       return m.value > today.month();
@@ -201,19 +205,28 @@ function InfoChips(props: InfoChipsProps) {
   };
 
   useEffect(() => {
-    let found = false;
-    balancePredicts?.balancePredictItems.forEach((i) => {
+    if (!openCalc || !toDate) return;
+    const matched = balancePredicts?.balancePredictItems.find((i) => {
       const [month, year] = i.period.split('.').map(Number);
-      // @ts-ignore
-      if (month === toDate?.month() + 1 && year === toDate?.year()) {
-        setToDateBalance(i.balanceAmount * -1);
-        found = true;
-      }
+      return month === toDate.month() + 1 && year === toDate.year();
     });
-    if (!found && toDate) {
-      getIncomePredicts(residentId, `${toDate?.month() + 1}.${toDate?.year()}`);
+    if (matched) {
+      setToDateBalance(matched.balanceAmount * -1);
     }
-  }, [toDate, openCalc]);
+  }, [toDate, openCalc, balancePredicts]);
+
+  useEffect(() => {
+    if (!openCalc || !toDate) return;
+    const items = useAbonentStore.getState().balancePredicts?.balancePredictItems;
+    const found = items?.some((i) => {
+      const [month, year] = i.period.split('.').map(Number);
+      return month === toDate.month() + 1 && year === toDate.year();
+    });
+    const periodStr = toDate.format('MM.YYYY');
+    if (!found && isFuturePeriod(periodStr)) {
+      void getIncomePredicts(residentId, periodStr).catch(() => {});
+    }
+  }, [toDate, openCalc, residentId, getIncomePredicts]);
 
   const printSectionRef = useRef(null);
   const printAbonentCard = useReactToPrint({
@@ -287,14 +300,16 @@ function InfoChips(props: InfoChipsProps) {
                       </Typography>
                     )}
                   </Box>
-                  <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="h4" color={Number(props.balanceToYearEnd) < 0 ? 'error' : 'success'} sx={{ fontWeight: 800 }}>
-                      {displayBalanceToYearEnd !== null ? displayBalanceToYearEnd.toLocaleString('uz-Latn') : '—'}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      📉 Yil oxiriga balans
-                    </Typography>
-                  </Box>
+                  {!isDecember && (
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Typography variant="h4" color={Number(props.balanceToYearEnd) < 0 ? 'error' : 'success'} sx={{ fontWeight: 800 }}>
+                        {displayBalanceToYearEnd !== null ? displayBalanceToYearEnd.toLocaleString('uz-Latn') : '—'}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        📉 Yil oxiriga balans
+                      </Typography>
+                    </Box>
+                  )}
                 </Stack>
               </Card>
             </Grid>

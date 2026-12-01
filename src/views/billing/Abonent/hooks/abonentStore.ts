@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import {
   AbonentDetails,
   AbonentDetailsHistoryRow,
@@ -30,6 +31,19 @@ import { Debitor } from 'views/billing/Debitors/types';
 import { fixFileName } from 'utils/fixFileName';
 import { addToOutbox, OutboxItem, PENDING_UPDATES_CHANGED_EVENT } from 'utils/abonentOutbox';
 import { IntegrationError, toIntegrationError } from '../modals/IntegrationErrorState';
+
+/** Berilgan MM.YYYY davr joriy oydan keyingi (kelajak) oy ekanligini tekshiradi. */
+export function isFuturePeriod(period: string): boolean {
+  const match = /^(\d{1,2})\.(\d{4})$/.exec(String(period || '').trim());
+  if (!match) return false;
+  const month = Number(match[1]);
+  const year = Number(match[2]);
+  if (month < 1 || month > 12) return false;
+  const now = dayjs();
+  const currentYear = now.year();
+  const currentMonth = now.month() + 1;
+  return year > currentYear || (year === currentYear && month > currentMonth);
+}
 
 // Bizning serverga umuman yetib bormagan so'rovni (internet uzilishi) bir necha marta qayta yuboramiz.
 // Baribir yetmasa, o'zgarish brauzerda saqlanadi (abonentOutbox) va internet qaytganda yuboriladi.
@@ -528,7 +542,11 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
   },
   getIncomePredicts: async (residentId, period) => {
     set({ balancePredicts: null });
-    const { data } = await api.get('/abonents/balance-recalc-predict', { params: { period, residentId } });
+    if (!residentId || Number.isNaN(residentId) || !isFuturePeriod(period)) return;
+    const { data } = await api.get('/abonents/balance-recalc-predict', {
+      params: { period, residentId },
+      headers: { 'hide-error': true }
+    });
     set({ balancePredicts: data });
   },
   getAbonentActs: async (residentId) => {
@@ -677,7 +695,7 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
   refreshAbonentDetailsPage: async (residentId, periodEndYear) => {
     if (Number.isNaN(residentId)) return;
     await get().getDetails(residentId);
-    await Promise.all([get().getIncomeStats(residentId), get().getIncomePredicts(residentId, periodEndYear)]);
+    await Promise.all([get().getIncomeStats(residentId), get().getIncomePredicts(residentId, periodEndYear).catch(() => {})]);
     set((s) => ({ abonentSupplementaryRefreshNonce: s.abonentSupplementaryRefreshNonce + 1 }));
   },
   fetchCadastrAbonent: async (cadastralNumber) => {

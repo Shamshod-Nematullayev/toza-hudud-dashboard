@@ -196,6 +196,8 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     dhjResidentId,
     isDhjLoading,
     isDhjFullyLoaded,
+    dhjError,
+    triggerDhjReload,
     dhjResidentId2,
     isDhj2FullyLoaded,
     hisoblandiJadval
@@ -419,7 +421,7 @@ export default function InputForm({ onStartTour }: InputFormProps) {
   // DHJ jadvali va tariflar tekshiruvi
   const isDhjReady =
     !abonentData.id ||
-    (dhjResidentId === abonentData.id && isDhjFullyLoaded && !isDhjLoading);
+    (dhjResidentId === abonentData.id && isDhjFullyLoaded && !isDhjLoading && !dhjError);
 
   const isDhj2Ready =
     aktType !== 'dvaynik' && aktType !== 'yashovchi_kuchirish'
@@ -454,6 +456,7 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     if (!abonentData.accountNumber) return t('Avval asosiy hisob raqamini kiriting') || '';
     if (!aktType) return t('Hujjat turini tanlang') || '';
     if (!isTariffReady) return t("Tariflar tizimdan to'liq yuklanmagan. Iltimos kuting...") || '';
+    if (dhjError) return dhjError;
     if (!isDhjReady)
       return t(`Abonent (${abonentData.accountNumber}) DHJ jadvali to'liq yuklanmaguncha ariza yaratib bo'lmaydi (Yuklanmoqda...)`) || '';
     if (!isDhj2Ready)
@@ -1620,6 +1623,19 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                 {BLOCKED_MAHALLA_PETITION_MESSAGE}
               </Alert>
             )}
+            {abonentData.id > 0 && dhjError && !isDhjLoading && (
+              <Alert
+                severity="error"
+                sx={{ mb: 1.5, fontSize: '13px' }}
+                action={
+                  <Button color="inherit" size="small" onClick={triggerDhjReload} sx={{ fontWeight: 700, textTransform: 'none' }}>
+                    Qayta yuklash
+                  </Button>
+                }
+              >
+                {dhjError}
+              </Alert>
+            )}
             <Tooltip title={isCreateDisabled ? getCreateDisabledReason() : ''} arrow placement="top">
               <span>
                 <Button
@@ -1629,7 +1645,7 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                   size="large"
                   disabled={isCreateDisabled || isCreatingAriza}
                   onClick={createAriza}
-                  startIcon={isCreatingAriza || isDhjLoading ? <CircularProgress size={18} color="inherit" /> : <Send />}
+                  startIcon={isCreatingAriza || (Boolean(abonentData.id) && isDhjLoading) ? <CircularProgress size={18} color="inherit" /> : <Send />}
                   sx={{
                     py: 1.4,
                     borderRadius: 2.5,
@@ -1639,7 +1655,11 @@ export default function InputForm({ onStartTour }: InputFormProps) {
                     boxShadow: theme.shadows[4]
                   }}
                 >
-                  {isCreatingAriza ? t('Shakllantirilmoqda...') : isDhjLoading ? t("DHJ yuklanmoqda...") : t('Arizani shakllantirish')}
+                  {isCreatingAriza
+                    ? t('Shakllantirilmoqda...')
+                    : Boolean(abonentData.id) && isDhjLoading
+                      ? t("DHJ yuklanmoqda...")
+                      : t('Arizani shakllantirish')}
                 </Button>
               </span>
             </Tooltip>

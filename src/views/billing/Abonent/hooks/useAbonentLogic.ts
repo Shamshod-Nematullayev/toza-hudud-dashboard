@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { useAbonentStore } from './abonentStore';
+import { isFuturePeriod, useAbonentStore } from './abonentStore';
 import dayjs from 'dayjs';
 import { searchAbonentFromTozamakon } from 'services/searchAbonentFromTozamakon';
 
@@ -27,7 +27,9 @@ export function usePrefetchAbonentPageData() {
     // Barcha so'rovlar parallel: biri sekin yoki xato bo'lsa ham qolganlari o'z vaqtida ko'rinadi
     const detailsPromise = getDetails(residentId);
     void detailsPromise.catch(() => {});
-    void getIncomePredicts(residentId, periodEndYear).catch(() => {});
+    if (isFuturePeriod(periodEndYear)) {
+      void getIncomePredicts(residentId, periodEndYear).catch(() => {});
+    }
     void getIncomeStats(residentId).catch(() => {});
     void getAbonentPetitions(residentId).catch(() => {});
 

@@ -188,7 +188,7 @@ function RecalculatorAbonent() {
       toMoon: +(endDate.date() > 15 ? endDate.month() : endDate.month() - 1),
       toYear: endDate.year()
     });
-  }, [startDate, endDate]);
+  }, [startDate, endDate, isDhjReady, isTariffReady, aktType, rowsDhjTable]);
 
   // aktType o'zgarganda endDate ni oyning boshiga qaytarish va maxDate dan oshib ketmasligini ta'minlash
   useEffect(() => {

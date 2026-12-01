@@ -33,7 +33,7 @@ import dayjs from 'dayjs';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CallResult, createCallWarningsService, ICallStats, ICallWarning } from 'services/caller.service';
 import api from 'utils/api';
-import { useAbonentStore } from '../Abonent/hooks/abonentStore';
+import { isFuturePeriod, useAbonentStore } from '../Abonent/hooks/abonentStore';
 import { toast } from 'react-toastify';
 import { t } from 'i18next';
 import useCustomizationStore from 'store/customizationStore';
@@ -83,10 +83,11 @@ export const CallerWorkspace: React.FC = () => {
   const updateAbonentInfo = async (residentId: number) => {
     await getDetails(residentId);
     const periodYearEnd = dayjs().endOf('year').format('MM.YYYY');
+    const canPredictYearEnd = isFuturePeriod(periodYearEnd);
 
     const details = useAbonentStore.getState().abonentDetails;
     const promises: any[] = [
-      getIncomePredicts(residentId, periodYearEnd),
+      ...(canPredictYearEnd ? [getIncomePredicts(residentId, periodYearEnd).catch(() => {})] : []),
       fetchBlockReport(residentId)
     ];
 
@@ -109,8 +110,10 @@ export const CallerWorkspace: React.FC = () => {
 
     await Promise.all(promises);
 
-    const balanceYearEnd = useAbonentStore.getState().balancePredicts?.balancePredictItems.find((b) => b.period === periodYearEnd);
-    setBalanceYearEnd(balanceYearEnd?.balanceAmount || 0);
+    const balanceYearEnd = canPredictYearEnd
+      ? useAbonentStore.getState().balancePredicts?.balancePredictItems.find((b) => b.period === periodYearEnd)?.balanceAmount
+      : details?.balance?.kSaldo;
+    setBalanceYearEnd(balanceYearEnd || 0);
   };
 
   useEffect(() => {

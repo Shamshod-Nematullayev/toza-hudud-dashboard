@@ -34,23 +34,37 @@ interface DHJTableProps {
    * abonent ma'lumotlaridan emas, shu yerdan olinadi va store.rowsDhjTable ga yozilmaydi.
    */
   preview?: { periods: IRecalculationPeriod[]; inhabitant: number; aktTotal: number };
+  /** Ikkilamchi abonent jadvali (dvaynik): asosiy abonent DHJ holatini buzmaydi */
+  isSecondary?: boolean;
 }
 
 const DHJ_PREVIEW_SIZE = 15;
 // Orqa fondagi so'rovlar uchun yuqori chegara: tozamakon javob bermay qolsa "Fonda yuklanmoqda" abadiy aylanib turmasin
 const DHJ_BACKGROUND_TIMEOUT = 60_000;
 
-function DHJTable({ abonentData, label, preview }: DHJTableProps) {
+function DHJTable({ abonentData, label, preview, isSecondary = false }: DHJTableProps) {
   const [rowsDhjTable, setRowsDhjTable] = useState<IRow[]>([]);
   const [rowsPreviewTable, setRowsPreviewTable] = useState<IRow[]>([]);
   const [isDhjLoading, setIsDhjLoading] = useState(false);
   const [isBackgroundLoading, setIsBackgroundLoading] = useState(false);
   const dhjReqIdRef = useRef(0);
-  const store = useStore();
+  const lastReloadNonceRef = useRef(-1);
+
+  const isMainStoreOwner = !preview && !isSecondary;
+
+  const storePeriods = useStore((s) => s.recalculationPeriods);
+  const storeInhabitantInput = useStore((s) => s.yashovchiSoniInput);
+  const storeAktTotal = useStore((s) => s.aktSumma.total);
+  const hisoblandiJadval = useStore((s) => s.hisoblandiJadval);
+  const aktType = useStore((s) => s.aktType);
+  const isGlobalAbonent = useStore((s) => s.isGlobalAbonent);
+  const isGlobalAbonent2 = useStore((s) => s.isGlobalAbonent2);
+  const dhjReloadNonce = useStore((s) => s.dhjReloadNonce);
+
   const { t } = useTranslation();
-  const periods = preview ? preview.periods : store.recalculationPeriods;
-  const inhabitantInput = preview ? String(preview.inhabitant) : store.yashovchiSoniInput;
-  const aktTotal = preview ? preview.aktTotal : store.aktSumma.total;
+  const periods = preview ? preview.periods : storePeriods;
+  const inhabitantInput = preview ? String(preview.inhabitant) : storeInhabitantInput;
+  const aktTotal = preview ? preview.aktTotal : storeAktTotal;
 
   const [show, setShow] = useState(false);
 
@@ -64,8 +78,9 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
   }, []);
 
   useEffect(() => {
-    if (store.hisoblandiJadval.length === 0) {
-      store.setIsTariffLoading(true);
+    const state = useStore.getState();
+    if (state.hisoblandiJadval.length === 0) {
+      state.setIsTariffLoading(true);
       api
         .get('/billing/get-tariffs', { headers: { 'hide-error': 'true' } })
         .then((res) => {
@@ -83,23 +98,25 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
               ...getTarifElement(tariff).filter((row) => result.find((r) => r.month == row.month && r.year == row.year) == undefined)
             );
           }
-          store.setHisoblandiJadval(result.sort((r1, r2) => r1.year - r2.year || r1.month - r2.month));
-          store.setIsTariffLoaded(true);
-          store.setIsTariffLoading(false);
+          const st = useStore.getState();
+          st.setHisoblandiJadval(result.sort((r1, r2) => r1.year - r2.year || r1.month - r2.month));
+          st.setIsTariffLoaded(true);
+          st.setIsTariffLoading(false);
         })
         .catch((err) => {
           console.warn('Tariflar yuklanmadi, standart tariflar ishlatilmoqda:', err);
-          if (store.hisoblandiJadval.length === 0) {
-            store.setHisoblandiJadval([
+          const st = useStore.getState();
+          if (st.hisoblandiJadval.length === 0) {
+            st.setHisoblandiJadval([
               { month: 1, year: 2019, hisoblandi: 2000, withQQS: 2000 },
               { month: 1, year: 2024, hisoblandi: 4000, withQQS: 4000 }
             ]);
           }
-          store.setIsTariffLoaded(true);
-          store.setIsTariffLoading(false);
+          st.setIsTariffLoaded(true);
+          st.setIsTariffLoading(false);
         });
     } else {
-      store.setIsTariffLoaded(true);
+      state.setIsTariffLoaded(true);
     }
   }, []);
 
@@ -108,148 +125,174 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
   };
 
   useEffect(() => {
+    const st = useStore.getState();
     // Agar abonent barcha tashkilotlar bo'yicha tortilgan bo'lsa, DHJ jadvali allaqachon store.rowsDhjTable da to'liq 2019-hozirgacha mavjud
-    const isGlobal = label?.includes('Ikkilamchi') ? store.isGlobalAbonent2 : store.isGlobalAbonent;
+    const isGlobal = isSecondary || label?.includes('Ikkilamchi') ? isGlobalAbonent2 : isGlobalAbonent;
 
     // Har yangi effekt avvalgi so'rovlarni bekor qiladi (eski javoblar holatni buzmasin)
     const currentReqId = ++dhjReqIdRef.current;
 
-    if (isGlobal && store.rowsDhjTable.length > 0) {
-      setRowsDhjTable(store.rowsDhjTable);
+    if (!abonentData?.accountNumber || !(abonentData?.id > 0)) {
+      setRowsDhjTable([]);
+      if (isMainStoreOwner) {
+        st.clearDhjState();
+      }
+      setIsDhjLoading(false);
+      setIsBackgroundLoading(false);
+      lastReloadNonceRef.current = dhjReloadNonce;
+      return;
+    }
+
+    if (isGlobal && !isSecondary && !preview && st.rowsDhjTable.length > 0) {
+      setRowsDhjTable(st.rowsDhjTable);
+      if (st.dhjResidentId !== abonentData.id || !st.isDhjFullyLoaded || st.isDhjLoading) {
+        st.setRowsDhjTable(st.rowsDhjTable, abonentData.id, true);
+      }
+      setIsDhjLoading(false);
+      setIsBackgroundLoading(false);
+      lastReloadNonceRef.current = dhjReloadNonce;
+      return;
+    }
+
+    // Agar asosiy abonentning DHJ jadvali allaqachon to'liq yuklangan bo'lsa (masalan, tab almashtirilganda), qayta yuklamaymiz
+    const isForceReload = lastReloadNonceRef.current !== dhjReloadNonce;
+    lastReloadNonceRef.current = dhjReloadNonce;
+
+    if (
+      isMainStoreOwner &&
+      !isForceReload &&
+      st.dhjResidentId === abonentData.id &&
+      st.isDhjFullyLoaded &&
+      !st.isDhjLoading &&
+      !st.dhjError
+    ) {
+      setRowsDhjTable(st.rowsDhjTable);
       setIsDhjLoading(false);
       setIsBackgroundLoading(false);
       return;
     }
 
-    if (abonentData.accountNumber && abonentData.id > 0) {
-      setIsDhjLoading(true);
-      if (!preview) {
-        store.setDhjLoading(true);
-        store.setDhjFullyLoaded(false);
-        store.setDhjError(null);
-      }
-      // To'liq yuklash tugaganini belgilaydi: agar u 15 qatorli so'rovdan oldin qaytsa,
-      // kechikkan 15 qatorli javob to'liq jadvalni qisqartirmasin va "Fonda yuklanmoqda" qayta yoqilmasin.
-      let fullLoaded = false;
+    setIsDhjLoading(true);
+    if (isMainStoreOwner) {
+      st.startDhjLoading(abonentData.id);
+    }
+    // To'liq yuklash tugaganini belgilaydi: agar u 15 qatorli so'rovdan oldin qaytsa,
+    // kechikkan 15 qatorli javob to'liq jadvalni qisqartirmasin va "Fonda yuklanmoqda" qayta yoqilmasin.
+    let fullLoaded = false;
 
-      const mapRowList = (list: IRowDhj[]) =>
-        list.map((row, i) => ({
-          id: i + 1,
-          davr: row.period,
-          saldo_n: row.nSaldo,
-          nachis: row.accrual,
-          saldo_k: row.kSaldo,
-          akt: row.actAmount,
-          yashovchilar_soni: row.inhabitantCount,
-          allPaymentsSum: row.allPaymentsSum
-        }));
+    const mapRowList = (list: IRowDhj[]) =>
+      list.map((row, i) => ({
+        id: i + 1,
+        davr: row.period,
+        saldo_n: row.nSaldo,
+        nachis: row.accrual,
+        saldo_k: row.kSaldo,
+        akt: row.actAmount,
+        yashovchilar_soni: row.inhabitantCount,
+        allPaymentsSum: row.allPaymentsSum
+      }));
 
-      // 1-bosqich: Dastlabki 15 qatorni (oxirgi davrlar) bir zumda (200-300ms) yuklab ko'rsatish
-      api
-        .get('/billing/get-abonent-dxj-by-id', {
-          params: {
-            residentId: abonentData.id,
-            page: 1,
-            size: DHJ_PREVIEW_SIZE
-          }
-        })
-        .then(({ data }) => {
-          if (currentReqId !== dhjReqIdRef.current || fullLoaded) return;
-          if (data?.ok && Array.isArray(data.rows) && data.rows.length > 0) {
-            const mapped = mapRowList(data.rows);
-            setRowsDhjTable(mapped);
-            if (!preview) store.setRowsDhjTable(mapped, abonentData.id, false);
-            setIsDhjLoading(false);
-            setIsBackgroundLoading(true);
-          }
-        })
-        .catch(() => {});
+    // 1-bosqich: Dastlabki 15 qatorni (oxirgi davrlar) bir zumda (200-300ms) yuklab ko'rsatish
+    api
+      .get('/billing/get-abonent-dxj-by-id', {
+        params: {
+          residentId: abonentData.id,
+          page: 1,
+          size: DHJ_PREVIEW_SIZE
+        }
+      })
+      .then(({ data }) => {
+        if (currentReqId !== dhjReqIdRef.current || fullLoaded) return;
+        if (data?.ok && Array.isArray(data.rows) && data.rows.length > 0) {
+          const mapped = mapRowList(data.rows);
+          setRowsDhjTable(mapped);
+          if (isMainStoreOwner) useStore.getState().setRowsDhjTable(mapped, abonentData.id, false);
+          setIsDhjLoading(false);
+          setIsBackgroundLoading(true);
+        }
+      })
+      .catch(() => {});
 
-      // 2-bosqich: Barcha tarixiy qatorlarni orqa fonda parallel yuklash
-      const size = 100;
-      api
-        .get('/billing/get-abonent-dxj-by-id', {
-          params: {
-            residentId: abonentData.id,
-            page: 1,
-            size
-          },
-          timeout: DHJ_BACKGROUND_TIMEOUT
-        })
-        .then(async ({ data }) => {
+    // 2-bosqich: Barcha tarixiy qatorlarni orqa fonda parallel yuklash
+    const size = 100;
+    api
+      .get('/billing/get-abonent-dxj-by-id', {
+        params: {
+          residentId: abonentData.id,
+          page: 1,
+          size
+        },
+        timeout: DHJ_BACKGROUND_TIMEOUT
+      })
+      .then(async ({ data }) => {
+        if (currentReqId !== dhjReqIdRef.current) return;
+        if (!data?.ok) {
+          fullLoaded = true;
+          setIsDhjLoading(false);
+          setIsBackgroundLoading(false);
+          if (isMainStoreOwner) useStore.getState().setDhjError(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
+          return toast.error(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
+        }
+
+        let allRows: IRowDhj[] = data.rows || [];
+        const total = data.meta?.total || allRows.length;
+        const totalPages = Math.ceil(total / size);
+
+        if (totalPages > 1) {
+          const restPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) =>
+              api
+                .get('/billing/get-abonent-dxj-by-id', {
+                  params: { residentId: abonentData.id, page: i + 2, size },
+                  timeout: DHJ_BACKGROUND_TIMEOUT
+                })
+                .then((res) => res.data)
+                .catch(() => null)
+            )
+          );
+
           if (currentReqId !== dhjReqIdRef.current) return;
-          if (!data?.ok) {
-            fullLoaded = true;
-            setIsDhjLoading(false);
-            setIsBackgroundLoading(false);
-            if (!preview) store.setDhjError(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
-            return toast.error(data?.message || "DHJ ma'lumotlarini yuklashda xatolik");
-          }
-
-          let allRows: IRowDhj[] = data.rows || [];
-          const total = data.meta?.total || allRows.length;
-          const totalPages = Math.ceil(total / size);
-
-          if (totalPages > 1) {
-            const restPages = await Promise.all(
-              Array.from({ length: totalPages - 1 }, (_, i) =>
-                api
-                  .get('/billing/get-abonent-dxj-by-id', {
-                    params: { residentId: abonentData.id, page: i + 2, size },
-                    timeout: DHJ_BACKGROUND_TIMEOUT
-                  })
-                  .then((res) => res.data)
-                  .catch(() => null)
-              )
-            );
-
-            if (currentReqId !== dhjReqIdRef.current) return;
-            for (const p of restPages) {
-              if (p?.ok && Array.isArray(p.rows)) {
-                allRows = allRows.concat(p.rows);
-              }
+          for (const p of restPages) {
+            if (p?.ok && Array.isArray(p.rows)) {
+              allRows = allRows.concat(p.rows);
             }
           }
+        }
 
-          fullLoaded = true;
-          const fullMapped = mapRowList(allRows);
-          setRowsDhjTable(fullMapped);
-          if (!preview) {
-            store.setRowsDhjTable(fullMapped, abonentData.id, true);
-          }
-          setIsDhjLoading(false);
-          setIsBackgroundLoading(false);
-        })
-        .catch(() => {
-          if (currentReqId !== dhjReqIdRef.current) return;
-          fullLoaded = true;
-          setIsDhjLoading(false);
-          setIsBackgroundLoading(false);
-          if (!preview) {
-            store.setDhjError("DHJ tarixini to'liq yuklab bo'lmadi");
-          }
-          toast.warn("DHJ tarixining to'liq qismini yuklab bo'lmadi");
-        });
-    } else {
-      setRowsDhjTable([]);
-      if (!preview) {
-        store.setRowsDhjTable([], undefined, false);
-      }
-      setIsDhjLoading(false);
-      setIsBackgroundLoading(false);
-    }
-  }, [abonentData?.id, store.isGlobalAbonent, store.isGlobalAbonent2]);
+        fullLoaded = true;
+        const fullMapped = mapRowList(allRows);
+        setRowsDhjTable(fullMapped);
+        if (isMainStoreOwner) {
+          useStore.getState().setRowsDhjTable(fullMapped, abonentData.id, true);
+        } else if (isSecondary) {
+          useStore.getState().setDhjResidentId2(abonentData.id);
+          useStore.getState().setDhj2FullyLoaded(true);
+        }
+        setIsDhjLoading(false);
+        setIsBackgroundLoading(false);
+      })
+      .catch(() => {
+        if (currentReqId !== dhjReqIdRef.current) return;
+        fullLoaded = true;
+        setIsDhjLoading(false);
+        setIsBackgroundLoading(false);
+        if (isMainStoreOwner) {
+          useStore.getState().setDhjError("DHJ tarixini to'liq yuklab bo'lmadi");
+        }
+        toast.warn("DHJ tarixining to'liq qismini yuklab bo'lmadi");
+      });
+  }, [abonentData?.id, abonentData?.accountNumber, isGlobalAbonent, isGlobalAbonent2, isMainStoreOwner, isSecondary, preview, dhjReloadNonce]);
 
   useEffect(() => {
     if (show && rowsDhjTable.length) {
       const now = new Date();
-      let currentTariff = store.hisoblandiJadval.find((t) => t.year === now.getFullYear() && t.month === now.getMonth() + 1);
-      if (!currentTariff && store.hisoblandiJadval.length > 0) {
-        currentTariff = store.hisoblandiJadval[store.hisoblandiJadval.length - 1];
+      let currentTariff = hisoblandiJadval.find((t) => t.year === now.getFullYear() && t.month === now.getMonth() + 1);
+      if (!currentTariff && hisoblandiJadval.length > 0) {
+        currentTariff = hisoblandiJadval[hisoblandiJadval.length - 1];
       }
       const hisoblandi = currentTariff?.hisoblandi ?? 0;
 
-      const isViza = store.aktType === 'viza';
+      const isViza = aktType === 'viza';
       const hasInhabitantInput =
         !isViza &&
         inhabitantInput !== '' &&
@@ -289,10 +332,10 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
   }, [
     show,
     rowsDhjTable,
-    store.aktType,
+    aktType,
     inhabitantInput,
     aktTotal,
-    store.hisoblandiJadval,
+    hisoblandiJadval,
     abonentData?.house?.inhabitantCnt
   ]);
 
@@ -330,11 +373,11 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
     if (!marks.length || !d) return null;
     const oldCount = Number(row.yashovchilar_soni) || 0;
 
-    if (store.aktType === 'gps') {
+    if (aktType === 'gps') {
       return { count: oldCount, oldCount, newNachis: 0, diff: Number(row.nachis) || 0 };
     }
 
-    const tariff = store.hisoblandiJadval.find((r) => r.year === d.year() && r.month === d.month() + 1);
+    const tariff = hisoblandiJadval.find((r) => r.year === d.year() && r.month === d.month() + 1);
     if (!tariff) return null;
     const absolute = marks.find((m) => m.count !== undefined && m.count !== null);
     const delta = marks.reduce((a, m) => a + (Number(m.delta) || 0), 0);
@@ -416,7 +459,7 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
               color={label?.includes('Ikkilamchi') ? 'warning' : 'primary'}
               sx={{ fontWeight: 700, fontSize: '11px', height: 20 }}
             />
-            {(label?.includes('Ikkilamchi') ? store.isGlobalAbonent2 : store.isGlobalAbonent) && abonentData.companyName && (
+            {(isSecondary || label?.includes('Ikkilamchi') ? isGlobalAbonent2 : isGlobalAbonent) && abonentData.companyName && (
               <Chip label={abonentData.companyName} size="small" color="info" sx={{ fontWeight: 700, fontSize: '11px', height: 20 }} />
             )}
             {isBackgroundLoading && (
@@ -485,7 +528,7 @@ function DHJTable({ abonentData, label, preview }: DHJTableProps) {
                   <Tooltip
                     arrow
                     title={`${
-                      store.aktType === 'gps' ? 'Xizmat ko\'rsatilmagan oy' : `${preview.oldCount} kishi o'rniga ${preview.count} kishi`
+                      aktType === 'gps' ? 'Xizmat ko\'rsatilmagan oy' : `${preview.oldCount} kishi o'rniga ${preview.count} kishi`
                     } · qayta hisob: ${preview.diff > 0 ? '+' : ''}${fmt(preview.diff)}`}
                   >
                     <Box sx={{ lineHeight: 1.15, textAlign: 'right' }}>

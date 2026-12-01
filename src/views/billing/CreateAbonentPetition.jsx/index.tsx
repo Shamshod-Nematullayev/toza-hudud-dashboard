@@ -437,8 +437,8 @@ function CreateAbonentPetition() {
 
                 <Divider />
 
-                <Box sx={{ flex: 1, minHeight: 0 }}>
-                  {moneyTransferCenterTab === 'distribution' ? (
+                <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }}>
+                  <Box sx={{ height: '100%', display: moneyTransferCenterTab === 'distribution' ? 'block' : 'none' }}>
                     <DataGrid
                       rows={moneyTransferRows}
                       columns={moneyTransferColumns}
@@ -451,9 +451,10 @@ function CreateAbonentPetition() {
                         '& .MuiDataGrid-row:hover': { bgcolor: 'action.hover' }
                       }}
                     />
-                  ) : (
+                  </Box>
+                  <Box sx={{ height: '100%', display: moneyTransferCenterTab === 'dhj' ? 'block' : 'none' }}>
                     <DHJTable abonentData={abonentData} label={t('Debitor DHJ jadvali')} />
-                  )}
+                  </Box>
                 </Box>
               </>
             ) : aktType === 'yashovchi_kuchirish' ? (
@@ -514,7 +515,7 @@ function CreateAbonentPetition() {
 
                       <Box sx={{ flex: 1, minHeight: 0 }}>
                         {dvaynikTab === 'main' && <DHJTable abonentData={abonentData} />}
-                        {dvaynikTab === 'dublicate' && <DHJTable abonentData={abonentData2} />}
+                        {dvaynikTab === 'dublicate' && <DHJTable abonentData={abonentData2} isSecondary />}
                         {dvaynikTab === 'both' && (
                           <Grid container spacing={1} sx={{ height: '100%' }}>
                             <Grid size={{ xs: 12, md: 6 }} sx={{ height: '100%' }}>
@@ -530,7 +531,7 @@ function CreateAbonentPetition() {
                                 elevation={0}
                                 sx={{ p: 1, border: '1px solid', borderColor: 'warning.light', borderRadius: 2, height: '100%' }}
                               >
-                                <DHJTable abonentData={abonentData2} label={t('Ikkilamchi hisob')} />
+                                <DHJTable abonentData={abonentData2} label={t('Ikkilamchi hisob')} isSecondary />
                               </Paper>
                             </Grid>
                           </Grid>

@@ -442,6 +442,9 @@ interface StoreActionsState {
   setShowPrintSection: (showPrintSection: boolean) => void;
   setRecalculationPeriods: (recalculationPeriods: any[]) => void;
   setRowsDhjTable: (rowsDhjTable: dhjRow[], residentId?: number, isFullyLoaded?: boolean) => void;
+  startDhjLoading: (residentId: number) => void;
+  clearDhjState: () => void;
+  triggerDhjReload: () => void;
   setDhjLoading: (loading: boolean) => void;
   setDhjFullyLoaded: (fullyLoaded: boolean) => void;
   setDhjError: (error: string | null) => void;
@@ -513,6 +516,7 @@ interface StoreDataState {
   isDhjLoading: boolean;
   isDhjFullyLoaded: boolean;
   dhjError: string | null;
+  dhjReloadNonce: number;
   dhjResidentId2: number | null;
   isDhj2FullyLoaded: boolean;
   isTariffLoading: boolean;
@@ -605,6 +609,7 @@ const initialStoreDataState: StoreDataState = {
   isDhjLoading: false,
   isDhjFullyLoaded: false,
   dhjError: null,
+  dhjReloadNonce: 0,
   dhjResidentId2: null,
   isDhj2FullyLoaded: false,
   isTariffLoading: false,
@@ -703,14 +708,37 @@ export const useStore = create<StoreState>((set, get) => ({
       console.warn(`[useStore] Eskirgan DHJ javobi qabul qilinmadi (so'rov ${residentId}, hozirgi abonent ${currentAbonentId})`);
       return;
     }
+    const effectiveId = residentId || currentAbonentId || null;
     set({
       rowsDhjTable,
-      dhjResidentId: residentId || currentAbonentId || null,
-      isDhjFullyLoaded: Boolean(isFullyLoaded),
-      isDhjLoading: !isFullyLoaded,
+      dhjResidentId: effectiveId,
+      isDhjFullyLoaded: Boolean(effectiveId && isFullyLoaded),
+      isDhjLoading: Boolean(effectiveId && !isFullyLoaded),
       dhjError: null
     });
   },
+  startDhjLoading: (residentId: number) =>
+    set((state) => ({
+      isDhjLoading: true,
+      isDhjFullyLoaded: false,
+      dhjError: null,
+      ...(state.dhjResidentId !== residentId ? { rowsDhjTable: [], dhjResidentId: null } : {})
+    })),
+  clearDhjState: () =>
+    set({
+      rowsDhjTable: [],
+      dhjResidentId: null,
+      isDhjLoading: false,
+      isDhjFullyLoaded: false,
+      dhjError: null
+    }),
+  triggerDhjReload: () =>
+    set((state) => ({
+      dhjReloadNonce: state.dhjReloadNonce + 1,
+      dhjError: null,
+      isDhjFullyLoaded: false,
+      isDhjLoading: Boolean(state.abonentData?.id)
+    })),
   setDhjLoading: (loading: boolean) => set({ isDhjLoading: loading }),
   setDhjFullyLoaded: (fullyLoaded: boolean) => set({ isDhjFullyLoaded: fullyLoaded }),
   setDhjError: (error: string | null) => set({ dhjError: error, isDhjLoading: false, isDhjFullyLoaded: false }),
@@ -719,17 +747,22 @@ export const useStore = create<StoreState>((set, get) => ({
   setIsTariffLoading: (loading: boolean) => set({ isTariffLoading: loading }),
   setIsTariffLoaded: (loaded: boolean) => set({ isTariffLoaded: loaded }),
   setAbonentData: (data) => {
-    const { aktType, recalcMode, bekorQilish, mahalla } = get();
+    const { aktType, recalcMode, bekorQilish, mahalla, dhjResidentId, isDhjFullyLoaded } = get();
     const cnt = data?.house?.inhabitantCnt ?? 0;
+    const sameLoadedDhj = Boolean(data?.id && dhjResidentId === data.id && isDhjFullyLoaded);
     const patch: Partial<StoreState> = {
       abonentData: data,
-      rowsDhjTable: [],
-      dhjResidentId: null,
-      isDhjLoading: false,
-      isDhjFullyLoaded: false,
-      dhjError: null,
-      recalculationPeriods: [],
-      aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
+      ...(sameLoadedDhj
+        ? {}
+        : {
+            rowsDhjTable: [],
+            dhjResidentId: null,
+            isDhjLoading: false,
+            isDhjFullyLoaded: false,
+            dhjError: null,
+            recalculationPeriods: [],
+            aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
+          })
     };
     if (aktType === 'death') {
       patch.yashovchiSoniInput = String(Math.max(0, Number(cnt) - 1));
@@ -1206,34 +1239,49 @@ export const useStore = create<StoreState>((set, get) => ({
 
       let updateObj: any = {};
       if (abonentData === 'main') {
+        const newId = data.abonentData?.id;
+        const prevState = get();
+        const keepExistingDhj = Boolean(
+          newId &&
+            ((prevState.dhjResidentId === newId && prevState.isDhjFullyLoaded) ||
+              (prevState.abonentData?.id === newId && prevState.isDhjLoading))
+        );
         updateObj = {
           abonentData: data.abonentData,
           notFoundInCompanyMain: false,
           isGlobalAbonent: false,
           globalCardDetails: null,
-          rowsDhjTable: [],
-          dhjResidentId: null,
-          isDhjLoading: true,
-          isDhjFullyLoaded: false,
-          dhjError: null,
-          recalculationPeriods: [],
-          aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
+          ...(keepExistingDhj
+            ? {}
+            : {
+                rowsDhjTable: [],
+                dhjResidentId: null,
+                isDhjLoading: Boolean(newId),
+                isDhjFullyLoaded: false,
+                dhjError: null,
+                recalculationPeriods: [],
+                aktSumma: { total: 0, totalWithQQS: 0, withoutQQSTotal: 0 }
+              })
         };
+        set(updateObj);
       } else if (abonentData === 'dublicate') {
+        const newId2 = data.abonentData?.id;
+        const prevState = get();
+        const keepExistingDhj2 = Boolean(newId2 && prevState.dhjResidentId2 === newId2 && prevState.isDhj2FullyLoaded);
         updateObj = {
           abonentData2: data.abonentData,
           notFoundInCompanyDublicate: false,
           isGlobalAbonent2: false,
           globalCardDetails2: null,
-          dhjResidentId2: null,
-          isDhj2FullyLoaded: false
+          ...(keepExistingDhj2 ? {} : { dhjResidentId2: null, isDhj2FullyLoaded: false })
         };
+        set(updateObj);
 
         // Ikkilamchi hisobga to'langan to'lovlarning umumiy yig'indisini hisoblash (Saldo oxiri emas!)
-        if (data.abonentData?.id) {
+        if (newId2 && !keepExistingDhj2) {
           try {
             const dxjRes = await api.get('/billing/get-abonent-dxj-by-id', {
-              params: { residentId: data.abonentData.id }
+              params: { residentId: newId2 }
             });
             if (isStale()) return false;
             if (dxjRes.data?.ok && Array.isArray(dxjRes.data.rows)) {
@@ -1241,7 +1289,7 @@ export const useStore = create<StoreState>((set, get) => ({
               set({
                 moneyTransferAmount: totalPaymentsSum,
                 shouldBeMoneyTransfer: totalPaymentsSum > 0,
-                dhjResidentId2: data.abonentData.id,
+                dhjResidentId2: newId2,
                 isDhj2FullyLoaded: true
               });
             }
@@ -1251,7 +1299,6 @@ export const useStore = create<StoreState>((set, get) => ({
           }
         }
       }
-      set(updateObj);
       setLookup(idleLookup);
       return true;
     } catch (err: any) {

@@ -352,8 +352,8 @@ export function useFindedTableLogic() {
         yashovchilar_soni: row.inhabitantCount,
         allPaymentsSum: row.allPaymentsSum
       }));
-      setYashovchiSoniInput(String(mapped[0].yashovchilar_soni));
-      setRowsDhjTable(mapped);
+      setYashovchiSoniInput(String(mapped[0]?.yashovchilar_soni ?? ad.house?.inhabitantCnt ?? 0));
+      setRowsDhjTable(mapped, ad.id, true);
       toast.success('Abonent yuklandi');
     } catch (error: any) {
       if (isStale()) return;
