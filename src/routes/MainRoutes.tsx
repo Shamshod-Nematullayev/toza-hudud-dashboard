@@ -16,6 +16,7 @@ import ImportAbonentPetition from 'views/billing/ImportAbonentPetition';
 import CreateAbonentPetition from 'views/billing/CreateAbonentPetition.jsx';
 import PrintAbonentsList from 'views/billing/PrintAbonentsList';
 import XatlovOdamSoni from 'views/billing/OdamSoniXatlov';
+import InhabitantIncrease from 'views/billing/InhabitantIncrease';
 import AbonentPetition from 'views/billing/AbonentPetition';
 import CourtNote from 'views/jurist/CourtNotes';
 import XatlovDalolatnomalar from 'views/billing/XatlovDalolatnomalar';
@@ -320,6 +321,10 @@ const MainRoutes: MainRoutesProps = {
         {
           path: 'xatlovOdamSoni',
           element: <XatlovOdamSoni />
+        },
+        {
+          path: 'inhabitant-increase',
+          element: <InhabitantIncrease />
         },
         {
           path: 'xatlovDalolatnomalar',

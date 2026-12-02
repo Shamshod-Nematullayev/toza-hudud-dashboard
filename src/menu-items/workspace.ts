@@ -73,6 +73,15 @@ const billing: MenuItem = {
       allowedRoles: ['admin', 'billing', 'rahbar', 'product_admin']
     },
     {
+      id: 'inhabitantIncrease',
+      title: "Yashovchi sonini ko'paytirish",
+      type: 'item',
+      url: '/billing/inhabitant-increase',
+      icon: icons.PersonAddAltIcon,
+      breadcrumbs: false,
+      allowedRoles: ['admin', 'billing', 'product_admin']
+    },
+    {
       id: 'createAbonentPetition',
       title: 'createAbonentPetition',
       type: 'item',
