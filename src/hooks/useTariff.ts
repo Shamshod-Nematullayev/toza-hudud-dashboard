@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ITariff } from 'types/billing';
 import { getTariffs } from 'services/getTariffs';
 
@@ -15,7 +15,7 @@ export function useTariff(): UseTariffReturn {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTariffs = async () => {
+  const fetchTariffs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -28,17 +28,24 @@ export function useTariff(): UseTariffReturn {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchTariffs();
-  }, []);
+  }, [fetchTariffs]);
 
   const currentTariff = useMemo(() => {
     if (!tariffs.length) return null;
 
     const now = new Date();
-    return tariffs.find((t) => t.month === now.getMonth() + 1 && t.year === now.getFullYear()) || null;
+    const exact = tariffs.find((t) => t.month === now.getMonth() + 1 && t.year === now.getFullYear());
+    if (exact) return exact;
+
+    return tariffs.reduce<ITariff | null>((best, item) => {
+      if (!best) return item;
+      if (item.year > best.year || (item.year === best.year && item.month > best.month)) return item;
+      return best;
+    }, null);
   }, [tariffs]);
 
   return {

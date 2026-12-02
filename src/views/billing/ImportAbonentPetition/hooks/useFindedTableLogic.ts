@@ -149,7 +149,14 @@ const prepareFormDataForAriza = (
   }
   if (adjustmentData) {
     try {
-      formData.append('autoAdjust', typeof adjustmentData === 'string' ? adjustmentData : JSON.stringify(adjustmentData));
+      const payload =
+        autoAdjustEnabled === false
+          ? { ...adjustmentData, isAdjusted: false, adjustment: 0, adjustedPeriods: [] }
+          : {
+              ...adjustmentData,
+              isAdjusted: Boolean(adjustmentData.isAdjusted ?? adjustmentData.adjustment !== 0)
+            };
+      formData.append('autoAdjust', JSON.stringify(payload));
     } catch (e) {
       // ignore
     }
@@ -195,7 +202,7 @@ export function useFindedTableLogic() {
   const [pendingActModalInfo, setPendingActModalInfo] = useState<PendingActModalInfo | null>(null);
 
   const { setIsLoading } = useLoaderStore();
-  const { refetch: refetchTariffs, currentTariff, loading: tariffsLoading } = useTariff();
+  const { currentTariff, loading: tariffsLoading } = useTariff();
 
   const [manualEditing, setManualEditing] = useState(false);
   const abonentData = useRecalculatorStore((s) => s.abonentData);
@@ -241,7 +248,6 @@ export function useFindedTableLogic() {
 
   useEffect(() => {
     if (!currentTariff) {
-      refetchTariffs();
       return;
     }
     const first = rows[0];
@@ -259,7 +265,11 @@ export function useFindedTableLogic() {
         yashovchilar_soni =
           !isViza && yashovchiSoniInput !== '' && !Number.isNaN(fromInput) && fromInput >= 0 ? fromInput : first.yashovchilar_soni;
       }
-      const nachis = (currentTariff?.hisoblandi || 0) * yashovchilar_soni;
+      const effectiveTariff =
+        first.yashovchilar_soni > 0 && first.nachis > 0
+          ? Math.round(first.nachis / first.yashovchilar_soni)
+          : adjustmentData?.tariffRate || currentTariff?.hisoblandi || 0;
+      const nachis = effectiveTariff * yashovchilar_soni;
       const aktDelta = parseAktSumExpression(aktSumm);
       setRowAfterAkt({
         id: 1,
@@ -274,7 +284,7 @@ export function useFindedTableLogic() {
     } else {
       setRowAfterAkt(first);
     }
-  }, [showSpoiler, rows, ariza, aktSumm, currentTariff, refetchTariffs, yashovchiSoniInput]);
+  }, [showSpoiler, rows, ariza, aktSumm, currentTariff, adjustmentData?.tariffRate, yashovchiSoniInput]);
 
   useEffect(() => {
     if (ariza?.document_type === 'dvaynik') {
@@ -546,7 +556,11 @@ export function useFindedTableLogic() {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       if (!data.ok) throw new Error(data.message);
-      toast.success(data.message || 'Ariza bekor qilindi!');
+      if (data.isPendingAct) {
+        toast.info(data.message || 'Bekor qilish akti navbatga qo‘yildi');
+      } else {
+        toast.success(data.message || 'Ariza bekor qilindi!');
+      }
       handleDeleteButtonClick();
     } catch (err) {
       let message = err instanceof Error ? err.message : "Noma'lum xatolik";

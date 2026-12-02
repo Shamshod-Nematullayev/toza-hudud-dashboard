@@ -1,4 +1,4 @@
-import { Box, Button, Chip, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   ArrowDownward,
@@ -21,7 +21,7 @@ import { useTariff } from 'hooks/useTariff';
 import { colors } from 'store/constant';
 import { davrToMonth, periodMonthRange } from 'views/billing/CreateAbonentPetition.jsx/useStore';
 import useCustomizationStore from 'store/customizationStore';
-import { getArizaNextInhabitant, IRow } from '../../hooks/useFindedTableLogic';
+import { getArizaNextInhabitant, IRow, parseAktSumExpression } from '../../hooks/useFindedTableLogic';
 import { AdjustmentAlert } from './AdjustmentAlert';
 
 interface ArizaModeProps {
@@ -440,8 +440,13 @@ export function ArizaMode({
     return undefined;
   }, [ariza?.next_prescribed_cnt]);
 
+  const isAutoAdjustActive = useMemo(() => {
+    if (!adjustmentData || !adjustmentData.adjustment) return false;
+    return parseAktSumExpression(aktSumm) === Number(adjustmentData.recommendedSum);
+  }, [adjustmentData, aktSumm]);
+
   const marksByMonth = useMemo(() => {
-    const map = new Map<string, { color: string; count?: number; delta?: number; periodIndex: number }[]>();
+    const map = new Map<string, { color: string; count?: number; delta?: number; periodIndex: number; isAutoAdjust?: boolean }[]>();
     periods.forEach((period, index) => {
       const range = periodMonthRange(period);
       if (!range) return;
@@ -467,8 +472,41 @@ export function ArizaMode({
         ]);
       }
     });
+
+    // Kechikkan oylar (auto-adjust) uchun DHJ jadvalida vizual ko'rsatish
+    if (isAutoAdjustActive && adjustmentData) {
+      const adjList: { period: string; newCount?: number; oldCount?: number }[] =
+        Array.isArray(adjustmentData.adjustedPeriods) && adjustmentData.adjustedPeriods.length > 0
+          ? adjustmentData.adjustedPeriods
+          : ariza?.sana && Number(adjustmentData.monthsDiff) > 0
+            ? Array.from({ length: Number(adjustmentData.monthsDiff) }, (_, i) => ({
+                period: dayjs(ariza.sana).startOf('month').add(i, 'month').format('MM.YYYY'),
+                newCount: adjustmentData.nextInhabitantCount,
+                oldCount: adjustmentData.currentInhabitantCount
+              }))
+            : [];
+
+      adjList.forEach((ap) => {
+        const [pm, py] = String(ap.period || '').split('.').map(Number);
+        if (!pm || !py) return;
+        const key = `${pm}.${py}`;
+        if (map.has(key)) return;
+        const newCnt = ap.newCount ?? verifiedNextInhabitant;
+        const oldCnt = ap.oldCount ?? adjustmentData.currentInhabitantCount;
+        map.set(key, [
+          {
+            color: 'f59e0b',
+            count: newCnt !== undefined ? Number(newCnt) : undefined,
+            delta: newCnt !== undefined && oldCnt !== undefined ? Number(newCnt) - Number(oldCnt) : -Number(adjustmentData.inhabitantDiff || 0),
+            periodIndex: 0,
+            isAutoAdjust: true
+          }
+        ]);
+      });
+    }
+
     return map;
-  }, [periods]);
+  }, [periods, isAutoAdjustActive, adjustmentData, ariza?.sana, verifiedNextInhabitant]);
 
   const monthMarks = (davr: string) => {
     const d = davrToMonth(davr);

@@ -262,21 +262,27 @@ export const AuditDHJTable: React.FC<AuditDHJTableProps> = ({
     );
     const hasMongoAutoAdjust = Boolean(
       ariza?.autoAdjust &&
-      (ariza.autoAdjust.isAdjusted || Number(ariza.autoAdjust.adjustment) > 0 || Number(ariza.autoAdjust.adjustmentAmount) > 0)
+      (ariza.autoAdjust.isAdjusted || Number(ariza.autoAdjust.adjustment) !== 0 || Number(ariza.autoAdjust.adjustmentAmount) !== 0)
     );
 
-    if (isActEntered && hasMongoAutoAdjust && ariza?.sana && ariza?.akt_date) {
-      const arizaDate = dayjs(ariza.sana).startOf('month');
-      const aktDate = dayjs(ariza.akt_date).startOf('month');
+    if (isActEntered && hasMongoAutoAdjust) {
+      const adjustedPeriods: any[] = Array.isArray(ariza?.autoAdjust?.adjustedPeriods) ? ariza.autoAdjust.adjustedPeriods : [];
+      const currentMonthStr = d.format('MM.YYYY');
+      const matchedAdj = adjustedPeriods.find((ap) => ap?.period === currentMonthStr);
 
-      const isBetweenArizaAndAkt =
-        !d.isBefore(arizaDate, 'month') &&
-        !d.isAfter(aktDate, 'month') &&
-        verifiedNextInhabitant !== undefined &&
-        oldCount > verifiedNextInhabitant;
+      let isAutoAdjustedMonth = Boolean(matchedAdj);
+      if (!isAutoAdjustedMonth && adjustedPeriods.length === 0 && ariza?.sana && ariza?.akt_date) {
+        const arizaDate = dayjs(ariza.sana).startOf('month');
+        const aktDate = dayjs(ariza.akt_date).startOf('month');
+        isAutoAdjustedMonth =
+          !d.isBefore(arizaDate, 'month') &&
+          d.isBefore(aktDate, 'month') &&
+          verifiedNextInhabitant !== undefined &&
+          oldCount !== verifiedNextInhabitant;
+      }
 
-      if (isBetweenArizaAndAkt) {
-        const count = verifiedNextInhabitant;
+      if (isAutoAdjustedMonth && verifiedNextInhabitant !== undefined) {
+        const count = Number(matchedAdj?.newCount ?? verifiedNextInhabitant);
         const newNachis = count * rate;
         const diff = (oldCount - count) * rate;
 

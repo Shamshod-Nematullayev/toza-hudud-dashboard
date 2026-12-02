@@ -367,7 +367,7 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
 
     const adj = ariza.autoAdjust;
     const amount = Number(adj.adjustment ?? adj.adjustmentAmount ?? 0);
-    if (amount <= 0 && !adj.isAdjusted) {
+    if (amount === 0 && !adj.isAdjusted) {
       return null;
     }
 

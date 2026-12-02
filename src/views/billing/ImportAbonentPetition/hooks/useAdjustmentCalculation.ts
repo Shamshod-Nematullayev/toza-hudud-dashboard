@@ -20,6 +20,7 @@ export function useAdjustmentCalculation({
 
   useEffect(() => {
     let active = true;
+    setAdjustmentData(null);
     // Shartnoma bekor qilishda saldo baribir 0 ga keltiriladi — qo'shimcha tuzatish hisobi kerak emas
     if (!residentId || documentType === 'viza' || documentType === 'cancelContract') {
       setAdjustmentData(null);
