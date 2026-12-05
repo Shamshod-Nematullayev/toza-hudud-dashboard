@@ -640,7 +640,7 @@ export function ArizaMode({
                 sx={{
                   fontWeight: params.row.isAfterAktRow ? 800 : 500,
                   fontSize: '0.8rem',
-                  color: params.row.isAfterAktRow ? 'warning.dark' : 'inherit'
+                  color: params.row.isAfterAktRow ? (isDark ? 'warning.light' : 'warning.dark') : 'inherit'
                 }}
               >
                 {Number(params.row.nachis || 0).toLocaleString()}
@@ -736,7 +736,7 @@ export function ArizaMode({
                 sx={{
                   fontWeight: params.row.isAfterAktRow ? 800 : 600,
                   fontSize: '0.8rem',
-                  color: params.row.isAfterAktRow ? 'warning.dark' : 'inherit'
+                  color: params.row.isAfterAktRow ? (isDark ? 'warning.light' : 'warning.dark') : 'inherit'
                 }}
               >
                 {params.row.yashovchilar_soni}
@@ -758,7 +758,7 @@ export function ArizaMode({
         }
       }
     ];
-  }, [showSpoiler, showDublicateTab, tariffs, marksByMonth, verifiedNextInhabitant, ariza]);
+  }, [showSpoiler, showDublicateTab, tariffs, marksByMonth, verifiedNextInhabitant, ariza, isDark]);
 
   const handleApplyAdjustment = (sum: string) => {
     setAktSumm(sum);
@@ -931,7 +931,12 @@ export function ArizaMode({
             sx={{
               height: '100%',
               width: '100%',
-              '.first-row': { bgcolor: isDark ? 'warning.dark' : 'warning.light' },
+              '.first-row': {
+                bgcolor: (theme) => alpha(theme.palette.warning.main, isDark ? 0.2 : 0.25),
+                '&:hover': {
+                  bgcolor: (theme) => alpha(theme.palette.warning.main, isDark ? 0.28 : 0.32)
+                }
+              },
               '.recalc-row': {
                 bgcolor: (theme) => alpha(theme.palette.primary.main, isDark ? 0.12 : 0.05),
                 '&:hover': {

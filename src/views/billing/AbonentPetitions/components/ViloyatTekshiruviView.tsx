@@ -104,6 +104,7 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
 
   const [openSearchModal, setOpenSearchModal] = useState<boolean>(false);
   const [modalSearchInput, setModalSearchInput] = useState<string>('');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [activeStatus, setActiveStatus] = useState<string>('all');
   const [docTypeFilter, setDocTypeFilter] = useState<string>('all');
 
@@ -125,6 +126,21 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
     }
   }, [selectedIdFromUrl]);
 
+  // Debounce search input by 1 second after typing stops
+  useEffect(() => {
+    const trimmed = modalSearchInput.trim();
+    const timer = setTimeout(() => {
+      setDebouncedSearch((prev) => {
+        if (prev !== trimmed) {
+          setPage(1);
+        }
+        return trimmed;
+      });
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [modalSearchInput]);
+
   // Fetch arizalar list for the audit panel
   const fetchList = useCallback(async () => {
     setIsLoadingList(true);
@@ -136,7 +152,7 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
         sortDirection: 'desc'
       };
 
-      if (period !== 'all' && !modalSearchInput.trim()) {
+      if (period !== 'all' && !debouncedSearch) {
         params.created_from_date = dayjs(`${period}-01`).startOf('month').toISOString();
         params.created_to_date = dayjs(`${period}-01`).endOf('month').toISOString();
       }
@@ -149,8 +165,8 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
         params.document_type = docTypeFilter;
       }
 
-      if (modalSearchInput.trim()) {
-        params.search = modalSearchInput.trim();
+      if (debouncedSearch) {
+        params.search = debouncedSearch;
       }
 
       const res = await api.get('/arizalar', { params });
@@ -171,7 +187,7 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
     } finally {
       setIsLoadingList(false);
     }
-  }, [page, limit, period, activeStatus, docTypeFilter, modalSearchInput, selectedArizaId, onSelectId]);
+  }, [page, limit, period, activeStatus, docTypeFilter, debouncedSearch, selectedArizaId, onSelectId]);
 
   useEffect(() => {
     fetchList();
@@ -266,6 +282,7 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
 
   const handleClearSearch = () => {
     setModalSearchInput('');
+    setDebouncedSearch('');
     setPage(1);
   };
 

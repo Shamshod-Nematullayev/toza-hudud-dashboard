@@ -1,6 +1,7 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { ReactNode, useEffect } from 'react';
+import { Box } from '@mui/material';
 import { LayersControl, MapContainer, TileLayer, useMap } from 'react-leaflet';
 import { FallbackTileLayer } from './FallbackTileLayer';
 import { useGoogleTileUrl } from './googleTiles';
@@ -86,13 +87,33 @@ export default function BaseMap({
   const googleSubdomains = ['0', '1', '2', '3'];
 
   return (
-    <MapContainer
-      center={center}
-      zoom={zoom}
-      maxZoom={MAX_ZOOM}
-      style={{ height, width: '100%', minHeight: typeof height === 'number' ? height : undefined, flex: 1, borderRadius: 12, zIndex: 0 }}
-      scrollWheelZoom
+    <Box
+      sx={{
+        width: '100%',
+        height,
+        minHeight: typeof height === 'number' ? height : undefined,
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        '& .leaflet-popup-content-wrapper, & .leaflet-popup-tip': {
+          bgcolor: 'background.paper',
+          color: 'text.primary',
+        },
+        '& .leaflet-popup-close-button': {
+          color: 'text.secondary',
+          '&:hover': {
+            color: 'text.primary',
+          },
+        },
+      }}
     >
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        maxZoom={MAX_ZOOM}
+        style={{ height: '100%', width: '100%', minHeight: typeof height === 'number' ? height : undefined, flex: 1, borderRadius: 12, zIndex: 0 }}
+        scrollWheelZoom
+      >
       <InvalidateOnResize />
       <LayersControl position="topright">
         {/* SmartGPS dagi kabi asosiy tanlangan qatlam: Google Hybrid (Sun'iy yo'ldosh + yo'llar va nomlar) */}
@@ -152,6 +173,7 @@ export default function BaseMap({
         </LayersControl.BaseLayer>
       </LayersControl>
       {children}
-    </MapContainer>
+      </MapContainer>
+    </Box>
   );
 }

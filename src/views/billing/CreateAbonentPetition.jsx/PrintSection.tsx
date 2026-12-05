@@ -625,7 +625,7 @@ export default function PrintSection({
       actType: selectedActType,
       company,
       user,
-      abonentData: vakilData?.relation ? { ...abonentData, fullName: vakilData.fullName } : abonentData,
+      abonentData: vakilData?.fullName?.trim() ? { ...abonentData, fullName: vakilData.fullName } : abonentData,
       mahalla,
       mahalla2,
       excludedIds: excludedParticipantIds,

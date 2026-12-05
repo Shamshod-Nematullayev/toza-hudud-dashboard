@@ -36,13 +36,19 @@ function Death({
   showTable?: boolean;
 }) {
   const { customization } = useCustomizationStore();
+  const isRelative = Boolean(vakil?.fullName?.trim());
+  const relationText = vakil?.relation ? vakil.relation.toLowerCase() : 'vakili';
+  const arizaText = isRelative
+    ? `Shuni yozib ma’lum qilamanki, men fuqaro ${abonentData?.fullName}ning ${relationText} — ${vakil?.fullName} bo‘laman. Mazkur xonadonga tegishli ${abonentData.accountNumber} hisob raqami bo‘yicha onlayn bazada ma‘lumotlar o‘z vaqtida taqdim etilmaganligi sababli, noto‘g‘ri hisob-kitob qilinganligi uchun o‘lim guvohnoma taqdim qilyapman. Ushbu guvohnoma asosida qayta hisob-kitob qilib, yashovchi soniga o‘zgartirish kiritib berishingizni so‘rayman.`
+    : `Shuni yozib ma’lum qilamanki mening ${abonentData.accountNumber} hisob raqamim onlayn bazada ma‘lumotlar o‘z vaqtida taqdim e‘tilmaganligi sababli, noto‘g‘ri hisob-kitob qilinganligi uchun o‘lim guvohnoma taqdim qilyapman. Ushbu guvohnoma asosida qayta hisob-kitob qilib, yashovchi soniga o‘zgartirish kiritib berishingizni so‘rayman.`;
+
   return (
     <>
       {/* 1-SAHIFA: ARIZA */}
       {customization.documentVariant.includes('ariza') && (
         <div className="page" style={{ fontSize: '16px', textAlign: 'justify', position: 'relative' }}>
           <span style={{ top: 0, left: 0, fontWeight: 'bold' }}>{ariza.document_number}</span>
-          <ArizaHeading abonentData={abonentData} participants={participants} />
+          <ArizaHeading abonentData={abonentData} participants={participants} vakil={vakil} />
           <br />
           <ArizaTitle type="oʻlim guvohnomasi" />
           <p
@@ -52,9 +58,7 @@ function Death({
               textIndent: '40px'
             }}
           >
-            Shuni yozib ma’lum qilamanki mening {abonentData.accountNumber} hisob raqamim onlayn bazada ma‘lumotlar o‘z vaqtida taqdim
-            e‘tilmaganligi sababli, noto‘g‘ri hisob-kitob qilinganligi uchun o‘lim guvohnoma taqdim qilyapman. Ushbu guvohnoma asosida qayta
-            hisob-kitob qilib, yashovchi soniga o‘zgartirish kiritib berishingizni so‘rayman.
+            {arizaText}
           </p>
 
           <QRSection ariza={ariza} date={date} abonentData={abonentData} />
@@ -108,13 +112,26 @@ function Death({
           <p>
             <b>Abonent: {abonentData?.fullName}</b>
           </p>
+          {isRelative && (
+            <p>
+              <b>
+                Murojaatchi (Vakil): {vakil?.fullName} {vakil?.relation ? `(${vakil.relation})` : ''}
+              </b>
+            </p>
+          )}
           <p>
             Abonent xonadonida jami {abonentData.house.inhabitantCnt} kishi ro'yxatga qo'yilgan. Shundan, mazkur dalolatnomaga o'lim
             haqidagi FHDYOning dalolatnoma(lar)ni nusxalari ilova qilingan, shu xonadonda yashovchi bo'lgan shaxsni yashovchilar sonini{' '}
             {ariza.next_prescribed_cnt} kishiga kamaytirish va qayta hisob-kitob qilish maqsadga muvofiq deb hisoblaymiz.
           </p>
           {asoslantiruvchi && <p style={{ textAlign: 'justify', textIndent: '40px', fontStyle: 'italic' }}>{asoslantiruvchi}</p>}
-          <ImzolashJoyi abonentData={abonentData} mahalla={mahalla} documentType={'viza'} ariza={ariza} participants={participants} />
+          <ImzolashJoyi
+            abonentData={{ ...abonentData, fullName: isRelative ? vakil?.fullName : abonentData?.fullName }}
+            mahalla={mahalla}
+            documentType={'death'}
+            ariza={ariza}
+            participants={participants}
+          />
           <div style={{ marginTop: '20px' }}>
             <QRSection ariza={ariza} date={date} />
           </div>

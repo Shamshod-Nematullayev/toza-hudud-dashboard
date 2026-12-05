@@ -1,308 +1,884 @@
-import { useAnimationFrame } from 'framer-motion';
-import React, { useEffect, useMemo } from 'react';
-import { IRow, useVisitGrafikStore } from './useVisitGrafikStore';
-import { t } from 'i18next';
-import { IconButton, MenuItem, Select, Tooltip } from '@mui/material';
-import { Add, CancelOutlined, DeleteOutlined, EditOutlined, SaveOutlined } from '@mui/icons-material';
+import {
+  Add,
+  Check,
+  DeleteOutlined,
+  DirectionsCarOutlined,
+  EditOutlined,
+  PersonOutlined,
+  PhoneOutlined,
+  Save
+} from '@mui/icons-material';
+import {
+  Box,
+  Button,
+  Chip,
+  DialogActions,
+  Grid,
+  IconButton,
+  LinearProgress,
+  MenuItem,
+  Paper,
+  Popover,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
+  alpha,
+  useTheme
+} from '@mui/material';
+import { kirillga, lotinga } from 'helpers/lotinKiril';
+import i18n from 'languageConfig';
+import React, { useEffect, useMemo, useState } from 'react';
+import DraggableDialog from 'ui-component/extended/DraggableDialog';
 import MahallaSelection from 'ui-component/MahallaSelection';
-import api from 'utils/api';
+import { AutoMobile, BiriktirilganMahalla, ServiceSlot, useVisitGrafikStore } from './useVisitGrafikStore';
 
-interface UIMahallaRow {
-  mahallaId?: number;
-  mahallaName?: string;
-  service?: {
-    day: number;
-    time: 0.5 | 1;
-  }[];
-  isEmpty?: boolean;
+const WEEKDAYS = [
+  { day: 1, short: 'Du', full: 'Dushanba' },
+  { day: 2, short: 'Se', full: 'Seshanba' },
+  { day: 3, short: 'Chor', full: 'Chorshanba' },
+  { day: 4, short: 'Pay', full: 'Payshanba' },
+  { day: 5, short: 'Juma', full: 'Juma' },
+  { day: 6, short: 'Sha', full: 'Shanba' },
+  { day: 7, short: 'Yak', full: 'Yakshanba' }
+];
+
+function getTodayWeekday(): number {
+  const jsDay = new Date().getDay();
+  return jsDay === 0 ? 7 : jsDay;
 }
 
-interface UIAutoRow {
-  _id: string;
+function formatMahallaName(name: string): string {
+  if (!name) return '';
+  return i18n.language === 'uz' ? lotinga(name) : kirillga(name);
+}
+
+interface CellPopoverState {
+  anchorEl: HTMLElement;
+  auto: AutoMobile;
+  mahalla: BiriktirilganMahalla;
+  day: number;
+  slot?: ServiceSlot;
+}
+
+interface MahallaModalState {
+  mode: 'add' | 'edit';
+  auto: AutoMobile;
+  originalMahallaId?: number;
+  mahallaId: number | string;
+  mahallaName: string;
+  service: ServiceSlot[];
+}
+
+interface CarEditState {
+  auto: AutoMobile;
   name: string;
-  rows: UIMahallaRow[];
-  currentDriver?: string;
-}
-
-interface EditKey {
-  autoId: string;
-  mahallaId?: number;
-}
-
-interface UIMahallaRow {
-  mahallaId?: number;
-  mahallaName?: string;
-  service?: { day: number; time: 0.5 | 1 }[];
-  isEmpty?: boolean;
-  isNew?: boolean; // 👈 YANGI
+  model: string;
+  capacityMkub: string;
+  currentDriver: string;
+  phone: string;
+  status: 'soz' | 'nosoz';
 }
 
 function VisitGrafik() {
-  const { fetchVisitGrafik, rows, addMahallaToAuto, updateMahallaOfAuto, deleteAutoMobile, deleteMahallaOfAuto } = useVisitGrafikStore();
+  const theme = useTheme();
+  const {
+    automobiles,
+    loading,
+    filterValue,
+    statusFilter,
+    dayFilter,
+    fetchVisitGrafik,
+    updateAutoMobile,
+    deleteAutoMobile,
+    addMahallaToAuto,
+    updateMahallaOfAuto,
+    deleteMahallaOfAuto
+  } = useVisitGrafikStore();
+
+  const todayDay = getTodayWeekday();
+
+  const [cellPopover, setCellPopover] = useState<CellPopoverState | null>(null);
+  const [customVolume, setCustomVolume] = useState('');
+  const [mahallaModal, setMahallaModal] = useState<MahallaModalState | null>(null);
+  const [mahallaList, setMahallaList] = useState<{ id: number; name: string }[]>([]);
+  const [carEdit, setCarEdit] = useState<CarEditState | null>(null);
+  const [savingModal, setSavingModal] = useState(false);
+
   useEffect(() => {
     fetchVisitGrafik();
-  }, []);
+  }, [fetchVisitGrafik]);
 
-  const [editKey, setEditKey] = React.useState<EditKey | null>(null);
-  const [editingRow, setEditingRow] = React.useState<{ mahallaId: string | number; service: { day: number; time: 0.5 | 1 }[] } | null>(
-    null
-  );
-  const [selectedMahallaId, setSelectedMahallaId] = React.useState<number | string>('');
-  const [mahallalar, setMahallalar] = React.useState<{ id: number; name: string }[]>([]);
-  const [groupedRows, setGroupedRows] = React.useState<UIAutoRow[]>([]);
+  const filteredAutomobiles = useMemo(() => {
+    const q = filterValue.trim().toLowerCase();
+    const qLat = lotinga(q).toLowerCase();
+    const qKir = kirillga(q).toLowerCase();
 
-  const handleClickEditButton = (autoId: string, mahallaId?: number) => {
-    setEditKey({ autoId, mahallaId });
-    const auto = groupedRows.find((a) => a._id === autoId && a.rows.find((r) => r.mahallaId === mahallaId)) || null;
-    setEditingRow({
-      mahallaId: mahallaId || '',
-      service: auto ? auto.rows.find((r) => r.mahallaId === mahallaId)?.service || [] : []
-    });
-    setSelectedMahallaId(mahallaId || '');
-  };
+    return automobiles
+      .filter((auto) => {
+        if (statusFilter !== 'all' && auto.status !== statusFilter) return false;
+        if (dayFilter !== null) {
+          const hasDay = auto.mahallalar?.some((m) => m.service?.some((s) => s.day === dayFilter));
+          if (!hasDay) return false;
+        }
+        if (!q) return true;
 
-  const handleClickCancelButton = () => {
-    setEditKey(null);
-    setEditingRow(null);
-    setSelectedMahallaId('');
-    fetchVisitGrafik();
-  };
+        const carMatch =
+          auto.name.toLowerCase().includes(q) ||
+          (auto.currentDriver || '').toLowerCase().includes(q) ||
+          lotinga(auto.currentDriver || '')
+            .toLowerCase()
+            .includes(qLat);
 
-  const handleClickSaveButton = () => {
-    if (!editingRow?.mahallaId) return;
+        if (carMatch) return true;
 
-    if (editKey?.mahallaId) {
-      updateMahallaOfAuto(
-        editKey!.autoId,
-        editKey!.mahallaId!,
-        editingRow.mahallaId as number,
-        mahallalar.find((m) => m.id == editingRow.mahallaId)?.name || '',
-        editingRow.service
-      ).then(() => {
-        // tozalash
-        handleClickCancelButton();
+        return auto.mahallalar?.some((m) => {
+          const mName = (m.name || '').toLowerCase();
+          return mName.includes(q) || lotinga(mName).toLowerCase().includes(qLat) || kirillga(mName).toLowerCase().includes(qKir);
+        });
+      })
+      .map((auto) => {
+        const filteredMahallas = (auto.mahallalar || []).filter((m) => {
+          if (dayFilter !== null && !m.service?.some((s) => s.day === dayFilter)) return false;
+          if (!q) return true;
+          const carMatch =
+            auto.name.toLowerCase().includes(q) ||
+            (auto.currentDriver || '').toLowerCase().includes(q) ||
+            lotinga(auto.currentDriver || '')
+              .toLowerCase()
+              .includes(qLat);
+          if (carMatch) return true;
+          const mName = (m.name || '').toLowerCase();
+          return mName.includes(q) || lotinga(mName).toLowerCase().includes(qLat) || kirillga(mName).toLowerCase().includes(qKir);
+        });
+        return { ...auto, mahallalar: filteredMahallas };
       });
-    } else {
-      addMahallaToAuto(
-        editKey?.autoId!,
-        editingRow.mahallaId as number,
-        mahallalar.find((m) => m.id == editingRow.mahallaId)?.name || '',
-        editingRow.service
-      ).then(() => {
-        // tozalash
-        handleClickCancelButton();
-      });
-    }
+  }, [automobiles, filterValue, statusFilter, dayFilter]);
+
+  const handleOpenCellPopover = (
+    e: React.MouseEvent<HTMLElement>,
+    auto: AutoMobile,
+    mahalla: BiriktirilganMahalla,
+    day: number,
+    slot?: ServiceSlot
+  ) => {
+    setCellPopover({ anchorEl: e.currentTarget, auto, mahalla, day, slot });
+    setCustomVolume(slot?.volume !== undefined && slot.volume > 0 ? String(slot.volume) : '');
   };
 
-  const handleAddMahalla = (autoId: string) => {
-    setGroupedRows((prev) =>
-      prev.map((auto) =>
-        auto._id === autoId
-          ? {
-              ...auto,
-              rows: [
-                ...auto.rows,
-                {
-                  isNew: true,
-                  service: []
-                }
-              ]
-            }
-          : auto
-      )
-    );
+  const applyCellChange = async (nextSlot: ServiceSlot | null) => {
+    if (!cellPopover) return;
+    const { auto, mahalla, day } = cellPopover;
+    const otherDays = (mahalla.service || []).filter((s) => s.day !== day);
+    const nextService = nextSlot ? [...otherDays, nextSlot].sort((a, b) => a.day - b.day) : otherDays;
+    setCellPopover(null);
+    await updateMahallaOfAuto(auto._id, mahalla.mahallaId, nextService);
+  };
 
-    setEditKey({
-      autoId,
-      mahallaId: undefined
-    });
-
-    setEditingRow({
+  const handleOpenAddMahalla = (auto: AutoMobile) => {
+    setMahallaModal({
+      mode: 'add',
+      auto,
       mahallaId: '',
+      mahallaName: '',
       service: []
     });
   };
 
-  useEffect(() => {
-    if (editKey && selectedMahallaId) {
-      setEditingRow((prev) => ({
-        mahallaId: selectedMahallaId,
-        service: prev ? prev.service : []
-      }));
+  const handleOpenEditMahalla = (auto: AutoMobile, mahalla: BiriktirilganMahalla) => {
+    setMahallaModal({
+      mode: 'edit',
+      auto,
+      originalMahallaId: mahalla.mahallaId,
+      mahallaId: mahalla.mahallaId,
+      mahallaName: mahalla.name,
+      service: mahalla.service ? [...mahalla.service] : []
+    });
+  };
+
+  const handleSaveMahallaModal = async () => {
+    if (!mahallaModal || !mahallaModal.mahallaId) return;
+    setSavingModal(true);
+    try {
+      const selected = mahallaList.find((m) => Number(m.id) === Number(mahallaModal.mahallaId));
+      const resolvedName = selected?.name || mahallaModal.mahallaName || String(mahallaModal.mahallaId);
+
+      if (mahallaModal.mode === 'add') {
+        await addMahallaToAuto(mahallaModal.auto._id, Number(mahallaModal.mahallaId), resolvedName, mahallaModal.service);
+      } else {
+        await updateMahallaOfAuto(
+          mahallaModal.auto._id,
+          mahallaModal.originalMahallaId!,
+          mahallaModal.service,
+          Number(mahallaModal.mahallaId),
+          resolvedName
+        );
+      }
+      setMahallaModal(null);
+    } finally {
+      setSavingModal(false);
     }
-  }, [selectedMahallaId]);
+  };
 
-  useEffect(() => {
-    const map = new Map<string, UIAutoRow>();
+  const toggleModalDay = (day: number, cap: number) => {
+    if (!mahallaModal) return;
+    const existing = mahallaModal.service.find((s) => s.day === day);
+    let nextService: ServiceSlot[];
+    if (!existing) {
+      nextService = [...mahallaModal.service, { day, time: 1, volume: cap, isDuty: false }];
+    } else if (!existing.isDuty && existing.time >= 1) {
+      nextService = mahallaModal.service.map((s) =>
+        s.day === day ? { day, time: 0.5, volume: Math.round(cap / 2), isDuty: false } : s
+      );
+    } else if (!existing.isDuty && existing.time < 1 && day === 7) {
+      nextService = mahallaModal.service.map((s) => (s.day === day ? { day, time: 1, volume: 0, isDuty: true } : s));
+    } else {
+      nextService = mahallaModal.service.filter((s) => s.day !== day);
+    }
+    setMahallaModal({ ...mahallaModal, service: nextService.sort((a, b) => a.day - b.day) });
+  };
 
-    rows.forEach((row) => {
-      if (!map.has(row._id)) {
-        map.set(row._id, {
-          _id: row._id,
-          name: row.name,
-          currentDriver: row.currentDriver,
-          rows: []
-        });
-      }
-
-      if (row.mahallaId) {
-        map.get(row._id)!.rows.push({
-          mahallaId: row.mahallaId,
-          mahallaName: row.mahallaName,
-          service: row.service
-        });
-      }
+  const handleOpenCarEdit = (auto: AutoMobile) => {
+    setCarEdit({
+      auto,
+      name: auto.name,
+      model: auto.model || '',
+      capacityMkub: String(auto.capacityMkub || 14),
+      currentDriver: auto.currentDriver || '',
+      phone: auto.phone || '',
+      status: auto.status || 'soz'
     });
+  };
 
-    map.forEach((auto) => {
-      if (auto.rows.length === 0) {
-        auto.rows.push({ isEmpty: true });
-      }
-    });
+  const handleSaveCarEdit = async () => {
+    if (!carEdit || !carEdit.name.trim()) return;
+    setSavingModal(true);
+    try {
+      await updateAutoMobile(carEdit.auto._id, {
+        name: carEdit.name.trim().toUpperCase(),
+        model: carEdit.model.trim() || 'Maxsus texnika',
+        capacityMkub: Number(carEdit.capacityMkub) || 14,
+        currentDriver: carEdit.currentDriver.trim(),
+        phone: carEdit.phone.trim(),
+        status: carEdit.status
+      });
+      setCarEdit(null);
+    } finally {
+      setSavingModal(false);
+    }
+  };
 
-    setGroupedRows(Array.from(map.values()));
-  }, [rows]);
+  const renderSlotBadge = (slot: ServiceSlot | undefined, cap: number) => {
+    if (!slot) {
+      return (
+        <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.8rem', userSelect: 'none' }}>
+          —
+        </Typography>
+      );
+    }
+
+    if (slot.isDuty) {
+      return (
+        <Chip
+          label="Д"
+          size="small"
+          sx={{
+            height: 24,
+            minWidth: 34,
+            fontWeight: 700,
+            fontSize: '0.75rem',
+            bgcolor: alpha(theme.palette.secondary.main, 0.18),
+            color: theme.palette.secondary.light,
+            border: `1px solid ${alpha(theme.palette.secondary.main, 0.45)}`
+          }}
+        />
+      );
+    }
+
+    const vol = slot.volume ?? Math.round(slot.time * cap);
+    const isFull = slot.time >= 1 || vol >= cap;
+    const color = isFull ? theme.palette.success : theme.palette.info;
+
+    return (
+      <Chip
+        label={`${vol} m³`}
+        size="small"
+        sx={{
+          height: 24,
+          fontWeight: 700,
+          fontSize: '0.75rem',
+          bgcolor: alpha(color.main, 0.16),
+          color: theme.palette.mode === 'dark' ? color.light : color.dark,
+          border: `1px solid ${alpha(color.main, 0.4)}`
+        }}
+      />
+    );
+  };
 
   return (
-    <div>
-      <table
-        border={1}
-        style={{
-          borderCollapse: 'collapse',
-          margin: 'auto',
-          width: '100%',
-          height: '100%',
-          border: '1px solid #ccc'
+    <Box>
+      {loading && <LinearProgress sx={{ mb: 1, borderRadius: 1 }} />}
+
+      <TableContainer
+        component={Paper}
+        variant="outlined"
+        sx={{
+          maxHeight: '72vh',
+          borderRadius: 2,
+          borderColor: 'divider',
+          overflow: 'auto'
         }}
       >
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Avtotransport davlat raqami</th>
-            <th>Biriktirilgan mahallalar</th>
-            <th>{t('weekDays.day-1')}</th>
-            <th>{t('weekDays.day-2')}</th>
-            <th>{t('weekDays.day-3')}</th>
-            <th>{t('weekDays.day-4')}</th>
-            <th>{t('weekDays.day-5')}</th>
-            <th>{t('weekDays.day-6')}</th>
-            <th>{t('weekDays.day-7')}</th>
-            <th>{t('tableHeaders.actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {groupedRows.map((auto, autoIndex) =>
-            auto.rows.map((row, rowIndex) => (
-              <tr key={auto._id + '-' + rowIndex}>
-                {/* № */}
-                {rowIndex === 0 && <td rowSpan={auto.rows.length}>{autoIndex + 1}</td>}
+        <Table stickyHeader size="small" sx={{ minWidth: 1000, borderCollapse: 'separate' }}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: 46, fontWeight: 700, textAlign: 'center', bgcolor: 'background.paper' }}>№</TableCell>
+              <TableCell sx={{ minWidth: 210, fontWeight: 700, bgcolor: 'background.paper' }}>Avtomobil</TableCell>
+              <TableCell sx={{ minWidth: 190, fontWeight: 700, bgcolor: 'background.paper' }}>Biriktirilgan mahalla</TableCell>
+              {WEEKDAYS.map((w) => {
+                const isToday = w.day === todayDay;
+                return (
+                  <TableCell
+                    key={w.day}
+                    align="center"
+                    sx={{
+                      minWidth: 82,
+                      fontWeight: 700,
+                      bgcolor: isToday ? alpha(theme.palette.success.main, 0.12) : 'background.paper',
+                      color: isToday ? 'success.main' : 'text.primary',
+                      borderBottom: isToday ? `2px solid ${theme.palette.success.main}` : undefined
+                    }}
+                  >
+                    {w.full}
+                  </TableCell>
+                );
+              })}
+              <TableCell align="center" sx={{ width: 96, fontWeight: 700, bgcolor: 'background.paper' }}>
+                Amallar
+              </TableCell>
+            </TableRow>
+          </TableHead>
 
-                {/* Avtomobil */}
-                {rowIndex === 0 && (
-                  <td rowSpan={auto.rows.length} align="center" width={200}>
-                    {auto.name}
-                    <br />
-                    {auto.currentDriver}
-                  </td>
-                )}
+          <TableBody>
+            {filteredAutomobiles.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={11} align="center" sx={{ py: 6 }}>
+                  <Typography color="text.secondary">Mos keluvchi avtomobil yoki mahalla topilmadi</Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredAutomobiles.map((auto, autoIndex) => {
+                const cap = auto.capacityMkub || 14;
+                const mahallas = auto.mahallalar || [];
+                const totalRowsForCar = Math.max(mahallas.length, 1) + 1; // +1 for daily load summary row
+                const groupBg = autoIndex % 2 === 1 ? alpha(theme.palette.action.hover, 0.035) : 'transparent';
 
-                {/* Mahalla */}
-                <td>
-                  {auto._id === editKey?.autoId && row.mahallaId === editKey?.mahallaId ? (
-                    <MahallaSelection
-                      selectedMahallaId={selectedMahallaId}
-                      setSelectedMahallaId={setSelectedMahallaId}
-                      setMahallalar={setMahallalar}
-                    />
-                  ) : row.isEmpty ? (
-                    <em style={{ color: '#999' }}>Biriktirilmagan</em>
-                  ) : (
-                    row.mahallaName
-                  )}
-                </td>
+                // Compute daily totals for this car
+                const dailyTotals = WEEKDAYS.map((w) => {
+                  let sumVol = 0;
+                  let hasDuty = false;
+                  mahallas.forEach((m) => {
+                    const slot = m.service?.find((s) => s.day === w.day);
+                    if (slot) {
+                      if (slot.isDuty) hasDuty = true;
+                      else sumVol += slot.volume ?? Math.round(slot.time * cap);
+                    }
+                  });
+                  return { day: w.day, sumVol, hasDuty };
+                });
 
-                {/* Haftalik servis */}
-                {Array.from({ length: 7 }).map((_, i) =>
-                  editKey?.autoId === auto._id && row.mahallaId === editKey?.mahallaId ? (
-                    <td key={i}>
-                      <Select
-                        value={editingRow?.service.find((s) => s.day === i + 1)?.time ?? ''}
-                        onChange={(e) => {
-                          const timeValue = e.target.value as 0.5 | 1;
+                return (
+                  <React.Fragment key={auto._id}>
+                    {mahallas.length === 0 ? (
+                      <TableRow sx={{ bgcolor: groupBg }}>
+                        <TableCell rowSpan={2} align="center" sx={{ verticalAlign: 'top', pt: 2, fontWeight: 600 }}>
+                          {autoIndex + 1}
+                        </TableCell>
+                        <TableCell rowSpan={2} sx={{ verticalAlign: 'top', pt: 1.5, borderRight: `1px solid ${theme.palette.divider}` }}>
+                          <CarInfoCard
+                            auto={auto}
+                            cap={cap}
+                            onEdit={() => handleOpenCarEdit(auto)}
+                            onAddMahalla={() => handleOpenAddMahalla(auto)}
+                            onDelete={() => deleteAutoMobile(auto._id)}
+                          />
+                        </TableCell>
+                        <TableCell colSpan={8} align="center" sx={{ py: 2 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            Mahalla biriktirilmagan
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="center">
+                          <Tooltip title="Mahalla biriktirish">
+                            <IconButton size="small" color="success" onClick={() => handleOpenAddMahalla(auto)}>
+                              <Add fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      mahallas.map((mahalla, mIdx) => (
+                        <TableRow
+                          key={`${auto._id}-${mahalla.mahallaId}`}
+                          hover
+                          sx={{
+                            bgcolor: groupBg,
+                            '& td': { borderBottomColor: alpha(theme.palette.divider, 0.6) }
+                          }}
+                        >
+                          {mIdx === 0 && (
+                            <>
+                              <TableCell
+                                rowSpan={totalRowsForCar}
+                                align="center"
+                                sx={{
+                                  verticalAlign: 'top',
+                                  pt: 2,
+                                  fontWeight: 700,
+                                  borderBottom: `2px solid ${theme.palette.divider}`
+                                }}
+                              >
+                                {autoIndex + 1}
+                              </TableCell>
+                              <TableCell
+                                rowSpan={totalRowsForCar}
+                                sx={{
+                                  verticalAlign: 'top',
+                                  pt: 1.5,
+                                  borderRight: `1px solid ${theme.palette.divider}`,
+                                  borderBottom: `2px solid ${theme.palette.divider}`
+                                }}
+                              >
+                                <CarInfoCard
+                                  auto={auto}
+                                  cap={cap}
+                                  onEdit={() => handleOpenCarEdit(auto)}
+                                  onAddMahalla={() => handleOpenAddMahalla(auto)}
+                                  onDelete={() => deleteAutoMobile(auto._id)}
+                                />
+                              </TableCell>
+                            </>
+                          )}
 
-                          setEditingRow((prev) => {
-                            if (!prev) return prev;
+                          <TableCell sx={{ fontWeight: 500 }}>
+                            <Typography variant="body2" fontWeight={600}>
+                              {formatMahallaName(mahalla.name)}
+                            </Typography>
+                          </TableCell>
 
-                            const existingService = prev.service.filter((s) => s.day !== i + 1);
+                          {WEEKDAYS.map((w) => {
+                            const slot = mahalla.service?.find((s) => s.day === w.day);
+                            const isToday = w.day === todayDay;
+                            return (
+                              <TableCell
+                                key={w.day}
+                                align="center"
+                                onClick={(e) => handleOpenCellPopover(e, auto, mahalla, w.day, slot)}
+                                sx={{
+                                  cursor: 'pointer',
+                                  bgcolor: isToday ? alpha(theme.palette.success.main, 0.05) : undefined,
+                                  transition: 'background-color 0.15s',
+                                  '&:hover': {
+                                    bgcolor: alpha(theme.palette.primary.main, 0.12)
+                                  }
+                                }}
+                              >
+                                {renderSlotBadge(slot, cap)}
+                              </TableCell>
+                            );
+                          })}
 
-                            return {
-                              ...prev,
-                              service: timeValue ? [...existingService, { day: i + 1, time: timeValue }] : existingService
-                            };
-                          });
-                        }}
-                        displayEmpty
-                        fullWidth
-                      >
-                        <MenuItem value="">-</MenuItem>
-                        <MenuItem value={0.5}>Yarim kun 1</MenuItem>
-                        <MenuItem value={1}>To'liq kun 2</MenuItem>
-                      </Select>
-                    </td>
-                  ) : (
-                    <td key={i}>{row.service?.find((s) => s.day === i + 1)?.time ?? ''}</td>
-                  )
-                )}
+                          <TableCell align="center">
+                            <Stack direction="row" spacing={0.25} justifyContent="center">
+                              <Tooltip title="Mahalla va kunlarni tahrirlash">
+                                <IconButton size="small" color="primary" onClick={() => handleOpenEditMahalla(auto, mahalla)}>
+                                  <EditOutlined fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Mahallani olib tashlash">
+                                <IconButton size="small" color="error" onClick={() => deleteMahallaOfAuto(auto._id, mahalla.mahallaId)}>
+                                  <DeleteOutlined fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
 
-                {/* Actions */}
-                <td>
-                  <IconButton size="small" color="primary" onClick={() => handleClickEditButton(auto._id, row.mahallaId)}>
-                    <EditOutlined />
-                  </IconButton>
-                  {editKey?.autoId === auto._id && row.mahallaId === editKey?.mahallaId && (
-                    <>
-                      <IconButton onClick={handleClickSaveButton}>
-                        {' '}
-                        <SaveOutlined />
-                      </IconButton>
-                      <IconButton onClick={() => handleClickCancelButton()}>
-                        {' '}
-                        <CancelOutlined />
-                      </IconButton>
-                    </>
-                  )}
-                  {!(row.isEmpty && !editKey) && (
-                    <IconButton
-                      size="small"
-                      color="error"
-                      onClick={() => {
-                        deleteMahallaOfAuto(auto._id, row.mahallaId!);
+                    {/* Daily load summary row for this car */}
+                    <TableRow
+                      sx={{
+                        bgcolor: alpha(theme.palette.background.default, 0.45),
+                        '& td': { borderBottom: `2px solid ${theme.palette.divider}`, py: 0.6 }
                       }}
                     >
-                      <DeleteOutlined />
-                    </IconButton>
-                  )}
-                  {!row.isEmpty && !editKey && (
-                    <Tooltip title="Yangi mahalla qo'shish">
-                      <IconButton
-                        size="small"
-                        color="success"
-                        onClick={() => {
-                          handleAddMahalla(auto._id);
-                        }}
-                      >
-                        <Add />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+                      <TableCell>
+                        <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                          Kunlik yuklama (sig‘im: {cap} m³)
+                        </Typography>
+                      </TableCell>
+                      {dailyTotals.map((dt) => {
+                        const over = dt.sumVol > cap;
+                        const exact = dt.sumVol === cap;
+                        return (
+                          <TableCell key={dt.day} align="center">
+                            {dt.sumVol > 0 ? (
+                              <Typography
+                                variant="caption"
+                                fontWeight={700}
+                                color={over ? 'error.main' : exact ? 'success.main' : 'warning.main'}
+                              >
+                                {dt.sumVol}/{cap}
+                              </Typography>
+                            ) : dt.hasDuty ? (
+                              <Typography variant="caption" fontWeight={700} color="secondary.light">
+                                Д
+                              </Typography>
+                            ) : (
+                              <Typography variant="caption" color="text.disabled">
+                                —
+                              </Typography>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                      <TableCell align="center">
+                        <Tooltip title="Ushbu avtomobilga mahalla qo‘shish">
+                          <Button
+                            size="small"
+                            variant="text"
+                            color="success"
+                            startIcon={<Add fontSize="small" />}
+                            onClick={() => handleOpenAddMahalla(auto)}
+                            sx={{ fontSize: '0.72rem', py: 0.25, minWidth: 0 }}
+                          >
+                            Qo‘shish
+                          </Button>
+                        </Tooltip>
+                      </TableCell>
+                    </TableRow>
+                  </React.Fragment>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      {/* 1-Click Quick-Edit Cell Popover */}
+      <Popover
+        open={Boolean(cellPopover)}
+        anchorEl={cellPopover?.anchorEl}
+        onClose={() => setCellPopover(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        {cellPopover && (
+          <Box sx={{ p: 2, width: 250 }}>
+            <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+              {formatMahallaName(cellPopover.mahalla.name)} — {WEEKDAYS.find((w) => w.day === cellPopover.day)?.full}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+              {cellPopover.auto.name} (sig‘im: {cellPopover.auto.capacityMkub || 14} m³)
+            </Typography>
+
+            <Stack spacing={1}>
+              <Button
+                size="small"
+                variant={!cellPopover.slot ? 'contained' : 'outlined'}
+                color="inherit"
+                onClick={() => applyCellChange(null)}
+                fullWidth
+              >
+                Bo‘sh (—)
+              </Button>
+              <Button
+                size="small"
+                variant={cellPopover.slot && !cellPopover.slot.isDuty && cellPopover.slot.time >= 1 ? 'contained' : 'outlined'}
+                color="success"
+                onClick={() => {
+                  const cap = cellPopover.auto.capacityMkub || 14;
+                  applyCellChange({ day: cellPopover.day, time: 1, volume: cap, isDuty: false });
+                }}
+                fullWidth
+              >
+                To‘liq ({cellPopover.auto.capacityMkub || 14} m³)
+              </Button>
+              <Button
+                size="small"
+                variant={cellPopover.slot && !cellPopover.slot.isDuty && cellPopover.slot.time === 0.5 ? 'contained' : 'outlined'}
+                color="info"
+                onClick={() => {
+                  const cap = cellPopover.auto.capacityMkub || 14;
+                  applyCellChange({ day: cellPopover.day, time: 0.5, volume: Math.round(cap / 2), isDuty: false });
+                }}
+                fullWidth
+              >
+                Yarim ({Math.round((cellPopover.auto.capacityMkub || 14) / 2)} m³)
+              </Button>
+              <Button
+                size="small"
+                variant={cellPopover.slot?.isDuty ? 'contained' : 'outlined'}
+                color="secondary"
+                onClick={() => applyCellChange({ day: cellPopover.day, time: 1, volume: 0, isDuty: true })}
+                fullWidth
+              >
+                Navbatchi (Д)
+              </Button>
+
+              <Stack direction="row" spacing={1} sx={{ pt: 0.5 }}>
+                <TextField
+                  size="small"
+                  type="number"
+                  placeholder="Boshqa m³"
+                  value={customVolume}
+                  onChange={(e) => setCustomVolume(e.target.value)}
+                  slotProps={{ htmlInput: { min: 1, max: 50 } }}
+                />
+                <Button
+                  size="small"
+                  variant="contained"
+                  disabled={!customVolume || Number(customVolume) <= 0}
+                  onClick={() => {
+                    const cap = cellPopover.auto.capacityMkub || 14;
+                    const vol = Number(customVolume);
+                    const time = Math.min(1, Number((vol / cap).toFixed(2)));
+                    applyCellChange({ day: cellPopover.day, time, volume: vol, isDuty: false });
+                  }}
+                >
+                  <Check fontSize="small" />
+                </Button>
+              </Stack>
+            </Stack>
+          </Box>
+        )}
+      </Popover>
+
+      {/* Add / Edit Mahalla Modal */}
+      <DraggableDialog
+        open={Boolean(mahallaModal)}
+        title={mahallaModal?.mode === 'add' ? `${mahallaModal.auto.name} — mahalla biriktirish` : 'Mahalla grafigini tahrirlash'}
+        onClose={() => setMahallaModal(null)}
+      >
+        {mahallaModal && (
+          <Box sx={{ pt: 1, minWidth: { xs: 280, sm: 440 } }}>
+            <Stack spacing={2.5}>
+              <MahallaSelection
+                label="Mahalla"
+                selectedMahallaId={mahallaModal.mahallaId}
+                setSelectedMahallaId={(id) => setMahallaModal({ ...mahallaModal, mahallaId: id })}
+                setMahallalar={setMahallaList}
+              />
+
+              <Box>
+                <Typography variant="subtitle2" gutterBottom>
+                  Xizmat ko‘rsatish kunlari (bosib tanlang: To‘liq → Yarim → Navbatchi → O‘chirish)
+                </Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                  {WEEKDAYS.map((w) => {
+                    const cap = mahallaModal.auto.capacityMkub || 14;
+                    const slot = mahallaModal.service.find((s) => s.day === w.day);
+                    let label = w.short;
+                    let color: 'default' | 'success' | 'info' | 'secondary' = 'default';
+                    if (slot) {
+                      if (slot.isDuty) {
+                        label = `${w.short}: Д`;
+                        color = 'secondary';
+                      } else {
+                        const vol = slot.volume ?? Math.round(slot.time * cap);
+                        label = `${w.short}: ${vol}m³`;
+                        color = slot.time >= 1 ? 'success' : 'info';
+                      }
+                    }
+                    return (
+                      <Chip
+                        key={w.day}
+                        label={label}
+                        color={color}
+                        variant={slot ? 'filled' : 'outlined'}
+                        onClick={() => toggleModalDay(w.day, cap)}
+                        sx={{ fontWeight: 600 }}
+                      />
+                    );
+                  })}
+                </Stack>
+              </Box>
+            </Stack>
+          </Box>
+        )}
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setMahallaModal(null)} color="inherit">
+            Bekor qilish
+          </Button>
+          <Button
+            variant="contained"
+            disabled={!mahallaModal?.mahallaId || savingModal}
+            onClick={handleSaveMahallaModal}
+            startIcon={<Save />}
+          >
+            {savingModal ? 'Saqlanmoqda...' : 'Saqlash'}
+          </Button>
+        </DialogActions>
+      </DraggableDialog>
+
+      {/* Edit Automobile Modal */}
+      <DraggableDialog
+        open={Boolean(carEdit)}
+        title={carEdit ? `${carEdit.auto.name} — avtomobil ma'lumotlari` : ''}
+        onClose={() => setCarEdit(null)}
+      >
+        {carEdit && (
+          <Box sx={{ pt: 1 }}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField label="Davlat raqami" value={carEdit.name} onChange={(e) => setCarEdit({ ...carEdit, name: e.target.value })} fullWidth />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Sig‘imi (m³)"
+                  type="number"
+                  value={carEdit.capacityMkub}
+                  onChange={(e) => setCarEdit({ ...carEdit, capacityMkub: e.target.value })}
+                  fullWidth
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField label="Model" value={carEdit.model} onChange={(e) => setCarEdit({ ...carEdit, model: e.target.value })} fullWidth />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Holati"
+                  select
+                  value={carEdit.status}
+                  onChange={(e) => setCarEdit({ ...carEdit, status: e.target.value as 'soz' | 'nosoz' })}
+                  fullWidth
+                >
+                  <MenuItem value="soz">Soz</MenuItem>
+                  <MenuItem value="nosoz">Nosoz</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Haydovchi"
+                  value={carEdit.currentDriver}
+                  onChange={(e) => setCarEdit({ ...carEdit, currentDriver: e.target.value })}
+                  fullWidth
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField label="Telefon" value={carEdit.phone} onChange={(e) => setCarEdit({ ...carEdit, phone: e.target.value })} fullWidth />
+              </Grid>
+            </Grid>
+          </Box>
+        )}
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setCarEdit(null)} color="inherit">
+            Bekor qilish
+          </Button>
+          <Button variant="contained" disabled={savingModal} onClick={handleSaveCarEdit} startIcon={<Save />}>
+            Saqlash
+          </Button>
+        </DialogActions>
+      </DraggableDialog>
+    </Box>
+  );
+}
+
+interface CarInfoCardProps {
+  auto: AutoMobile;
+  cap: number;
+  onEdit: () => void;
+  onAddMahalla: () => void;
+  onDelete: () => void;
+}
+
+function CarInfoCard({ auto, cap, onEdit, onAddMahalla, onDelete }: CarInfoCardProps) {
+  const theme = useTheme();
+  const isSoz = auto.status === 'soz';
+
+  return (
+    <Stack spacing={0.75}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={0.5}>
+        <Stack direction="row" alignItems="center" spacing={0.75}>
+          <DirectionsCarOutlined fontSize="small" color={isSoz ? 'primary' : 'error'} />
+          <Typography
+            variant="subtitle2"
+            fontWeight={800}
+            sx={{
+              letterSpacing: 0.4,
+              px: 1,
+              py: 0.25,
+              borderRadius: 1,
+              bgcolor: alpha(theme.palette.primary.main, 0.1),
+              border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`
+            }}
+          >
+            {auto.name}
+          </Typography>
+        </Stack>
+        <Stack direction="row" spacing={0.25}>
+          <Tooltip title="Avtomobilni tahrirlash">
+            <IconButton size="small" onClick={onEdit}>
+              <EditOutlined sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Mahalla qo‘shish">
+            <IconButton size="small" color="success" onClick={onAddMahalla}>
+              <Add sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Avtomobilni o‘chirish">
+            <IconButton size="small" color="error" onClick={onDelete}>
+              <DeleteOutlined sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      </Stack>
+
+      <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Chip
+          label={isSoz ? 'Soz' : 'Nosoz'}
+          size="small"
+          color={isSoz ? 'success' : 'error'}
+          variant="outlined"
+          sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
+        />
+        <Chip
+          label={`${cap} m³`}
+          size="small"
+          variant="outlined"
+          sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
+        />
+        <Typography variant="caption" color="text.secondary">
+          {auto.mahallalar?.length || 0} mahalla
+        </Typography>
+      </Stack>
+
+      {auto.currentDriver && (
+        <Stack direction="row" alignItems="center" spacing={0.5}>
+          <PersonOutlined sx={{ fontSize: 14, color: 'text.secondary' }} />
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {auto.currentDriver}
+          </Typography>
+        </Stack>
+      )}
+
+      {auto.phone && (
+        <Stack direction="row" alignItems="center" spacing={0.5}>
+          <PhoneOutlined sx={{ fontSize: 14, color: 'text.secondary' }} />
+          <Typography variant="caption" color="text.secondary">
+            {auto.phone}
+          </Typography>
+        </Stack>
+      )}
+    </Stack>
   );
 }
 

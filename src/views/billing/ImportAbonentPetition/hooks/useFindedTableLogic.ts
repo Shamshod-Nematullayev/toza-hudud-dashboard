@@ -61,20 +61,47 @@ export function parseAktSumExpression(raw: string): number {
   }
 }
 
-function buildManualActDescription(periods: IRecalculationPeriod[]): string {
+const MAX_ACT_DESCRIPTION_LENGTH = 255;
+
+function getFormDataStringLength(text: string): number {
+  return text.replace(/\r?\n/g, '\r\n').length;
+}
+
+function getFallbackActDescription(documentType?: string): string {
+  switch (documentType) {
+    case 'viza':
+      return 'Pasport vizalarga asosan';
+    case 'death':
+      return "O'lim haqidagi guvohnomaga asosan";
+    case 'gps':
+      return "GPS monitoring ma'lumotlariga asosan";
+    case 'cancelContract':
+      return 'Shartnoma bekor qilish akti';
+    case 'dvaynik':
+      return 'Takroriy hisob raqam (fuqaro arizasi)';
+    case 'yashovchi_kuchirish':
+      return "Yashovchini ko'chirish (fuqaro arizasi)";
+    default:
+      return 'fuqaro arizasi';
+  }
+}
+
+function buildManualActDescription(periods: IRecalculationPeriod[], aktType?: string): string {
+  const fallback = aktType && aktType !== 'odam_soni' ? getFallbackActDescription(aktType) : "Qo'lda kiritilgan akt";
   const generated = buildActDescriptionFromPeriods(periods);
-  if (!generated) return "Qo'lda kiritilgan akt";
-  return generated.length <= 250 ? generated : "Qo'lda kiritilgan akt";
+  if (!generated) return fallback;
+  return getFormDataStringLength(generated) <= MAX_ACT_DESCRIPTION_LENGTH ? generated : fallback;
 }
 
 function buildArizaActDescription(a: IAriza): string {
+  const fallback = getFallbackActDescription(a.document_type);
   const asoslantiruvchi = getCleanAsoslantiruvchi(a.comment).trim();
   const rawText = asoslantiruvchi || buildActDescriptionFromPeriods(a.recalculationPeriods);
-  if (!rawText) return 'fuqaro arizasi';
+  if (!rawText) return fallback;
   const withPrefix = `fuqaro arizasi ${rawText}`;
-  if (withPrefix.length <= 250) return withPrefix;
-  if (rawText.length <= 250) return rawText;
-  return 'fuqaro arizasi';
+  if (getFormDataStringLength(withPrefix) <= MAX_ACT_DESCRIPTION_LENGTH) return withPrefix;
+  if (getFormDataStringLength(rawText) <= MAX_ACT_DESCRIPTION_LENGTH) return rawText;
+  return fallback;
 }
 
 // 1. Manual holat uchun FormData yig'ish
@@ -106,7 +133,7 @@ const prepareManualFormData = async (currentFile: any, aktSumm: string, aktType:
     // Oyna yopilsa akt kiritilmaydi
     if (izoh === null) return null;
     formData.append('description', izoh.trim() || 'Shartnoma bekor qilish akti');
-  } else formData.append('description', buildManualActDescription(recalculationPeriods));
+  } else formData.append('description', buildManualActDescription(recalculationPeriods, aktType));
 
   photos.forEach((photo, index) => {
     formData.append(`photos[${index}]`, photo);
