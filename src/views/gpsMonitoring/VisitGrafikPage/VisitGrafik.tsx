@@ -110,6 +110,8 @@ function VisitGrafik() {
   const [mahallaList, setMahallaList] = useState<{ id: number; name: string }[]>([]);
   const [carEdit, setCarEdit] = useState<CarEditState | null>(null);
   const [savingModal, setSavingModal] = useState(false);
+  const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
+  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   useEffect(() => {
     fetchVisitGrafik();
@@ -274,52 +276,38 @@ function VisitGrafik() {
     }
   };
 
-  const renderSlotBadge = (slot: ServiceSlot | undefined, cap: number) => {
+  const getSlotStyle = (slot: ServiceSlot | undefined, cap: number) => {
     if (!slot) {
-      return (
-        <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.8rem', userSelect: 'none' }}>
-          —
-        </Typography>
-      );
+      return {
+        label: '—',
+        bgcolor: 'transparent',
+        color: theme.palette.text.disabled,
+        fontWeight: 400
+      };
     }
 
     if (slot.isDuty) {
-      return (
-        <Chip
-          label="Д"
-          size="small"
-          sx={{
-            height: 24,
-            minWidth: 34,
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            bgcolor: alpha(theme.palette.secondary.main, 0.18),
-            color: theme.palette.secondary.light,
-            border: `1px solid ${alpha(theme.palette.secondary.main, 0.45)}`
-          }}
-        />
-      );
+      return {
+        label: 'Д',
+        bgcolor: alpha(theme.palette.secondary.main, 0.18),
+        color: theme.palette.mode === 'dark' ? theme.palette.secondary.light : theme.palette.secondary.dark,
+        fontWeight: 800
+      };
     }
 
     const vol = slot.volume ?? Math.round(slot.time * cap);
     const isFull = slot.time >= 1 || vol >= cap;
-    const color = isFull ? theme.palette.success : theme.palette.info;
+    const paletteColor = isFull ? theme.palette.success : theme.palette.info;
 
-    return (
-      <Chip
-        label={`${vol} m³`}
-        size="small"
-        sx={{
-          height: 24,
-          fontWeight: 700,
-          fontSize: '0.75rem',
-          bgcolor: alpha(color.main, 0.16),
-          color: theme.palette.mode === 'dark' ? color.light : color.dark,
-          border: `1px solid ${alpha(color.main, 0.4)}`
-        }}
-      />
-    );
+    return {
+      label: `${vol} m³`,
+      bgcolor: alpha(paletteColor.main, 0.16),
+      color: theme.palette.mode === 'dark' ? paletteColor.light : paletteColor.dark,
+      fontWeight: 700
+    };
   };
+
+  const colBorder = `1px solid ${theme.palette.divider}`;
 
   return (
     <Box>
@@ -338,11 +326,18 @@ function VisitGrafik() {
         <Table stickyHeader size="small" sx={{ minWidth: 1000, borderCollapse: 'separate' }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ width: 46, fontWeight: 700, textAlign: 'center', bgcolor: 'background.paper' }}>№</TableCell>
-              <TableCell sx={{ minWidth: 210, fontWeight: 700, bgcolor: 'background.paper' }}>Avtomobil</TableCell>
-              <TableCell sx={{ minWidth: 190, fontWeight: 700, bgcolor: 'background.paper' }}>Biriktirilgan mahalla</TableCell>
+              <TableCell sx={{ width: 46, fontWeight: 700, textAlign: 'center', bgcolor: 'background.paper', borderRight: colBorder }}>
+                №
+              </TableCell>
+              <TableCell sx={{ minWidth: 210, fontWeight: 700, bgcolor: 'background.paper', borderRight: colBorder }}>
+                Avtomobil
+              </TableCell>
+              <TableCell sx={{ minWidth: 190, fontWeight: 700, bgcolor: 'background.paper', borderRight: colBorder }}>
+                Biriktirilgan mahalla
+              </TableCell>
               {WEEKDAYS.map((w) => {
                 const isToday = w.day === todayDay;
+                const isColHovered = hoveredDay === w.day;
                 return (
                   <TableCell
                     key={w.day}
@@ -350,9 +345,15 @@ function VisitGrafik() {
                     sx={{
                       minWidth: 82,
                       fontWeight: 700,
-                      bgcolor: isToday ? alpha(theme.palette.success.main, 0.12) : 'background.paper',
+                      borderRight: colBorder,
+                      bgcolor: isColHovered
+                        ? alpha(theme.palette.primary.main, 0.14)
+                        : isToday
+                          ? alpha(theme.palette.success.main, 0.12)
+                          : 'background.paper',
                       color: isToday ? 'success.main' : 'text.primary',
-                      borderBottom: isToday ? `2px solid ${theme.palette.success.main}` : undefined
+                      borderBottom: isToday ? `2px solid ${theme.palette.success.main}` : undefined,
+                      transition: 'background-color 0.12s'
                     }}
                   >
                     {w.full}
@@ -397,10 +398,10 @@ function VisitGrafik() {
                   <React.Fragment key={auto._id}>
                     {mahallas.length === 0 ? (
                       <TableRow sx={{ bgcolor: groupBg }}>
-                        <TableCell rowSpan={2} align="center" sx={{ verticalAlign: 'top', pt: 2, fontWeight: 600 }}>
+                        <TableCell rowSpan={2} align="center" sx={{ verticalAlign: 'top', pt: 2, fontWeight: 600, borderRight: colBorder }}>
                           {autoIndex + 1}
                         </TableCell>
-                        <TableCell rowSpan={2} sx={{ verticalAlign: 'top', pt: 1.5, borderRight: `1px solid ${theme.palette.divider}` }}>
+                        <TableCell rowSpan={2} sx={{ verticalAlign: 'top', pt: 1.5, borderRight: colBorder }}>
                           <CarInfoCard
                             auto={auto}
                             cap={cap}
@@ -409,7 +410,7 @@ function VisitGrafik() {
                             onDelete={() => deleteAutoMobile(auto._id)}
                           />
                         </TableCell>
-                        <TableCell colSpan={8} align="center" sx={{ py: 2 }}>
+                        <TableCell colSpan={8} align="center" sx={{ py: 2, borderRight: colBorder }}>
                           <Typography variant="body2" color="text.secondary">
                             Mahalla biriktirilmagan
                           </Typography>
@@ -423,93 +424,139 @@ function VisitGrafik() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      mahallas.map((mahalla, mIdx) => (
-                        <TableRow
-                          key={`${auto._id}-${mahalla.mahallaId}`}
-                          hover
-                          sx={{
-                            bgcolor: groupBg,
-                            '& td': { borderBottomColor: alpha(theme.palette.divider, 0.6) }
-                          }}
-                        >
-                          {mIdx === 0 && (
-                            <>
-                              <TableCell
-                                rowSpan={totalRowsForCar}
-                                align="center"
-                                sx={{
-                                  verticalAlign: 'top',
-                                  pt: 2,
-                                  fontWeight: 700,
-                                  borderBottom: `2px solid ${theme.palette.divider}`
-                                }}
-                              >
-                                {autoIndex + 1}
-                              </TableCell>
-                              <TableCell
-                                rowSpan={totalRowsForCar}
-                                sx={{
-                                  verticalAlign: 'top',
-                                  pt: 1.5,
-                                  borderRight: `1px solid ${theme.palette.divider}`,
-                                  borderBottom: `2px solid ${theme.palette.divider}`
-                                }}
-                              >
-                                <CarInfoCard
-                                  auto={auto}
-                                  cap={cap}
-                                  onEdit={() => handleOpenCarEdit(auto)}
-                                  onAddMahalla={() => handleOpenAddMahalla(auto)}
-                                  onDelete={() => deleteAutoMobile(auto._id)}
-                                />
-                              </TableCell>
-                            </>
-                          )}
+                      mahallas.map((mahalla, mIdx) => {
+                        const rowKey = `${auto._id}-${mahalla.mahallaId}`;
+                        const isRowHovered = hoveredRowKey === rowKey;
+                        return (
+                          <TableRow
+                            key={rowKey}
+                            onMouseLeave={() => {
+                              setHoveredRowKey(null);
+                              setHoveredDay(null);
+                            }}
+                            sx={{
+                              bgcolor: isRowHovered ? alpha(theme.palette.primary.main, 0.08) : groupBg,
+                              transition: 'background-color 0.12s',
+                              '& td': { borderBottomColor: alpha(theme.palette.divider, 0.6) }
+                            }}
+                          >
+                            {mIdx === 0 && (
+                              <>
+                                <TableCell
+                                  rowSpan={totalRowsForCar}
+                                  align="center"
+                                  sx={{
+                                    verticalAlign: 'top',
+                                    pt: 2,
+                                    fontWeight: 700,
+                                    borderRight: colBorder,
+                                    borderBottom: `2px solid ${theme.palette.divider}`
+                                  }}
+                                >
+                                  {autoIndex + 1}
+                                </TableCell>
+                                <TableCell
+                                  rowSpan={totalRowsForCar}
+                                  sx={{
+                                    verticalAlign: 'top',
+                                    pt: 1.5,
+                                    borderRight: colBorder,
+                                    borderBottom: `2px solid ${theme.palette.divider}`
+                                  }}
+                                >
+                                  <CarInfoCard
+                                    auto={auto}
+                                    cap={cap}
+                                    onEdit={() => handleOpenCarEdit(auto)}
+                                    onAddMahalla={() => handleOpenAddMahalla(auto)}
+                                    onDelete={() => deleteAutoMobile(auto._id)}
+                                  />
+                                </TableCell>
+                              </>
+                            )}
 
-                          <TableCell sx={{ fontWeight: 500 }}>
-                            <Typography variant="body2" fontWeight={600}>
-                              {formatMahallaName(mahalla.name)}
-                            </Typography>
-                          </TableCell>
+                            <TableCell
+                              onMouseEnter={() => {
+                                setHoveredRowKey(rowKey);
+                                setHoveredDay(null);
+                              }}
+                              sx={{
+                                fontWeight: 500,
+                                borderRight: colBorder,
+                                bgcolor: isRowHovered ? alpha(theme.palette.primary.main, 0.1) : undefined
+                              }}
+                            >
+                              <Typography variant="body2" fontWeight={600}>
+                                {formatMahallaName(mahalla.name)}
+                              </Typography>
+                            </TableCell>
 
-                          {WEEKDAYS.map((w) => {
-                            const slot = mahalla.service?.find((s) => s.day === w.day);
-                            const isToday = w.day === todayDay;
-                            return (
-                              <TableCell
-                                key={w.day}
-                                align="center"
-                                onClick={(e) => handleOpenCellPopover(e, auto, mahalla, w.day, slot)}
-                                sx={{
-                                  cursor: 'pointer',
-                                  bgcolor: isToday ? alpha(theme.palette.success.main, 0.05) : undefined,
-                                  transition: 'background-color 0.15s',
-                                  '&:hover': {
-                                    bgcolor: alpha(theme.palette.primary.main, 0.12)
-                                  }
-                                }}
-                              >
-                                {renderSlotBadge(slot, cap)}
-                              </TableCell>
-                            );
-                          })}
+                            {WEEKDAYS.map((w) => {
+                              const slot = mahalla.service?.find((s) => s.day === w.day);
+                              const isToday = w.day === todayDay;
+                              const isColHovered = hoveredDay === w.day;
+                              const slotStyle = getSlotStyle(slot, cap);
+                              const cellBg =
+                                isRowHovered && isColHovered
+                                  ? alpha(theme.palette.primary.main, 0.24)
+                                  : isRowHovered || isColHovered
+                                    ? alpha(theme.palette.primary.main, 0.1)
+                                    : slot
+                                      ? slotStyle.bgcolor
+                                      : isToday
+                                        ? alpha(theme.palette.success.main, 0.05)
+                                        : 'transparent';
 
-                          <TableCell align="center">
-                            <Stack direction="row" spacing={0.25} justifyContent="center">
-                              <Tooltip title="Mahalla va kunlarni tahrirlash">
-                                <IconButton size="small" color="primary" onClick={() => handleOpenEditMahalla(auto, mahalla)}>
-                                  <EditOutlined fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Mahallani olib tashlash">
-                                <IconButton size="small" color="error" onClick={() => deleteMahallaOfAuto(auto._id, mahalla.mahallaId)}>
-                                  <DeleteOutlined fontSize="small" />
-                                </IconButton>
-                              </Tooltip>
-                            </Stack>
-                          </TableCell>
-                        </TableRow>
-                      ))
+                              return (
+                                <TableCell
+                                  key={w.day}
+                                  align="center"
+                                  onMouseEnter={() => {
+                                    setHoveredRowKey(rowKey);
+                                    setHoveredDay(w.day);
+                                  }}
+                                  onClick={(e) => handleOpenCellPopover(e, auto, mahalla, w.day, slot)}
+                                  sx={{
+                                    cursor: 'pointer',
+                                    borderRight: colBorder,
+                                    bgcolor: cellBg,
+                                    color: slotStyle.color,
+                                    fontWeight: slotStyle.fontWeight,
+                                    fontSize: '0.8rem',
+                                    py: 1,
+                                    px: 0.75,
+                                    userSelect: 'none',
+                                    transition: 'background-color 0.12s'
+                                  }}
+                                >
+                                  {slotStyle.label}
+                                </TableCell>
+                              );
+                            })}
+
+                            <TableCell
+                              align="center"
+                              onMouseEnter={() => {
+                                setHoveredRowKey(rowKey);
+                                setHoveredDay(null);
+                              }}
+                            >
+                              <Stack direction="row" spacing={0.25} justifyContent="center">
+                                <Tooltip title="Mahalla va kunlarni tahrirlash">
+                                  <IconButton size="small" color="primary" onClick={() => handleOpenEditMahalla(auto, mahalla)}>
+                                    <EditOutlined fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Mahallani olib tashlash">
+                                  <IconButton size="small" color="error" onClick={() => deleteMahallaOfAuto(auto._id, mahalla.mahallaId)}>
+                                    <DeleteOutlined fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </Stack>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
                     )}
 
                     {/* Daily load summary row for this car */}
@@ -519,7 +566,7 @@ function VisitGrafik() {
                         '& td': { borderBottom: `2px solid ${theme.palette.divider}`, py: 0.6 }
                       }}
                     >
-                      <TableCell>
+                      <TableCell sx={{ borderRight: colBorder }}>
                         <Typography variant="caption" color="text.secondary" fontWeight={600}>
                           Kunlik yuklama (sig‘im: {cap} m³)
                         </Typography>
@@ -527,8 +574,16 @@ function VisitGrafik() {
                       {dailyTotals.map((dt) => {
                         const over = dt.sumVol > cap;
                         const exact = dt.sumVol === cap;
+                        const isColHovered = hoveredDay === dt.day;
                         return (
-                          <TableCell key={dt.day} align="center">
+                          <TableCell
+                            key={dt.day}
+                            align="center"
+                            sx={{
+                              borderRight: colBorder,
+                              bgcolor: isColHovered ? alpha(theme.palette.primary.main, 0.08) : undefined
+                            }}
+                          >
                             {dt.sumVol > 0 ? (
                               <Typography
                                 variant="caption"
