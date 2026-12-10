@@ -88,6 +88,8 @@ const AVAILABLE_ROLES = [
   'murojaat_nazoratchi'
 ];
 
+const PRODUCT_ADMIN_ONLY_ROLES = new Set(['product_admin', 'stm']);
+
 const initialUserState: UserData = {
   login: '',
   password: '',
@@ -107,8 +109,13 @@ export default function Users() {
   let currentUser: any = null;
   try {
     currentUser = userStr ? JSON.parse(userStr) : null;
-  } catch (e) {}
+  } catch {
+    currentUser = null;
+  }
   const isProductAdmin = Boolean(currentUser?.roles?.includes('product_admin'));
+  const selectableRoles = isProductAdmin
+    ? AVAILABLE_ROLES
+    : AVAILABLE_ROLES.filter((role) => !PRODUCT_ADMIN_ONLY_ROLES.has(role));
 
   const [users, setUsers] = useState<UserData[]>([]);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
@@ -231,12 +238,21 @@ export default function Users() {
       return;
     }
     try {
-      const submitData = { ...form };
-      if (!submitData.password) {
-        delete submitData.password; // Do not send empty password on edit
+      const submitData: Record<string, any> = {
+        login: form.login,
+        fullName: form.fullName,
+        roles: form.roles,
+        pnfl: form.pnfl,
+        email: form.email,
+        canUnblockInspector: Boolean(form.canUnblockInspector || form.canBlockInspector),
+        canBlockInspector: Boolean(form.canUnblockInspector || form.canBlockInspector)
+      };
+      if (form.password) {
+        submitData.password = form.password;
       }
-      if (!isProductAdmin && currentUser?.companyId) {
-        submitData.companyId = currentUser.companyId;
+      if (isProductAdmin) {
+        submitData.companyId = form.companyId;
+        submitData.isTestUser = Boolean(form.isTestUser);
       }
 
       if (editingUser) {
@@ -280,7 +296,7 @@ export default function Users() {
           onClick={handleOpenCreate}
           sx={{ borderRadius: '12px', px: 3, py: 1 }}
         >
-          Yangi foydalanuvchi qo'shish
+          Yangi foydalanuvchi qo&apos;shish
         </Button>
       </Box>
 
@@ -598,7 +614,7 @@ export default function Users() {
                       </Box>
                     )}
                   >
-                    {AVAILABLE_ROLES.map((role) => (
+                    {selectableRoles.map((role) => (
                       <MenuItem key={role} value={role}>
                         {role}
                       </MenuItem>
@@ -624,17 +640,19 @@ export default function Users() {
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />
               </Grid>
-              <Grid size={{ xs: 12 }}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={form.isTestUser}
-                      onChange={(e) => setForm({ ...form, isTestUser: e.target.checked })}
-                    />
-                  }
-                  label="Test foydalanuvchisi"
-                />
-              </Grid>
+              {isProductAdmin && (
+                <Grid size={{ xs: 12 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={form.isTestUser}
+                        onChange={(e) => setForm({ ...form, isTestUser: e.target.checked })}
+                      />
+                    }
+                    label="Test foydalanuvchisi"
+                  />
+                </Grid>
+              )}
             </Grid>
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
