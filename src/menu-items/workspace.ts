@@ -74,7 +74,7 @@ const billing: MenuItem = {
     },
     {
       id: 'inhabitantIncrease',
-      title: "Yashovchi sonini ko'paytirish",
+      title: 'inhabitantIncrease',
       type: 'item',
       url: '/billing/inhabitant-increase',
       icon: icons.PersonAddAltIcon,

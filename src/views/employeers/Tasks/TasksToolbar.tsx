@@ -1,20 +1,6 @@
-import React, { useState } from 'react';
-import {
-  Send,
-  DescriptionOutlined,
-  CloudDownloadOutlined,
-  Telegram
-} from '@mui/icons-material';
-import {
-  Box,
-  Button,
-  CircularProgress,
-  Stack,
-  Tooltip,
-  Typography,
-  useTheme,
-  alpha
-} from '@mui/material';
+import React from 'react';
+import { Send, DescriptionOutlined, CloudDownloadOutlined, Telegram } from '@mui/icons-material';
+import { Box, Button, Stack, Tooltip, Typography, useTheme, alpha } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { t } from 'i18next';
 import { useTasksStore } from './useTasksStore';
@@ -23,22 +9,7 @@ function TasksToolbar() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const {
-    setOpenSETTDialogDate,
-    downloadExcel,
-    triggerGenerateTasks
-  } = useTasksStore();
-
-  const [generating, setGenerating] = useState(false);
-
-  const handleTriggerGenerateTasks = async () => {
-    setGenerating(true);
-    try {
-      await triggerGenerateTasks();
-    } finally {
-      setGenerating(false);
-    }
-  };
+  const { setOpenSETTDialogDate, downloadExcel, setOpenWorkflowDialog } = useTasksStore();
 
   return (
     <Stack
@@ -59,7 +30,7 @@ function TasksToolbar() {
           Maxsus topshiriqlar
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Nazoratchilarga yuklatilgan topshiriqlar ro'yxati va ijro monitoringi
+          {"Nazoratchilarga yuklatilgan topshiriqlar ro'yxati va ijro monitoringi"}
         </Typography>
       </Box>
 
@@ -73,15 +44,14 @@ function TasksToolbar() {
           gap: 1
         }}
       >
-        {/* Avtomatik fon amali: Debitorlardan topshiriq generatsiya qilish va qayta taqsimlash */}
-        <Tooltip title="Debitorlar bazasidan yangi topshiriqlarni yuklash hamda mahalla nazoratchilari bo'yicha topshiriqlarni qayta taqsimlash/yangilash">
+        {/* Avtomatik fon amali: Debitorlardan topshiriq generatsiya qilish va qayta taqsimlash (Workflowlar) */}
+        <Tooltip title="Mahalla, tur va nazoratchi limiti bo'yicha debitorlardan topshiriqlarni yuklash (Workflow)">
           <span>
             <Button
               variant="outlined"
               color="inherit"
-              startIcon={generating ? <CircularProgress size={16} color="inherit" /> : <CloudDownloadOutlined color="primary" />}
-              onClick={handleTriggerGenerateTasks}
-              disabled={generating}
+              startIcon={<CloudDownloadOutlined color="primary" />}
+              onClick={() => setOpenWorkflowDialog(true)}
               sx={{
                 textTransform: 'none',
                 fontWeight: 600,
@@ -89,7 +59,7 @@ function TasksToolbar() {
                 bgcolor: isDark ? alpha(theme.palette.common.white, 0.03) : alpha(theme.palette.grey[500], 0.05)
               }}
             >
-              Topshiriqlarni yuklash (Job)
+              Topshiriqlarni yuklash (Workflow)
             </Button>
           </span>
         </Tooltip>

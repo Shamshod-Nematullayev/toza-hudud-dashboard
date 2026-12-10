@@ -637,17 +637,24 @@ export default function AbonentsRegistryView({ onSwitchToPrint }: AbonentsRegist
               <TableRow
                 sx={{
                   '& th': {
-                    bgcolor:
+                    bgcolor: 'background.paper',
+                    backgroundImage: `linear-gradient(${
                       theme.palette.mode === 'dark'
                         ? alpha(accentColor, 0.16)
-                        : alpha(accentColor, 0.08),
+                        : alpha(accentColor, 0.08)
+                    }, ${
+                      theme.palette.mode === 'dark'
+                        ? alpha(accentColor, 0.16)
+                        : alpha(accentColor, 0.08)
+                    })`,
                     color: 'text.primary',
                     fontWeight: 700,
                     fontSize: '0.78rem',
                     py: 1.4,
                     borderBottom: '2px solid',
                     borderColor: alpha(accentColor, 0.35),
-                    whiteSpace: 'nowrap'
+                    whiteSpace: 'nowrap',
+                    zIndex: 2
                   }
                 }}
               >

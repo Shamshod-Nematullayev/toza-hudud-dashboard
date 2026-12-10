@@ -7,6 +7,7 @@ import EditTaskDialog from './EditTaskDialog';
 import SendExcelToTelegramGroupDialog from './SendExcelToTelegramGroupDialog';
 import TasksStatsHeader from './TasksStatsHeader';
 import RejectTaskDialog from './RejectTaskDialog';
+import GenerateTasksWorkflowDialog from './GenerateTasksWorkflowDialog';
 
 function Tasks() {
   return (
@@ -28,6 +29,7 @@ function Tasks() {
         <EditTaskDialog />
         <RejectTaskDialog />
         <SendExcelToTelegramGroupDialog />
+        <GenerateTasksWorkflowDialog />
       </MainCard>
     </Box>
   );

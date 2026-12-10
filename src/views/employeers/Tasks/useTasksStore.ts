@@ -10,6 +10,84 @@ interface IMahalla {
   id: number;
   mfy_rais_name: string;
   name: string;
+  biriktirilganNazoratchi?: {
+    inspector_name?: string;
+    inspactor_id?: number;
+  };
+}
+
+export type TaskGenerationType = 'electricity' | 'phone';
+export type LimitMode = 'unlimited' | 'total' | 'per_type';
+export type CountMode = 'cap' | 'add';
+export type SortByMode = 'debt_desc' | 'debt_asc' | 'newest';
+
+export interface ITaskGenerationConfig {
+  workflowId?: string;
+  mahallaIds: number[];
+  types: TaskGenerationType[];
+  limitMode: LimitMode;
+  countMode: CountMode;
+  totalLimit?: number | null;
+  electricityLimit?: number | null;
+  phoneLimit?: number | null;
+  syncExisting: boolean;
+  excludeUnassignedMahallas: boolean;
+  sortBy: SortByMode;
+}
+
+export interface ISpecialTaskWorkflow extends ITaskGenerationConfig {
+  _id: string;
+  name: string;
+  description?: string;
+  isDefault?: boolean;
+  lastRunAt?: string;
+  lastRunSummary?: {
+    totalAdded: number;
+    addedPhoneTasks: number;
+    addedElectricityTasks: number;
+    reassignedCount: number;
+    message: string;
+  };
+}
+
+export interface IInspectorPreviewRow {
+  inspectorId: number;
+  inspectorName: string;
+  mahallaIds: number[];
+  mahallaNames: string[];
+  existingActive: {
+    electricity: number;
+    phone: number;
+    total: number;
+  };
+  availableInDebitors: {
+    electricity: number;
+    phone: number;
+    total: number;
+  };
+  willAdd: {
+    electricity: number;
+    phone: number;
+    total: number;
+  };
+  projectedTotal: {
+    electricity: number;
+    phone: number;
+    total: number;
+  };
+}
+
+export interface ITaskGenerationResult {
+  dryRun: boolean;
+  addedPhoneTasks: number;
+  addedElectricityTasks: number;
+  totalAdded: number;
+  totalReassigned: number;
+  nameUpdatedCount: number;
+  mahallaUpdatedCount: number;
+  inspectorCount: number;
+  perInspector: IInspectorPreviewRow[];
+  message: string;
 }
 
 export interface IFilters {
@@ -61,7 +139,19 @@ interface ITasksStore {
   statsLoading: boolean;
   fetchStats: () => Promise<void>;
   triggerUpdateStatus: () => Promise<void>;
-  triggerGenerateTasks: () => Promise<void>;
+  triggerGenerateTasks: (config?: ITaskGenerationConfig) => Promise<ITaskGenerationResult | null>;
+  previewGenerateTasks: (config: ITaskGenerationConfig) => Promise<ITaskGenerationResult | null>;
+  workflows: ISpecialTaskWorkflow[];
+  workflowsLoading: boolean;
+  fetchWorkflows: () => Promise<ISpecialTaskWorkflow[]>;
+  createWorkflow: (payload: ITaskGenerationConfig & { name: string; description?: string }) => Promise<ISpecialTaskWorkflow | null>;
+  updateWorkflow: (
+    id: string,
+    payload: Partial<ITaskGenerationConfig & { name: string; description?: string }>
+  ) => Promise<ISpecialTaskWorkflow | null>;
+  deleteWorkflow: (id: string) => Promise<boolean>;
+  openWorkflowDialog: boolean;
+  setOpenWorkflowDialog: (open: boolean) => void;
   openSETTDialogDate: boolean;
   setOpenSETTDialogDate: (open: boolean) => void;
   openInfoDialog: boolean;
@@ -136,19 +226,81 @@ export const useTasksStore = create<ITasksStore>((set, get) => ({
       useLoaderStore.setState({ isLoading: false });
     }
   },
-  triggerGenerateTasks: async () => {
+  triggerGenerateTasks: async (config) => {
     try {
       useLoaderStore.setState({ isLoading: true });
-      const { data } = await api.post('/tasks/trigger-generate-tasks');
+      const { data } = await api.post('/tasks/trigger-generate-tasks', config || {});
       toast.success(data.message || 'Topshiriqlar yangilandi!');
-      await get().fetchStats();
+      await Promise.all([get().fetchStats(), get().fetchWorkflows()]);
       get().triggerRefresh();
+      return data.data as ITaskGenerationResult;
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Topshiriqlarni yuklashda xatolik');
+      return null;
     } finally {
       useLoaderStore.setState({ isLoading: false });
     }
   },
+  previewGenerateTasks: async (config) => {
+    try {
+      const { data } = await api.post('/tasks/preview-generate-tasks', config);
+      return data.data as ITaskGenerationResult;
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Oldindan ko'rishda xatolik");
+      return null;
+    }
+  },
+  workflows: [],
+  workflowsLoading: false,
+  fetchWorkflows: async () => {
+    try {
+      set({ workflowsLoading: true });
+      const { data } = await api.get('/tasks/workflows');
+      const list = (data.data || []) as ISpecialTaskWorkflow[];
+      set({ workflows: list });
+      return list;
+    } catch (err: any) {
+      console.error('Workflows loading error:', err);
+      return [];
+    } finally {
+      set({ workflowsLoading: false });
+    }
+  },
+  createWorkflow: async (payload) => {
+    try {
+      const { data } = await api.post('/tasks/workflows', payload);
+      toast.success(data.message || 'Workflow yaratildi');
+      await get().fetchWorkflows();
+      return data.data as ISpecialTaskWorkflow;
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Workflow yaratishda xatolik');
+      return null;
+    }
+  },
+  updateWorkflow: async (id, payload) => {
+    try {
+      const { data } = await api.put(`/tasks/workflows/${id}`, payload);
+      toast.success(data.message || 'Workflow saqlandi');
+      await get().fetchWorkflows();
+      return data.data as ISpecialTaskWorkflow;
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Workflowni saqlashda xatolik');
+      return null;
+    }
+  },
+  deleteWorkflow: async (id) => {
+    try {
+      const { data } = await api.delete(`/tasks/workflows/${id}`);
+      toast.success(data.message || "Workflow o'chirildi");
+      await get().fetchWorkflows();
+      return true;
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Workflowni o'chirishda xatolik");
+      return false;
+    }
+  },
+  openWorkflowDialog: false,
+  setOpenWorkflowDialog: (open: boolean) => set({ openWorkflowDialog: open }),
   openSETTDialogDate: false,
   setOpenSETTDialogDate: (open: boolean) => set({ openSETTDialogDate: open }),
   openInfoDialog: false,

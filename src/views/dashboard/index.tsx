@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import { TourHelpButton } from 'ui-component/tour';
 import { startAppOnboardingTour } from 'layout/MainLayout/OnboardingTour';
 import ArizalarReportWidget from './ArizalarReportWidget';
+import DebitorIssuesDialog, { DashboardIssueKey, IDebitorIssuesCounts } from './DebitorIssuesDialog';
 import { useInspectorVerificationsStore } from 'layout/MainLayout/Header/InspectorSubmissionsSection/useInspectorVerificationsStore';
 
 interface IStat {
@@ -49,7 +50,12 @@ interface IDebitorOperationsSummary {
     readyForActionCount?: number;
     notReadyCount?: number;
     notReadyDebt?: number;
+    populationCount?: number;
+    populationDebt?: number;
+    overOneMonthCount?: number;
+    overOneMonthDebt?: number;
   };
+  issues?: IDebitorIssuesCounts;
   queues?: Array<{
     id: string;
     title: string;
@@ -204,6 +210,8 @@ const Dashboard = () => {
   // Debitors operations summary (for executive widget)
   const [debitorOps, setDebitorOps] = useState<IDebitorOperationsSummary | null>(null);
   const [debitorOpsLoading, setDebitorOpsLoading] = useState(true);
+  const [issueDialogOpen, setIssueDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<DashboardIssueKey>('unidentified');
 
   // Multiply inhabitants stats
   const [multiplyStats, setMultiplyStats] = useState<IMultiplyInhabitantsStats | null>(null);
@@ -390,17 +398,48 @@ const Dashboard = () => {
 
   const totalActiveDebtSum = debitorOps?.overview?.totalDebt ?? debitorOps?.totalOverview?.[0]?.totalDebt ?? 0;
 
-  // Tayyor emas = Jami faol qarzdorlik - Bloklashga tayyorlar - Bloklanganlar
-  // Bu bitta debitor bir vaqtning o'zida telefon va het navbatlarida takror hisoblanib ketishining oldini oladi
-  const notReadyCount =
-    debitorOps?.notReady?.[0]?.count ??
-    debitorOps?.overview?.notReadyCount ??
-    Math.max(0, totalActiveDebtCount - readyToBlockCount - currentlyBlockedCount);
+  const populationDebtCount = debitorOps?.overview?.populationCount ?? 0;
+  const populationDebtSum = debitorOps?.overview?.populationDebt ?? 0;
+  const overOneMonthCount = debitorOps?.overview?.overOneMonthCount ?? totalActiveDebtCount;
+  const overOneMonthDebt = debitorOps?.overview?.overOneMonthDebt ?? totalActiveDebtSum;
 
-  const notReadyDebt =
-    debitorOps?.notReady?.[0]?.totalDebt ??
-    debitorOps?.overview?.notReadyDebt ??
-    Math.max(0, totalActiveDebtSum - readyToBlockDebt - currentlyBlockedDebt);
+  const openIssueReport = (issueKey: DashboardIssueKey) => {
+    setSelectedIssue(issueKey);
+    setIssueDialogOpen(true);
+  };
+
+  const issueBadges: Array<{ key: DashboardIssueKey; label: string; count: number; color: string }> = [
+    {
+      key: 'unidentified',
+      label: t('dashboard.issueUnidentified', 'Identifikatsiyasiz'),
+      count: debitorOps?.issues?.unidentified?.count ?? 0,
+      color: '#7c3aed'
+    },
+    {
+      key: 'no_phone',
+      label: t('dashboard.issueNoPhone', 'Telefonsiz'),
+      count: debitorOps?.issues?.noPhone?.count ?? 0,
+      color: '#dc2626'
+    },
+    {
+      key: 'no_het_account',
+      label: t('dashboard.issueNoHet', "ETK yo'q"),
+      count: debitorOps?.issues?.noHetAccount?.count ?? 0,
+      color: '#ea580c'
+    },
+    {
+      key: 'needs_het_sync',
+      label: t('dashboard.issueNeedsHetSync', 'HETga ulash'),
+      count: debitorOps?.issues?.needsHetSync?.count ?? 0,
+      color: '#0284c7'
+    },
+    {
+      key: 'sms_pending',
+      label: t('dashboard.issueSmsPending', 'SMS tekshiruvda'),
+      count: debitorOps?.issues?.smsPending?.count ?? 0,
+      color: '#d97706'
+    }
+  ];
 
   return (
     <Grid container spacing={gridSpacing}>
@@ -569,20 +608,21 @@ const Dashboard = () => {
             </Stack>
 
             {debitorOpsLoading ? (
-              <Stack spacing={1.5} sx={{ my: 1 }}>
-                <Skeleton variant="rounded" height={52} />
-                <Skeleton variant="rounded" height={52} />
-                <Skeleton variant="rounded" height={52} />
+              <Stack spacing={1.25} sx={{ my: 1 }}>
+                <Skeleton variant="rounded" height={54} />
+                <Skeleton variant="rounded" height={54} />
+                <Skeleton variant="rounded" height={54} />
+                <Skeleton variant="rounded" height={54} />
               </Stack>
             ) : (
-              <Stack spacing={1.5}>
-                {/* 1. Tayyor emas */}
+              <Stack spacing={1.15}>
+                {/* 1. Jami debitorlik (Aholida) */}
                 <Box
                   sx={{
-                    p: 1.5,
+                    p: 1.35,
                     borderRadius: '12px',
-                    bgcolor: 'rgba(100, 116, 139, 0.06)',
-                    border: '1px solid rgba(100, 116, 139, 0.15)',
+                    bgcolor: 'rgba(26, 35, 126, 0.05)',
+                    border: '1px solid rgba(26, 35, 126, 0.16)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between'
@@ -590,29 +630,62 @@ const Dashboard = () => {
                 >
                   <Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#64748b' }} />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                        {t('dashboard.notReady', 'Tayyor emas')}
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#1a237e' }} />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1a237e' }}>
+                        {t('dashboard.populationDebtTitle', 'Jami aholi debitorligi')}
                       </Typography>
                     </Stack>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-                      {t('dashboard.notReadySub', "Tel yo'q / HET tekshiruvda")}
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
+                      {t('dashboard.populationDebtSub', 'Barcha qarzdor abonentlar')}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#334155' }}>
-                      {fmt(notReadyCount)} {t('dashboard.countUnit', 'ta')}
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1a237e' }}>
+                      {fmt(populationDebtCount)} {t('dashboard.countUnit', 'ta')}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                      {fmtMoney(notReadyDebt)}
+                    <Typography variant="caption" sx={{ color: '#1a237e', fontWeight: 600 }}>
+                      {fmtMoney(populationDebtSum)}
                     </Typography>
                   </Box>
                 </Box>
 
-                {/* 2. Bloklashga tayyor */}
+                {/* 2. 1 oydan oshiq qarzdorlar */}
                 <Box
                   sx={{
-                    p: 1.5,
+                    p: 1.35,
+                    borderRadius: '12px',
+                    bgcolor: 'rgba(2, 132, 199, 0.06)',
+                    border: '1px solid rgba(2, 132, 199, 0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <Box>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#0284c7' }} />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0369a1' }}>
+                        {t('dashboard.overOneMonthDebt', '1 oydan oshiq qarzdorlar')}
+                      </Typography>
+                    </Stack>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
+                      {t('dashboard.overOneMonthDebtSub', 'Undiruvga tushadigan qatlam')}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0369a1' }}>
+                      {fmt(overOneMonthCount)} {t('dashboard.countUnit', 'ta')}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#0369a1', fontWeight: 600 }}>
+                      {fmtMoney(overOneMonthDebt)}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* 3. Bloklashga tayyor */}
+                <Box
+                  sx={{
+                    p: 1.35,
                     borderRadius: '12px',
                     bgcolor: 'rgba(245, 158, 11, 0.08)',
                     border: '1px solid rgba(245, 158, 11, 0.25)',
@@ -628,7 +701,7 @@ const Dashboard = () => {
                         {t('dashboard.readyToBlock', 'Bloklashga tayyor')}
                       </Typography>
                     </Stack>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
                       {t('dashboard.readyToBlockSub', 'HET orqali uzish navbatida')}
                     </Typography>
                   </Box>
@@ -642,10 +715,10 @@ const Dashboard = () => {
                   </Box>
                 </Box>
 
-                {/* 3. Bloklangan */}
+                {/* 4. Bloklangan */}
                 <Box
                   sx={{
-                    p: 1.5,
+                    p: 1.35,
                     borderRadius: '12px',
                     bgcolor: 'rgba(239, 68, 68, 0.08)',
                     border: '1px solid rgba(239, 68, 68, 0.25)',
@@ -661,7 +734,7 @@ const Dashboard = () => {
                         {t('dashboard.currentlyBlocked', 'Bloklangan')}
                       </Typography>
                     </Stack>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>
                       {t('dashboard.currentlyBlockedSub', "Elektr tarmog'idan uzilgan")}
                     </Typography>
                   </Box>
@@ -674,19 +747,51 @@ const Dashboard = () => {
                     </Typography>
                   </Box>
                 </Box>
+
+                {/* Muammolar (bosilganda dashboarddan chiqmagan holda hisobot ochiladi) */}
+                <Box sx={{ pt: 1, mt: 0.5, borderTop: '1px dashed rgba(0,0,0,0.1)' }}>
+                  <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.9 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                      {t('dashboard.detectedIssues', 'Muammolar (batafsil ko‘rish uchun bosing)')}
+                    </Typography>
+                  </Stack>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    {issueBadges.map((item) => (
+                      <Chip
+                        key={item.key}
+                        size="small"
+                        clickable
+                        onClick={() => openIssueReport(item.key)}
+                        label={
+                          <Stack direction="row" spacing={0.6} sx={{ alignItems: 'center' }}>
+                            <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: item.color }} />
+                            <span>{item.label}:</span>
+                            <Box component="span" sx={{ fontWeight: 800, color: item.color }}>
+                              {fmt(item.count)}
+                            </Box>
+                          </Stack>
+                        }
+                        sx={{
+                          height: 26,
+                          fontSize: '0.73rem',
+                          fontWeight: 600,
+                          borderRadius: '8px',
+                          bgcolor: `${item.color}12`,
+                          border: `1px solid ${item.color}30`,
+                          color: 'text.primary',
+                          '&:hover': {
+                            bgcolor: `${item.color}22`
+                          }
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
               </Stack>
             )}
           </Box>
 
           <Box sx={{ mt: 2, pt: 1.5, borderTop: '1px dashed rgba(0,0,0,0.1)' }}>
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                {t('dashboard.totalActiveDebt', 'Jami faol qarzdorlik')} ({fmt(totalActiveDebtCount)} {t('dashboard.countUnit', 'ta')}):
-              </Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1a237e' }}>
-                {fmtMoney(totalActiveDebtSum)}
-              </Typography>
-            </Stack>
             <Button
               variant="outlined"
               fullWidth
@@ -708,6 +813,14 @@ const Dashboard = () => {
             </Button>
           </Box>
         </Card>
+
+        <DebitorIssuesDialog
+          open={issueDialogOpen}
+          initialIssue={selectedIssue}
+          issues={debitorOps?.issues}
+          onClose={() => setIssueDialogOpen(false)}
+          onGoToDebtCollection={() => navigate('/billing/debitors')}
+        />
       </Grid>
 
       {/* 3.1 ARIZALAR OYLIK HISOBOTI (Billing, Meneger, Admin rollari uchun) */}

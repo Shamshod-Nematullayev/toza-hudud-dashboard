@@ -65,6 +65,7 @@ const uz = {
     tasks: 'Topshiriqlar',
     workspace: 'Ish maydoni',
     billing: 'Billing',
+    inhabitantIncrease: "Yashovchi sonini ko'paytirish",
     createAbonentPetition: 'Ariza yaratish',
     importAbonentPetition: 'Arizalarni kiritish (Tozamakon)',
     petitions: 'Arizalar',
