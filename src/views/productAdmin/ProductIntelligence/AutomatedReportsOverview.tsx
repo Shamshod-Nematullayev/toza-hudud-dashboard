@@ -317,7 +317,7 @@ export default function AutomatedReportsOverview() {
       {/* KPI Kartalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* 1. Hisobotlardan foydalanish */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -356,7 +356,7 @@ export default function AutomatedReportsOverview() {
         </Grid>
 
         {/* 2. O'rtacha hisobot qamrovi (Report Adoption Rate) */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -395,7 +395,7 @@ export default function AutomatedReportsOverview() {
         </Grid>
 
         {/* 3. Yetkazish muvaffaqiyati (Delivery Success Rate) */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -434,7 +434,7 @@ export default function AutomatedReportsOverview() {
         </Grid>
 
         {/* 4. E'tibor talab qiladiganlar */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -497,7 +497,7 @@ export default function AutomatedReportsOverview() {
 
         <Grid container spacing={2}>
           {popularities.map((pop) => (
-            <Grid item xs={12} sm={6} md={3} key={pop.reportType}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }} key={pop.reportType}>
               <Box
                 sx={{
                   p: 2,

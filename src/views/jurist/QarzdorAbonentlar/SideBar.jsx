@@ -16,7 +16,7 @@ function SideBar({ filters, setFilters, setRefreshState }) {
   }, []);
   return (
     <Grid container spacing={2}>
-      <Grid item xs={12} md={6}>
+      <Grid size={{ xs: 12, md: 6 }}>
         <TextField
           label={t('tableHeaders.debitorFrom')}
           value={filters.balanceFrom}
@@ -25,7 +25,7 @@ function SideBar({ filters, setFilters, setRefreshState }) {
           onChange={(e) => setFilters({ ...filters, balanceFrom: e.target.value })}
         />
       </Grid>
-      <Grid item xs={12} md={6}>
+      <Grid size={{ xs: 12, md: 6 }}>
         <TextField
           label={t('tableHeaders.debitorTo')}
           value={filters.balanceTo}
@@ -34,7 +34,7 @@ function SideBar({ filters, setFilters, setRefreshState }) {
           onChange={(e) => setFilters({ ...filters, balanceTo: e.target.value })}
         />
       </Grid>
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }}>
         <FormControl fullWidth>
           <InputLabel id="mfy">{t('tableHeaders.mfy')}</InputLabel>
           <Select
@@ -52,7 +52,7 @@ function SideBar({ filters, setFilters, setRefreshState }) {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }}>
         <FormControl fullWidth>
           <InputLabel id="sudAkt">{t('tableHeaders.sudAkt')}</InputLabel>
           <Select
@@ -67,7 +67,7 @@ function SideBar({ filters, setFilters, setRefreshState }) {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }}>
         <FormControl fullWidth>
           <InputLabel id="warning">{t('tableHeaders.warning')}</InputLabel>
           <Select
@@ -82,12 +82,12 @@ function SideBar({ filters, setFilters, setRefreshState }) {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={6}>
+      <Grid size={{ xs: 6 }}>
         <Button color="info" variant="outlined" fullWidth onClick={handleReset}>
           {t('buttons.clear')}
         </Button>
       </Grid>
-      <Grid item xs={6}>
+      <Grid size={{ xs: 6 }}>
         <Button variant="contained" fullWidth onClick={handleRefresh}>
           {t('buttons.refresh')}
         </Button>

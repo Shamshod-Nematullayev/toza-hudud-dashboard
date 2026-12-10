@@ -55,11 +55,17 @@ interface StateData {
   };
 }
 
+export interface ProcessFileResult {
+  ok: boolean;
+  reason?: string;
+  ariza?: Ariza;
+}
+
 interface StateActions {
   setPdfFiles: (files: PDFFile[]) => void;
   setCurrentFile: (file_name: string) => void;
   removePdfFile: (file_name: string) => void;
-  processFile: (fileName: string) => Promise<any>;
+  processFile: (fileName: string) => Promise<ProcessFileResult>;
   resetState: () => void;
   setAriza: (ariza: Ariza | null) => void;
   getArizalarByNumber: (number: number) => Promise<Ariza[]>;
@@ -90,13 +96,17 @@ const useStore = create<State>((set, get) => ({
     set({ currentFile: get().pdfFiles.find((f) => f.file.name === file_name) });
   },
   setAriza: (ariza) => set({ ariza }),
-  processFile: async (fileName: string) => {
+  processFile: async (fileName: string): Promise<ProcessFileResult> => {
     const { pdfFiles } = get();
     set({ ariza: null });
     useRecalculatorStore.setState({ abonentData: defaultAbonentData, abonentData2: defaultAbonentData, yashovchiSoniInput: '' });
-    set({enteringMode: 'ariza'})
+    set({ enteringMode: 'ariza' });
     const target = pdfFiles.find((f) => f.file.name === fileName);
-    if (!target?.file) return toast.error('Fayl topilmadi.');
+    if (!target?.file) {
+      const reason = 'Fayl topilmadi.';
+      toast.error(reason);
+      return { ok: false, reason };
+    }
 
     get().setCurrentFile(fileName);
     try {
@@ -104,19 +114,39 @@ const useStore = create<State>((set, get) => ({
       const buffer = new Uint8Array(await target.file.arrayBuffer());
       const data = await extractQRCodeFromPDF(buffer, 1);
 
-      if (!data.ok) throw toast.error(data.message);
+      if (!data.ok) {
+        const reason = data.message || 'QR kod topilmadi.';
+        toast.error(reason);
+        return { ok: false, reason };
+      }
 
       const [key, id, docNum] = data.result?.split('_') || [];
-      if (key !== 'ariza') return toast.error("Noma'lum QR kod");
+      if (key !== 'ariza') {
+        const reason = "Noma'lum QR kod";
+        toast.error(reason);
+        return { ok: false, reason };
+      }
 
       // API va Validatsiya
       const ariza = await getArizaById(id);
+      if (!ariza) {
+        const reason = 'Ariza bazadan topilmadi';
+        toast.error(reason);
+        return { ok: false, reason };
+      }
       if (ariza.document_number !== Number(docNum)) {
-        return toast.error('QR koddagi va bazadagi ariza raqamlari mos emas');
+        const reason = 'QR koddagi va bazadagi ariza raqamlari mos emas';
+        toast.error(reason);
+        return { ok: false, reason };
       }
 
-      set({ ariza: { ...ariza, isScanedFromQR: true } });
-    } catch (error) {}
+      const scannedAriza: Ariza = { ...ariza, isScanedFromQR: true };
+      set({ ariza: scannedAriza });
+      return { ok: true, ariza: scannedAriza };
+    } catch (error: any) {
+      const reason = error?.response?.data?.message || error?.message || "PDFni o'qishda xatolik";
+      return { ok: false, reason };
+    }
   },
   getArizalarByNumber: async (number) => {
     try {

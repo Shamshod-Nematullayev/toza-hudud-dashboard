@@ -9,6 +9,7 @@ import {
   Save
 } from '@mui/icons-material';
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -37,6 +38,7 @@ import i18n from 'languageConfig';
 import React, { useEffect, useMemo, useState } from 'react';
 import DraggableDialog from 'ui-component/extended/DraggableDialog';
 import MahallaSelection from 'ui-component/MahallaSelection';
+import api from 'utils/api';
 import { AutoMobile, BiriktirilganMahalla, ServiceSlot, useVisitGrafikStore } from './useVisitGrafikStore';
 
 const WEEKDAYS = [
@@ -84,6 +86,7 @@ interface CarEditState {
   currentDriver: string;
   phone: string;
   status: 'soz' | 'nosoz';
+  wialonId: number | null;
 }
 
 function VisitGrafik() {
@@ -108,6 +111,7 @@ function VisitGrafik() {
   const [customVolume, setCustomVolume] = useState('');
   const [mahallaModal, setMahallaModal] = useState<MahallaModalState | null>(null);
   const [mahallaList, setMahallaList] = useState<{ id: number; name: string }[]>([]);
+  const [smartGpsCars, setSmartGpsCars] = useState<{ id: number; name: string }[]>([]);
   const [carEdit, setCarEdit] = useState<CarEditState | null>(null);
   const [savingModal, setSavingModal] = useState(false);
   const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
@@ -115,6 +119,17 @@ function VisitGrafik() {
 
   useEffect(() => {
     fetchVisitGrafik();
+    api
+      .get('/gps/smartgps-cars')
+      .then(({ data }) => {
+        setSmartGpsCars(
+          (data?.data || []).map((c: any) => ({
+            id: Number(c.id),
+            name: String(c.name || `Avtomobil #${c.id}`)
+          }))
+        );
+      })
+      .catch(() => {});
   }, [fetchVisitGrafik]);
 
   const filteredAutomobiles = useMemo(() => {
@@ -254,7 +269,8 @@ function VisitGrafik() {
       capacityMkub: String(auto.capacityMkub || 14),
       currentDriver: auto.currentDriver || '',
       phone: auto.phone || '',
-      status: auto.status || 'soz'
+      status: auto.status || 'soz',
+      wialonId: auto.wialonId ?? null
     });
   };
 
@@ -268,7 +284,8 @@ function VisitGrafik() {
         capacityMkub: Number(carEdit.capacityMkub) || 14,
         currentDriver: carEdit.currentDriver.trim(),
         phone: carEdit.phone.trim(),
-        status: carEdit.status
+        status: carEdit.status,
+        wialonId: carEdit.wialonId
       });
       setCarEdit(null);
     } finally {
@@ -830,6 +847,22 @@ function VisitGrafik() {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField label="Telefon" value={carEdit.phone} onChange={(e) => setCarEdit({ ...carEdit, phone: e.target.value })} fullWidth />
               </Grid>
+              <Grid size={12}>
+                <Autocomplete
+                  options={smartGpsCars}
+                  value={smartGpsCars.find((c) => c.id === carEdit.wialonId) || null}
+                  onChange={(_, v) => setCarEdit({ ...carEdit, wialonId: v ? v.id : null })}
+                  getOptionLabel={(o) => `${o.name} (ID: ${o.id})`}
+                  isOptionEqualToValue={(a, b) => a.id === b.id}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="SmartGPS treker (avtomatik GPS xulosa uchun)"
+                      placeholder="Treker raqamini tanlang (bo'sh qolsa davlat raqami bo'yicha topiladi)"
+                    />
+                  )}
+                />
+              </Grid>
             </Grid>
           </Box>
         )}
@@ -911,6 +944,15 @@ function CarInfoCard({ auto, cap, onEdit, onAddMahalla, onDelete }: CarInfoCardP
           variant="outlined"
           sx={{ height: 20, fontSize: '0.68rem', fontWeight: 600 }}
         />
+        {auto.wialonId && (
+          <Chip
+            label="GPS"
+            size="small"
+            color="info"
+            variant="outlined"
+            sx={{ height: 20, fontSize: '0.65rem', fontWeight: 700 }}
+          />
+        )}
         <Typography variant="caption" color="text.secondary">
           {auto.mahallalar?.length || 0} mahalla
         </Typography>

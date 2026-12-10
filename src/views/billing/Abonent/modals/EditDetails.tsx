@@ -189,6 +189,7 @@ function EditDetails() {
   const [avatar, setAvatar] = useState<string>('');
 
   const [isAutoCadastr, setIsAutoCadastr] = useState(false);
+  const [citizenLoading, setCitizenLoading] = useState<'pnfl' | 'passport' | null>(null);
 
   // Elektr hisob raqami kimning nomida va qaysi manzilda ekanini so'rov bilan tekshirish (faqat tugma bosilganda)
   const [hetCheck, setHetCheck] = useState<{ loading: boolean; fullName?: string; address?: string; error?: string } | null>(null);
@@ -300,6 +301,7 @@ function EditDetails() {
       }
       setTabIndex(0);
       setIsAutoCadastr(false);
+      setCitizenLoading(null);
       setHetCheck(null);
       setRefreshedData(null);
       setPickerOpen(false);
@@ -358,63 +360,89 @@ function EditDetails() {
 
   useEffect(() => {
     if (pnfl.length === 14 && pnfl !== abonentDetails?.citizen.pnfl) {
+      let cancelled = false;
       try {
+        const birth = birthDate ? dayjs(extractBirthDateString(pnfl)).format('YYYY-MM-DD') : '';
+        setCitizenLoading('pnfl');
         getCitizensDetails({
           pnfl,
           passport,
-          birthDate: birthDate ? dayjs(extractBirthDateString(pnfl)).format('YYYY-MM-DD') : '',
+          birthDate: birth,
           photoStatus: 'WITH_PHOTO'
-        }).then((details) => {
-          if (details.firstName !== null) {
-            setPassport(details.passport);
-            setFirstName(details.firstName);
-            setLastName(details.lastName);
-            setPatronymic(details.patronymic);
-            setBirthDate(details.birthDate ? dayjs(details.birthDate) : null);
-            setPassportIssuer(details.passportIssuer);
-            setForeignCitizen(details.foreignCitizen);
-            setPassportGivenDate(details.passportGivenDate ? dayjs(details.passportGivenDate) : null);
-            setPassportExpireDate(details.passportExpireDate ? dayjs(details.passportExpireDate) : null);
-            setInn(details.inn || '');
-            setAvatar(details.photo || '');
-          } else {
-            toast.error(t('abonentCardPage.noDataForPnfl'));
-          }
-        });
+        })
+          .then((details) => {
+            if (cancelled) return;
+            if (details.firstName !== null) {
+              setPassport(details.passport);
+              setFirstName(details.firstName);
+              setLastName(details.lastName);
+              setPatronymic(details.patronymic);
+              setBirthDate(details.birthDate ? dayjs(details.birthDate) : null);
+              setPassportIssuer(details.passportIssuer);
+              setForeignCitizen(details.foreignCitizen);
+              setPassportGivenDate(details.passportGivenDate ? dayjs(details.passportGivenDate) : null);
+              setPassportExpireDate(details.passportExpireDate ? dayjs(details.passportExpireDate) : null);
+              setInn(details.inn || '');
+              setAvatar(details.photo || '');
+            } else {
+              toast.error(t('abonentCardPage.noDataForPnfl'));
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!cancelled) setCitizenLoading((prev) => (prev === 'pnfl' ? null : prev));
+          });
       } catch (error: any) {
+        setCitizenLoading((prev) => (prev === 'pnfl' ? null : prev));
         toast.error(error.message);
       }
+      return () => {
+        cancelled = true;
+      };
     }
   }, [pnfl]);
 
   useEffect(() => {
     if (passport?.length === 9 && passport !== abonentDetails?.citizen.passport) {
+      let cancelled = false;
       try {
+        const birth = birthDate ? dayjs(extractBirthDateString(pnfl)).format('YYYY-MM-DD') : '';
+        setCitizenLoading('passport');
         getCitizensDetails({
           pnfl,
           passport,
-          birthDate: birthDate ? dayjs(extractBirthDateString(pnfl)).format('YYYY-MM-DD') : '',
+          birthDate: birth,
           photoStatus: 'WITH_PHOTO'
-        }).then((details) => {
-          if (details.firstName !== null) {
-            setPnfl(details.pnfl);
-            setFirstName(details.firstName);
-            setLastName(details.lastName);
-            setPatronymic(details.patronymic);
-            setBirthDate(details.birthDate ? dayjs(details.birthDate) : null);
-            setPassportIssuer(details.passportIssuer);
-            setForeignCitizen(details.foreignCitizen);
-            setPassportGivenDate(details.passportGivenDate ? dayjs(details.passportGivenDate) : null);
-            setPassportExpireDate(details.passportExpireDate ? dayjs(details.passportExpireDate) : null);
-            setInn(details.inn || '');
-            setAvatar(details.photo || '');
-          } else {
-            toast.error(t('abonentCardPage.noDataForPnfl'));
-          }
-        });
+        })
+          .then((details) => {
+            if (cancelled) return;
+            if (details.firstName !== null) {
+              setPnfl(details.pnfl);
+              setFirstName(details.firstName);
+              setLastName(details.lastName);
+              setPatronymic(details.patronymic);
+              setBirthDate(details.birthDate ? dayjs(details.birthDate) : null);
+              setPassportIssuer(details.passportIssuer);
+              setForeignCitizen(details.foreignCitizen);
+              setPassportGivenDate(details.passportGivenDate ? dayjs(details.passportGivenDate) : null);
+              setPassportExpireDate(details.passportExpireDate ? dayjs(details.passportExpireDate) : null);
+              setInn(details.inn || '');
+              setAvatar(details.photo || '');
+            } else {
+              toast.error(t('abonentCardPage.noDataForPnfl'));
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!cancelled) setCitizenLoading((prev) => (prev === 'passport' ? null : prev));
+          });
       } catch (error: any) {
+        setCitizenLoading((prev) => (prev === 'passport' ? null : prev));
         toast.error(error.message);
       }
+      return () => {
+        cancelled = true;
+      };
     }
   }, [passport]);
 
@@ -585,7 +613,12 @@ function EditDetails() {
                     label={t('tableHeaders.pnfl')}
                     value={pnfl}
                     onChange={(e) => setPnfl(e.target.value)}
-                    slotProps={{ htmlInput: { maxLength: 14 } }}
+                    slotProps={{
+                      htmlInput: { maxLength: 14 },
+                      input: {
+                        endAdornment: citizenLoading === 'pnfl' ? <CircularProgress size={18} /> : undefined
+                      }
+                    }}
                     fullWidth
                     required
                   />
@@ -595,7 +628,12 @@ function EditDetails() {
                     label={t('tableHeaders.passport')}
                     value={passport}
                     onChange={(e) => setPassport(e.target.value.toUpperCase())}
-                    slotProps={{ htmlInput: { maxLength: 9 } }}
+                    slotProps={{
+                      htmlInput: { maxLength: 9 },
+                      input: {
+                        endAdornment: citizenLoading === 'passport' ? <CircularProgress size={18} /> : undefined
+                      }
+                    }}
                     fullWidth
                     required
                   />

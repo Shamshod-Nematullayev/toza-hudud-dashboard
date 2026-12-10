@@ -349,7 +349,7 @@ export default function CompanyProfile() {
       <form onSubmit={handleSubmit}>
         <Grid container spacing={3}>
           {/* Left Column: General & System Integration Settings */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Card
               sx={{
                 borderRadius: '20px',
@@ -367,7 +367,7 @@ export default function CompanyProfile() {
                 </Stack>
 
                 <Grid container spacing={2}>
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <TextField
                       fullWidth
                       label="Joylashuv nomi (Tuman / Shahar)"
@@ -385,7 +385,7 @@ export default function CompanyProfile() {
                     />
                   </Grid>
 
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <TextField
                       fullWidth
                       label="Tashkilot telefon raqami"
@@ -404,7 +404,7 @@ export default function CompanyProfile() {
                     />
                   </Grid>
 
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <TextField
                       fullWidth
                       label="EkoPay Parent ID"
@@ -424,7 +424,7 @@ export default function CompanyProfile() {
                   </Grid>
 
                   {/* SmartGPS (Wialon) integratsiyasi */}
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '12px' }}>
                       <Stack direction="row" spacing={1} sx={{ mb: 1.5, alignItems: 'center' }}>
                         <GpsFixedIcon color="primary" fontSize="small" />
@@ -434,7 +434,7 @@ export default function CompanyProfile() {
                         {company?.smartGpsPasswordSet && <Chip size="small" color="success" variant="outlined" label="Parol saqlangan" />}
                       </Stack>
                       <Grid container spacing={1.5}>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                           <TextField
                             fullWidth
                             size="small"
@@ -444,7 +444,7 @@ export default function CompanyProfile() {
                             onChange={(e) => setForm({ ...form, smartGpsLogin: e.target.value })}
                           />
                         </Grid>
-                        <Grid item xs={12} sm={6}>
+                        <Grid size={{ xs: 12, sm: 6 }}>
                           <TextField
                             fullWidth
                             size="small"
@@ -467,7 +467,7 @@ export default function CompanyProfile() {
                             }}
                           />
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                           <TextField
                             fullWidth
                             size="small"
@@ -478,7 +478,7 @@ export default function CompanyProfile() {
                             onChange={(e) => setForm({ ...form, smartGpsBaseUrl: e.target.value })}
                           />
                         </Grid>
-                        <Grid item xs={12}>
+                        <Grid size={{ xs: 12 }}>
                           <Button
                             variant="outlined"
                             size="small"
@@ -502,7 +502,7 @@ export default function CompanyProfile() {
                   </Grid>
 
                   {/* GPS dalolatnomasida abonent uyi joylashuvi */}
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '12px' }}>
                       <FormControlLabel
                         control={
@@ -525,7 +525,7 @@ export default function CompanyProfile() {
                   </Grid>
 
                   {/* Maxsus topshiriq nazorati */}
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '12px' }}>
                       <FormControlLabel
                         control={
@@ -547,7 +547,7 @@ export default function CompanyProfile() {
                   </Grid>
 
                   {/* Murojaat Xodimlari Telegram ID lari (Array) */}
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                       Murojaat bo'yicha viloyat xodimlari Telegram ID lari (massiv)
                     </Typography>
@@ -648,7 +648,7 @@ export default function CompanyProfile() {
           </Grid>
 
           {/* Right Column: Telegram Groups Configuration */}
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Card
               sx={{
                 borderRadius: '20px',
@@ -670,7 +670,7 @@ export default function CompanyProfile() {
                     const verifyState = verifications[field.key];
 
                     return (
-                      <Grid item xs={12} key={field.key}>
+                      <Grid size={{ xs: 12 }} key={field.key}>
                         <Box sx={{ mb: 0.5 }}>
                           <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                             {field.label}
@@ -733,7 +733,7 @@ export default function CompanyProfile() {
           </Grid>
 
           {/* Full Width Section: Telegram Bot Instructions (Hint Banner) */}
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <Alert
               severity="info"
               icon={<HelpIcon fontSize="large" />}
@@ -779,7 +779,7 @@ export default function CompanyProfile() {
           </Grid>
 
           {/* Action Footer */}
-          <Grid item xs={12}>
+          <Grid size={{ xs: 12 }}>
             <Paper
               elevation={0}
               sx={{

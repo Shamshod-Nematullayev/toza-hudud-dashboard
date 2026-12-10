@@ -242,7 +242,7 @@ export default function SpecialTasksOverview() {
       {/* KPI Kartalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* 1. Jami topshiriqlar */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -282,7 +282,7 @@ export default function SpecialTasksOverview() {
         </Grid>
 
         {/* 2. Bajarilish darajasi */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -321,7 +321,7 @@ export default function SpecialTasksOverview() {
         </Grid>
 
         {/* 3. Nazorat workflow qamrovi */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -360,7 +360,7 @@ export default function SpecialTasksOverview() {
         </Grid>
 
         {/* 4. Nazoratsiz tashkilotlar */}
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{

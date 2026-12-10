@@ -387,7 +387,7 @@ export default function OrganizationSpecialTaskDetail() {
 
       {/* KPI Kartalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -411,7 +411,7 @@ export default function OrganizationSpecialTaskDetail() {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -434,7 +434,7 @@ export default function OrganizationSpecialTaskDetail() {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -457,7 +457,7 @@ export default function OrganizationSpecialTaskDetail() {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Card
             elevation={0}
             sx={{
@@ -483,7 +483,7 @@ export default function OrganizationSpecialTaskDetail() {
 
       {/* Kunlik Nazorat Workflow Sozlamalari va Oxirgi Ijro Natijalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
-        <Grid item xs={12} md={7}>
+        <Grid size={{ xs: 12, md: 7 }}>
           <Card
             elevation={0}
             sx={{
@@ -508,7 +508,7 @@ export default function OrganizationSpecialTaskDetail() {
             </Stack>
 
             <Grid container spacing={2}>
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
                   Yakuniy baholash muddati:
                 </Typography>
@@ -517,7 +517,7 @@ export default function OrganizationSpecialTaskDetail() {
                 </Typography>
               </Grid>
 
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
                   Mas’ul admin / rahbar:
                 </Typography>
@@ -526,7 +526,7 @@ export default function OrganizationSpecialTaskDetail() {
                 </Typography>
               </Grid>
 
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
                   Oraliq monitoring vaqtlari:
                 </Typography>
@@ -537,7 +537,7 @@ export default function OrganizationSpecialTaskDetail() {
                 </Stack>
               </Grid>
 
-              <Grid item xs={6}>
+              <Grid size={{ xs: 6 }}>
                 <Typography variant="caption" sx={{ color: theme.palette.text.secondary, display: 'block' }}>
                   Telegram guruhi:
                 </Typography>
@@ -594,7 +594,7 @@ export default function OrganizationSpecialTaskDetail() {
         </Grid>
 
         {/* Telegram Hisobotlari Holati */}
-        <Grid item xs={12} md={5}>
+        <Grid size={{ xs: 12, md: 5 }}>
           <Card
             elevation={0}
             sx={{

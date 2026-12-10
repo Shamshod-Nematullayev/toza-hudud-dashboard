@@ -415,15 +415,27 @@ export function useFindedTableLogic() {
     setManualAbonentError(null);
   }, [manualAccountNumber]);
 
-  const executeSubmit = async (overrideShouldTransferMoney?: boolean) => {
-    if (!currentFile?.blob) return toast.error('Fayl tanlanmadi');
+  const executeSubmit = async (
+    overrideShouldTransferMoney?: boolean,
+    options?: { isMacro?: boolean }
+  ): Promise<{ ok: boolean; isPending?: boolean; message?: string }> => {
+    if (!currentFile?.blob) {
+      const message = 'Fayl tanlanmadi';
+      toast.error(message);
+      return { ok: false, message };
+    }
 
     const validAriza = hasValidAriza(ariza as IAriza | null);
-    if (enteringMode !== 'manual' && !validAriza) return toast.error('Ariza tanlanmadi');
+    if (enteringMode !== 'manual' && !validAriza) {
+      const message = 'Ariza tanlanmadi';
+      toast.error(message);
+      return { ok: false, message };
+    }
 
     try {
       let formData: FormData;
       let url: string;
+      const effectiveAutoAdjust = options?.isMacro ? true : autoAdjustEnabled;
 
       if ((manualEditing || enteringMode === 'manual') && !validAriza) {
         const { abonentData: ad, aktType } = useRecalculatorStore.getState();
@@ -432,8 +444,8 @@ export function useFindedTableLogic() {
         if (!aktType) throw new Error('Akt (hujjat) turini tanlang');
         if (aktType === 'dvaynik') throw new Error('Ikkilamchi kod akti uchun ariza talab qilinadi');
 
-        const manualFormData = await prepareManualFormData(currentFile, aktSumm, aktType, photos, autoAdjustEnabled);
-        if (!manualFormData) return;
+        const manualFormData = await prepareManualFormData(currentFile, aktSumm, aktType, photos, effectiveAutoAdjust);
+        if (!manualFormData) return { ok: false, message: 'Bekor qilindi' };
         formData = manualFormData;
         const urlMap: Record<string, string> = {
           dvaynik: '/billing/create-dvaynik-akt',
@@ -461,7 +473,7 @@ export function useFindedTableLogic() {
             rows,
             overrideShouldTransferMoney,
             adjustmentData,
-            autoAdjustEnabled
+            effectiveAutoAdjust
           );
 
           const urlMap: Record<string, string> = {
@@ -486,6 +498,18 @@ export function useFindedTableLogic() {
         const isAdjustEligible = ['odam_soni', 'death', 'yashovchi_kuchirish'].includes(docType as string) || (docType === 'gps' && isMuz);
 
         if (isAdjustEligible && data.pendingActId) {
+          if (options?.isMacro) {
+            try {
+              await api.put(`/pending-acts/${data.pendingActId}`, { autoAdjustEnabled: true });
+            } catch (pendingErr) {
+              console.error('Pending akt auto-adjust yoqishda xatolik:', pendingErr);
+            }
+            handleDeleteButtonClick();
+            const msg = data.message || 'Akt kutilayotgan ro‘yxatga qo‘shildi (auto-adjust yoqildi)';
+            toast.info(msg);
+            return { ok: true, isPending: true, message: msg };
+          }
+
           const abonentNumber = enteringMode === 'manual'
             ? useRecalculatorStore.getState().abonentData?.accountNumber
             : ((ariza as any)?.hisob_raqam || (ariza as any)?.accountNumber || (ariza as any)?.abonent?.accountNumber);
@@ -497,21 +521,26 @@ export function useFindedTableLogic() {
             actAmount: Number(aktSumm || 0),
             isMuzlatish: isMuz
           });
-          return;
+          return { ok: true, isPending: true, message: data.message || 'Akt kutilayotgan ro‘yxatga qo‘shildi' };
         }
 
         handleDeleteButtonClick();
-        toast.info(data.message || 'Akt kutilayotgan ro‘yxatga qo‘shildi');
-        return;
+        const msg = data.message || 'Akt kutilayotgan ro‘yxatga qo‘shildi';
+        toast.info(msg);
+        return { ok: true, isPending: true, message: msg };
       }
 
       handleDeleteButtonClick();
-      toast.success(data.message || 'Muvaffaqiyatli bajarildi');
+      const msg = data.message || 'Muvaffaqiyatli bajarildi';
+      toast.success(msg);
+      return { ok: true, message: msg };
     } catch (err) {
       let message = err instanceof Error ? err.message : "Noma'lum xatolik";
+      const axiosMsg = err instanceof AxiosError ? err.response?.data?.message || err.message : '';
       if (err instanceof AxiosError) message = '';
       if (message) toast.error(message);
       console.error(err);
+      return { ok: false, message: axiosMsg || (err instanceof Error ? err.message : "Noma'lum xatolik") };
     } finally {
       setIsLoading(false);
     }
@@ -633,6 +662,7 @@ export function useFindedTableLogic() {
 
   return {
     handlePrimaryButtonClick,
+    executeSubmit,
     handleDeleteButtonClick,
     handleCancelArizaClick,
     handleClickRefreshButton,
@@ -666,6 +696,7 @@ export function useFindedTableLogic() {
     pendingActModalInfo,
     setPendingActModalInfo,
     isDhjReady,
+    loadedResidentId,
     arizaLoading,
     tariffsLoading
   };

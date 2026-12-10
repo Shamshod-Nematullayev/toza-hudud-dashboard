@@ -111,7 +111,7 @@ const NotificationList = () => {
                   <ListItemText primary={notification.sender.name || notification.sender.id} />
                   <ListItemSecondaryAction>
                     <Grid container justifyContent="flex-end">
-                      <Grid item xs={12}>
+                      <Grid size={{ xs: 12 }}>
                         <Typography variant="caption" display="block" gutterBottom>
                           {parseTimeDistanceString(new Date(notification.createdAt))}
                         </Typography>
@@ -120,18 +120,18 @@ const NotificationList = () => {
                   </ListItemSecondaryAction>
                 </ListItem>
                 <Grid container direction="column" className="list-container">
-                  <Grid item xs={12} sx={{ pb: 2 }}>
+                  <Grid size={{ xs: 12 }} sx={{ pb: 2 }}>
                     <Typography variant={notification.status === 'new' ? 'subtitle1' : 'subtitle2'}>{notification.message}</Typography>
                   </Grid>
-                  <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                     <Grid container>
-                      <Grid item>
+                      <Grid>
                         {notification.status === 'new' && (
                           <Chip label="O'qildi" sx={chipSX} onClick={() => markNotificationAsRead(notification._id)} />
                         )}
                       </Grid>
                       {notification.type === 'task' && (
-                        <Grid item>
+                        <Grid>
                           <Chip label="Bajarildi" sx={chipSuccessSX} />
                         </Grid>
                       )}

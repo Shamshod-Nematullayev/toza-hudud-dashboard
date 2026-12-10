@@ -386,7 +386,7 @@ export default function ProductIntelligenceDashboard() {
           {/* KPI Kartalari */}
           <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* 1. Jami tashkilotlar */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{
@@ -423,7 +423,7 @@ export default function ProductIntelligenceDashboard() {
         </Grid>
 
         {/* 2. Akt yaratgan tashkilotlar */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{
@@ -460,7 +460,7 @@ export default function ProductIntelligenceDashboard() {
         </Grid>
 
         {/* 3. Jami aktlar */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{
@@ -497,7 +497,7 @@ export default function ProductIntelligenceDashboard() {
         </Grid>
 
         {/* 4. GreenZone aktlari */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{
@@ -534,7 +534,7 @@ export default function ProductIntelligenceDashboard() {
         </Grid>
 
         {/* 5. Umumiy Adoption foizi */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{
@@ -583,7 +583,7 @@ export default function ProductIntelligenceDashboard() {
         </Grid>
 
         {/* 6. E'tibor talab qiladigan tashkilotlar */}
-        <Grid item xs={12} sm={6} md={4} lg={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <Card
             elevation={0}
             sx={{

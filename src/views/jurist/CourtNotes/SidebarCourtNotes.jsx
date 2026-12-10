@@ -97,10 +97,10 @@ function SidebarCourtNotes() {
   };
   return (
     <Grid container spacing="20">
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }}>
         <FileInputDrop clearTrigger={clear} setFiles={setFunc} />
       </Grid>
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }}>
         <List sx={{ fontSize: '16px' }}>
           <ListItem sx={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Xujjat raqami:</span> <span>{Document.doc_num}</span>
@@ -115,7 +115,7 @@ function SidebarCourtNotes() {
       </Grid>
       {console.log(file, Boolean(file))}
       {!qrDataOK && !Document._id ? (
-        <Grid item xs="12">
+        <Grid size={{ xs: 12 }}>
           <Card sx={{ boxShadow: 3, padding: '5px' }}>
             ❗️❗️❗️PDF fayldan QR kod topilmadi yoki yaroqsiz QR aniqlandi. Bildirishnomani aniqlash uchun uning ro&apos;yxatdan o&apos;tgan
             raqamini kiriting. <br />
@@ -132,12 +132,12 @@ function SidebarCourtNotes() {
       ) : (
         ''
       )}
-      <Grid item xs="6">
+      <Grid size={{ xs: 6 }}>
         <Button variant="outlined" color="secondary" fullWidth onClick={handleClear}>
           Tozalash
         </Button>
       </Grid>
-      <Grid item xs="6">
+      <Grid size={{ xs: 6 }}>
         <Button
           variant="contained"
           color="secondary"

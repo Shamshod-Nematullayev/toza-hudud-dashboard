@@ -61,7 +61,7 @@ function ActCkeck() {
   }, [act]);
   return (
     <Grid container spacing={1}>
-      <Grid item xs={5}>
+      <Grid size={{ xs: 5 }}>
         <div style={{ height: 'calc(100vh - 210px)' }}>
           <PdfViewer base64String={fileUrl} />
         </div>
@@ -70,7 +70,7 @@ function ActCkeck() {
           <KeyValue kalit={'Akt izohi'} value={act.description} />
         </Card>
       </Grid>
-      <Grid item xs={7}>
+      <Grid size={{ xs: 7 }}>
         <Card bgcolor={'background.paper'} sx={{ minHeight: 'calc(100vh - 210px)', display: 'flex', padding: '5px 0' }}>
           <DavriyHarakatlarJadvali rows={davriyHarakatlarJadvali} act={act} setAct={setAct} />
           <Calculators act={act} />

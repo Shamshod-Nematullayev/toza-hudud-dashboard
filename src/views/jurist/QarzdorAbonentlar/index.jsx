@@ -23,10 +23,10 @@ function QarzdorAbonentlar() {
   return (
     <MainCard>
       <Grid container spacing={2}>
-        <Grid item xs={12} sm={9}>
+        <Grid size={{ xs: 12, sm: 9 }}>
           <DataTable filters={filters} refreshState={refreshState} lastUpdateDate={lastUpdateDate} />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid size={{ xs: 12, sm: 3 }}>
           <SideBar filters={filters} setFilters={setFilters} setRefreshState={setRefreshState} />
         </Grid>
       </Grid>

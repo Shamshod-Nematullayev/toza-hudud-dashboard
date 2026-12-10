@@ -85,6 +85,9 @@ export default function AbonentsMap() {
   // GPS xulosasi tekshiruv dialogi state'lari
   const [verificationOpen, setVerificationOpen] = useState(false);
   const [verificationTarget, setVerificationTarget] = useState<{
+    residentId?: number;
+    mahallaId?: number;
+    serviceRadiusMeters?: number;
     lat: number;
     lng: number;
     fullName?: string;
@@ -95,6 +98,9 @@ export default function AbonentsMap() {
   const handleOpenVerification = (point?: AbonentLocation | null) => {
     if (point) {
       setVerificationTarget({
+        residentId: point.residentId,
+        mahallaId: point.mahallaId ?? mahalla?.id,
+        serviceRadiusMeters: point.serviceRadiusMeters,
         lat: point.lat,
         lng: point.lng,
         fullName: point.fullName,
@@ -102,7 +108,7 @@ export default function AbonentsMap() {
         address: [point.mahallaName && lotinga(point.mahallaName), point.streetName, point.homeNumber].filter(Boolean).join(', ')
       });
     } else {
-      setVerificationTarget(null);
+      setVerificationTarget(mahalla ? { mahallaId: mahalla.id, lat: 0, lng: 0 } : null);
     }
     setVerificationOpen(true);
   };
@@ -252,8 +258,11 @@ export default function AbonentsMap() {
                   <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                     {p.accountNumber}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                     {[p.mahallaName && lotinga(p.mahallaName), p.streetName, p.homeNumber].filter(Boolean).join(', ')}
+                  </Typography>
+                  <Typography variant="caption" sx={{ display: 'block', mb: 1, fontFamily: 'monospace', fontWeight: 700, color: 'primary.main' }}>
+                    Qamrov radiusi: {p.serviceRadiusMeters ? `${p.serviceRadiusMeters} m (individual)` : 'Standart (30 m)'}
                   </Typography>
                   <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', mb: 1 }}>
                     <Button size="small" component={RouterLink} to={`/abonent/${p.residentId}/details`} startIcon={<OpenInNew fontSize="small" />}>

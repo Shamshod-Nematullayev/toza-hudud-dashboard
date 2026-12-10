@@ -55,7 +55,7 @@ interface VisitGrafikState {
   }) => Promise<void>;
   updateAutoMobile: (
     id: string,
-    props: Partial<Pick<AutoMobile, 'name' | 'model' | 'year' | 'km' | 'currentDriver' | 'status' | 'tozamakonId' | 'capacityMkub' | 'phone'>>
+    props: Partial<Pick<AutoMobile, 'name' | 'model' | 'year' | 'km' | 'currentDriver' | 'status' | 'tozamakonId' | 'wialonId' | 'capacityMkub' | 'phone'>> & { wialonId?: number | null }
   ) => Promise<void>;
   deleteAutoMobile: (id: string) => Promise<void>;
   addMahallaToAuto: (autoId: string, mahallaId: number, mahallaName: string, service: ServiceSlot[]) => Promise<void>;

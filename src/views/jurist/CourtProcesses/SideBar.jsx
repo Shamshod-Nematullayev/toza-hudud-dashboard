@@ -44,7 +44,7 @@ function SideBar() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Grid container spacing={1}>
-        <Grid item xs={6}>
+        <Grid size={{ xs: 6 }}>
           <FormControl fullWidth>
             <InputLabel id="ariza-type-label">Akt holati</InputLabel>
             <Select label="Ariza turi" labelId="ariza-type-label" value={actStatus} onChange={(e) => setActStatus(e.target.value)}>
@@ -58,19 +58,19 @@ function SideBar() {
             </Select>
           </FormControl>
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={{ xs: 6 }}>
           <TextField label="Pinfl" value={pinfl} onChange={(e) => setPinfl(e.target.value)} />
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <AccountNumberInput label="Hisob raqam" type="number" setFunc={setAccountNumber} value={accountNumber} fullWidth />
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label="Sud ish raqami" value={caseNumber} onChange={(e) => setCaseNumber(e.target.value)} fullWidth />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Typography variant="h5">Ogohlantirilgan vaqti</Typography>
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <DatePicker
             views={['year', 'month', 'day']}
             minDate={dayjs('2023-01-01')}
@@ -80,7 +80,7 @@ function SideBar() {
             onChange={(e) => setWarningFromDate(dayjs(e))}
           />
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <DatePicker
             views={['year', 'month', 'day']}
             minDate={dayjs('2023-01-01')}
@@ -90,21 +90,21 @@ function SideBar() {
             onChange={(e) => setWarningToDate(dayjs(e))}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Typography variant="h5">Da&apos;vo summasi</Typography>
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label="dan" type="number" value={claimAmountFrom} onChange={(e) => setClaimAmountFrom(e.target.value)} fullWidth />
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <TextField label="gacha" type="number" value={claimAmountTo} onChange={(e) => setClaimAmountTo(e.target.value)} fullWidth />
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Button color="info" variant="outlined" onClick={handleClickClearButton} fullWidth>
             Tozalash
           </Button>
         </Grid>
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Button color="primary" variant="contained" onClick={handleClickSeachButton} fullWidth>
             Qidirish
           </Button>

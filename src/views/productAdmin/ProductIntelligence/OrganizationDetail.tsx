@@ -391,7 +391,7 @@ export default function OrganizationIntelligenceDetail() {
       {/* Solishtirma Davrlar Kartalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* Joriy oy */}
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Card
             elevation={0}
             sx={{
@@ -456,7 +456,7 @@ export default function OrganizationIntelligenceDetail() {
         </Grid>
 
         {/* O'tgan oyning aynan shu kunigacha (Fair comparison) */}
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Card
             elevation={0}
             sx={{
@@ -520,7 +520,7 @@ export default function OrganizationIntelligenceDetail() {
         </Grid>
 
         {/* O'tgan to'liq oy */}
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Card
             elevation={0}
             sx={{

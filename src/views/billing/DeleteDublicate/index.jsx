@@ -39,10 +39,10 @@ function DeleteDublicate() {
           <FileInputDrop setFunc={setPdfFile} />
         ) : (
           <Grid container spacing={1} height={'100%'}>
-            <Grid item xs={2} height={'100%'}>
+            <Grid size={{ xs: 2 }} height={'100%'}>
               <SearchAbonentForm />
             </Grid>
-            <Grid item xs={6} height={'100%'}>
+            <Grid size={{ xs: 6 }} height={'100%'}>
               <DisplayAbonentDetails />
               <DataGrid
                 columns={[
@@ -73,7 +73,7 @@ function DeleteDublicate() {
                 rows={rows}
               />
             </Grid>
-            <Grid item xs={4} height={'100%'}>
+            <Grid size={{ xs: 4 }} height={'100%'}>
               <PdfViewer base64String={pdfFile.url} />
             </Grid>
           </Grid>

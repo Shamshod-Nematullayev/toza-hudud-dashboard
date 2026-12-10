@@ -1,35 +1,32 @@
-//assets
-import { NoteAddOutlined, MapOutlined, PlaceOutlined } from '@mui/icons-material';
+import { BuildCircleOutlined, FactCheckOutlined, MapOutlined, NoteAddOutlined, PlaceOutlined, RadarOutlined } from '@mui/icons-material';
 import { MenuItem } from 'menu-items';
 //contans
-const icons = { NoteAddOutlined, MapOutlined, PlaceOutlined };
+const icons = {
+  NoteAddOutlined,
+  MapOutlined,
+  PlaceOutlined,
+  RadarOutlined,
+  BuildCircleOutlined,
+  FactCheckOutlined
+};
 // ==============================|| EMPLOYEERS MENU ITEMS ||============================== //
 
 const gpsMonitoring: MenuItem = {
   id: 'gps-monitoring',
   title: 'gpsMonitoring',
   type: 'group',
-  allowedRoles: ['admin', 'gps', 'billing', 'product_admin'],
-  url: '/gpsMonitoring/gpsDalolatnomalar',
+  allowedRoles: ['admin', 'gps', 'billing', 'rahbar', 'product_admin'],
+  url: '/gpsMonitoring/gpsConclusions',
   breadcrumbs: false,
   children: [
-    // {
-    //   id: 'gpsDalolatnomalar',
-    //   title: 'gpsDalolatnomalar',
-    //   type: 'item',
-    //   url: '/gpsMonitoring/gpsDalolatnomalar',
-    //   icon: icons.NoteAddOutlined,
-    //   breadcrumbs: false,
-    //   allowedRoles: ['admin', 'gps']
-    // },
     {
-      id: 'visitsGraph',
-      title: 'visitsGraph',
+      id: 'gpsConclusions',
+      title: 'gpsConclusions',
       type: 'item',
-      url: '/gpsMonitoring/visitsGraph',
-      icon: icons.MapOutlined,
+      url: '/gpsMonitoring/gpsConclusions',
+      icon: icons.FactCheckOutlined,
       breadcrumbs: false,
-      allowedRoles: ['admin', 'gps']
+      allowedRoles: ['admin', 'gps', 'rahbar', 'product_admin']
     },
     {
       id: 'abonentsMap',
@@ -38,7 +35,34 @@ const gpsMonitoring: MenuItem = {
       url: '/gpsMonitoring/abonentsMap',
       icon: icons.PlaceOutlined,
       breadcrumbs: false,
-      allowedRoles: ['admin', 'gps', 'billing', 'product_admin']
+      allowedRoles: ['admin', 'gps', 'billing', 'rahbar', 'product_admin']
+    },
+    {
+      id: 'abonentRadius',
+      title: 'abonentRadius',
+      type: 'item',
+      url: '/gpsMonitoring/abonentRadius',
+      icon: icons.RadarOutlined,
+      breadcrumbs: false,
+      allowedRoles: ['admin', 'gps', 'product_admin']
+    },
+    {
+      id: 'scheduleOverrides',
+      title: 'scheduleOverrides',
+      type: 'item',
+      url: '/gpsMonitoring/scheduleOverrides',
+      icon: icons.BuildCircleOutlined,
+      breadcrumbs: false,
+      allowedRoles: ['admin', 'gps', 'product_admin']
+    },
+    {
+      id: 'visitsGraph',
+      title: 'visitsGraph',
+      type: 'item',
+      url: '/gpsMonitoring/visitsGraph',
+      icon: icons.MapOutlined,
+      breadcrumbs: false,
+      allowedRoles: ['admin', 'gps', 'product_admin']
     }
   ]
 };

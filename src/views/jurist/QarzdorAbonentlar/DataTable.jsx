@@ -81,8 +81,8 @@ function DataTable({ filters, refreshState, lastUpdateDate }) {
   };
   return (
     <Grid container spacing={1}>
-      <Grid item xs={12} sx={{ display: 'flex', justifyContent: 'flex-end' }}></Grid>
-      <Grid item xs={12}>
+      <Grid size={{ xs: 12 }} sx={{ display: 'flex', justifyContent: 'flex-end' }}></Grid>
+      <Grid size={{ xs: 12 }}>
         <DataGrid
           slots={{
             toolbar: () => <Toolbar filters={filters} lastUpdateDate={lastUpdateDate} />

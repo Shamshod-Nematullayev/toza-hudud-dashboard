@@ -19,6 +19,7 @@ import { useAdjustmentCalculation } from './hooks/useAdjustmentCalculation';
 import { GridColDef } from '@mui/x-data-grid';
 import { MoneyTransferConfirmDialog } from './MoneyTransferConfirmDialog';
 import { PendingActPermissionDialog } from './PendingActPermissionDialog';
+import { useMacroImport } from './hooks/useMacroImport';
 
 function FindedDataTable() {
   const { ariza, setAriza, ui, pdfFiles, currentFile, enteringMode, setEnteringMode } = useStore();
@@ -31,6 +32,7 @@ function FindedDataTable() {
     handleDeleteButtonClick,
     handleCancelArizaClick,
     handlePrimaryButtonClick,
+    executeSubmit,
     handleTabChange,
     tabIndex,
     arizaNumberInput,
@@ -59,6 +61,7 @@ function FindedDataTable() {
     pendingActModalInfo,
     setPendingActModalInfo,
     isDhjReady,
+    loadedResidentId,
     arizaLoading,
     tariffsLoading
   } = useFindedTableLogic();
@@ -86,6 +89,17 @@ function FindedDataTable() {
     nextInhabitantCount,
     actAmount: baseActAmount,
     documentType: currentDocType
+  });
+
+  useMacroImport({
+    ariza,
+    isDhjReady,
+    loadedResidentId,
+    arizaLoading,
+    tariffsLoading,
+    adjustmentData,
+    executeSubmit,
+    setAutoAdjustEnabled
   });
 
   useEffect(() => {

@@ -18,13 +18,13 @@ function CourtNote() {
     <MainCard>
       {showDialog && <DialogCourtNote closeFunction={handleCloseDialog} />}
       <Grid container spacing={gridSpacing}>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <ToolbarCourtNotes />
         </Grid>
-        <Grid item xs={12} md={8}>
+        <Grid size={{ xs: 12, md: 8 }}>
           <DatatableCourtNotes />
         </Grid>
-        <Grid item xs={12} sm={4}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <SidebarCourtNotes />
         </Grid>
       </Grid>

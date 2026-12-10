@@ -51,6 +51,9 @@ import DebtCollectionOverview from 'views/billing/DebtCollectionCenter/DebtColle
 import WorkQueueDetail from 'views/billing/DebtCollectionCenter/WorkQueueDetail';
 import VisitGrafikPage from 'views/gpsMonitoring/VisitGrafikPage';
 import AbonentsMap from 'views/gpsMonitoring/AbonentsMap';
+import AbonentRadiusPage from 'views/gpsMonitoring/AbonentRadiusPage';
+import ScheduleOverridesPage from 'views/gpsMonitoring/ScheduleOverridesPage';
+import GpsConclusionsPage from 'views/gpsMonitoring/GpsConclusionsPage';
 import Tasks from 'views/employeers/Tasks';
 import GroupTasksPage from 'views/employeers/GroupTasks';
 import Abonent from 'views/billing/Abonent/Abonent';
@@ -509,6 +512,18 @@ const MainRoutes: MainRoutesProps = {
         {
           path: 'abonentsMap',
           element: <AbonentsMap />
+        },
+        {
+          path: 'abonentRadius',
+          element: <AbonentRadiusPage />
+        },
+        {
+          path: 'scheduleOverrides',
+          element: <ScheduleOverridesPage />
+        },
+        {
+          path: 'gpsConclusions',
+          element: <GpsConclusionsPage />
         }
       ]
     },

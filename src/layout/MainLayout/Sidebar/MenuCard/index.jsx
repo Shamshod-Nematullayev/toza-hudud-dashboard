@@ -22,19 +22,19 @@ import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 function LinearProgressWithLabel({ value, ...others }) {
   return (
     <Grid container direction="column" spacing={1} sx={{ mt: 1.5 }}>
-      <Grid item>
+      <Grid>
         <Grid container justifyContent="space-between">
-          <Grid item>
+          <Grid>
             <Typography variant="h6" sx={{ color: 'primary.800' }}>
               Progress
             </Typography>
           </Grid>
-          <Grid item>
+          <Grid>
             <Typography variant="h6" color="inherit">{`${Math.round(value)}%`}</Typography>
           </Grid>
         </Grid>
       </Grid>
-      <Grid item>
+      <Grid>
         <LinearProgress
           aria-label="progress of theme"
           variant="determinate"

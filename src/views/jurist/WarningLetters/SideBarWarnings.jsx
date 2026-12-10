@@ -52,13 +52,13 @@ function SideBarWarnings() {
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Grid container spacing={1}>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <AccountNumberInput label="Hisob raqam" type="number" setFunc={setAccountNumber} value={accountNumber ?? ''} fullWidth />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Typography variant="h5">Ogohlantirilgan vaqti</Typography>
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={{ xs: 6 }}>
           <DatePicker
             views={['year', 'month']}
             minDate={dayjs('2019-01-01')}
@@ -69,7 +69,7 @@ function SideBarWarnings() {
             onChange={(e) => handleDatePickerChange(e, 'from')}
           />{' '}
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={{ xs: 6 }}>
           <DatePicker
             views={['year', 'month']}
             minDate={dayjs('2019-01-01')}
@@ -81,7 +81,7 @@ function SideBarWarnings() {
             onChange={(e) => handleDatePickerChange(e, 'to')}
           />{' '}
         </Grid>
-        {/* <Grid item xs={12}>
+        {/* <Grid size={{ xs: 12 }}>
           <DatePicker
             views={['year', 'month', 'day']}
             minDate={dayjs('2023-01-01')}
@@ -92,7 +92,7 @@ function SideBarWarnings() {
             sx={{ width: '100%' }}
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <DatePicker
             views={['year', 'month', 'day']}
             minDate={dayjs('2023-01-01')}
@@ -103,10 +103,10 @@ function SideBarWarnings() {
             sx={{ width: '100%' }}
           />
         </Grid> */}
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Typography variant="h5">Da&apos;vo summasi</Typography>
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <TextField
             label="dan"
             type="number"
@@ -115,15 +115,15 @@ function SideBarWarnings() {
             fullWidth
           />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <TextField label="gacha" type="number" value={claimAmountTo ?? ''} onChange={(e) => setClaimAmountTo(e.target.value)} fullWidth />
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Button color="primary" variant="contained" onClick={handleClickSeachButton} fullWidth>
             Qidirish
           </Button>
         </Grid>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <Button color="info" variant="outlined" onClick={handleClickClearButton} fullWidth>
             Tozalash
           </Button>

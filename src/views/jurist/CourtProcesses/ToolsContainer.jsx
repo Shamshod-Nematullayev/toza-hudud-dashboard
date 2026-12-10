@@ -12,12 +12,12 @@ function ToolsContainer({ setShowCreateArizaModal, selectedRows, setShowMIBXatMo
   };
   return (
     <Grid container>
-      <Grid item>
+      <Grid>
         <Button variant="outlined" onClick={handleCreateArizaButtonClick} disabled={!selectedRows.length}>
           <Print /> {isXs ? '' : 'Ariza chiqorish'}
         </Button>
       </Grid>
-      <Grid item>
+      <Grid>
         <Button variant="outlined" sx={{ ml: 2 }} onClick={() => setShowMIBXatModal(true)}>
           MIB
         </Button>

@@ -14,6 +14,7 @@ export interface AbonentLocation {
   lat: number;
   lng: number;
   accuracy?: number;
+  serviceRadiusMeters?: number;
   source?: AbonentLocationSource;
   setByName?: string;
   updatedAt?: string;

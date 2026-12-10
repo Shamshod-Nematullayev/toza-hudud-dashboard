@@ -9,13 +9,13 @@ function WarningLetters() {
   return (
     <MainCard>
       <Grid container spacing={2}>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <ToolBar />
         </Grid>
-        <Grid item xs={12} sm={9}>
+        <Grid size={{ xs: 12, sm: 9 }}>
           <DataTableWarnings />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid size={{ xs: 12, sm: 3 }}>
           <SideBarWarnings />
         </Grid>
       </Grid>

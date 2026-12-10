@@ -397,7 +397,7 @@ export default function OrganizationReportDetail() {
       {/* 2 Ta Mustaqil Asosiy Metrika Kartalari */}
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {/* Metrika A: Report Adoption Rate */}
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card
             elevation={0}
             sx={{
@@ -449,7 +449,7 @@ export default function OrganizationReportDetail() {
         </Grid>
 
         {/* Metrika B: Report Delivery Success Rate */}
-        <Grid item xs={12} sm={6}>
+        <Grid size={{ xs: 12, sm: 6 }}>
           <Card
             elevation={0}
             sx={{
@@ -508,7 +508,7 @@ export default function OrganizationReportDetail() {
 
       <Grid container spacing={2.5} sx={{ mb: 3 }}>
         {data?.reports.map((rep) => (
-          <Grid item xs={12} md={6} key={rep.reportType}>
+          <Grid size={{ xs: 12, md: 6 }} key={rep.reportType}>
             <Card
               elevation={0}
               sx={{

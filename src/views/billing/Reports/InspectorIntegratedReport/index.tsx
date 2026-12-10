@@ -357,7 +357,7 @@ ${criticalText}
               ⚙️ Баҳолаш қоидалари ва чегаралар:
             </Typography>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -368,7 +368,7 @@ ${criticalText}
                   helperText="Тушум 0 сўм бўлганда ўтиш учун керакли топшириқ"
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -379,7 +379,7 @@ ${criticalText}
                   helperText="Етарли тушум деб баҳоланувчи минимал сумма"
                 />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -397,7 +397,7 @@ ${criticalText}
         {/* Filter Controls Bar */}
         <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid', borderColor: isDark ? 'divider' : '#f1f5f9' }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <TextField
                 fullWidth
                 size="small"
@@ -408,7 +408,7 @@ ${criticalText}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <TextField
                 fullWidth
                 size="small"
@@ -419,7 +419,7 @@ ${criticalText}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={12} md={6}>
+            <Grid size={{ xs: 12, sm: 12, md: 6 }}>
               <TextField
                 fullWidth
                 size="small"
@@ -516,7 +516,7 @@ ${criticalText}
       {/* KPI Summary Cards */}
       {data && (
         <Grid container spacing={2.5} sx={{ mb: 3 }}>
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
             <Card
               sx={{
                 p: 2.2,
@@ -542,7 +542,7 @@ ${criticalText}
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
             <Card
               sx={{
                 p: 2.2,
@@ -568,7 +568,7 @@ ${criticalText}
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
             <Card
               sx={{
                 p: 2.2,
@@ -594,7 +594,7 @@ ${criticalText}
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
             <Card
               sx={{
                 p: 2.2,
@@ -620,7 +620,7 @@ ${criticalText}
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
             <Card
               sx={{
                 p: 2.2,

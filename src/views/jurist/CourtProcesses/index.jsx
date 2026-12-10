@@ -26,17 +26,17 @@ function CourtProcesses() {
       <DialogMalumotnoma open={showMalumotnomaModal} handleClose={() => setShowMalumotnomaModal(false)} data={malumotnomaData} />
       <MIBXatModal open={showMIBXatModal} handleClose={() => setShowMIBXatModal(false)} />
       <Grid container spacing={2}>
-        <Grid item xs={12}>
+        <Grid size={{ xs: 12 }}>
           <ToolsContainer
             setShowCreateArizaModal={setShowCreateArizaModal}
             selectedRows={selectedRows}
             setShowMIBXatModal={setShowMIBXatModal}
           />
         </Grid>
-        <Grid item xs={12} sm={9}>
+        <Grid size={{ xs: 12, sm: 9 }}>
           <DataTable setShowMalumotnomaModal={setShowMalumotnomaModal} />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid size={{ xs: 12, sm: 3 }}>
           <SideBar />
         </Grid>
       </Grid>

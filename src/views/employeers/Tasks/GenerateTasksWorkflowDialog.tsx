@@ -304,9 +304,7 @@ function GenerateTasksWorkflowDialog() {
         <Grid container sx={{ minHeight: 540 }}>
           {/* Chap panel: Saqlangan workflowlar ro'yxati */}
           <Grid
-            item
-            xs={12}
-            md={3.5}
+            size={{ xs: 12, md: 3.5 }}
             sx={{
               borderRight: { md: '1px solid' },
               borderBottom: { xs: '1px solid', md: 'none' },
@@ -316,8 +314,7 @@ function GenerateTasksWorkflowDialog() {
               display: 'flex',
               flexDirection: 'column',
               gap: 1.5
-            }}
-          >
+            }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between">
               <Typography variant="subtitle2" sx={{ fontWeight: 700, textTransform: 'uppercase', fontSize: 11 }}>
                 Workflowlar ({workflows.length})
@@ -396,7 +393,7 @@ function GenerateTasksWorkflowDialog() {
           </Grid>
 
           {/* O'ng panel: Filtrlar va Oldindan ko'rish */}
-          <Grid item xs={12} md={8.5} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Grid size={{ xs: 12, md: 8.5 }} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert severity="info" sx={{ py: 0.5 }}>
               Har bir nazoratchiga <strong>{"faqat o'ziga biriktirilgan mahallalardagi"}</strong> debitorlardan topshiriq
               beriladi. Agar debitorlarda topshiriq yetarli {"bo'lmasa"}, faqat mavjudlari yuklanadi.
@@ -404,7 +401,7 @@ function GenerateTasksWorkflowDialog() {
 
             <Grid container spacing={2}>
               {/* Workflow nomi */}
-              <Grid item xs={12} sm={7}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <TextField
                   label="Workflow nomi"
                   size="small"
@@ -415,7 +412,7 @@ function GenerateTasksWorkflowDialog() {
               </Grid>
 
               {/* Saralash */}
-              <Grid item xs={12} sm={5}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <FormControl size="small" fullWidth>
                   <InputLabel>Debitorlarni tanlash tartibi</InputLabel>
                   <Select
@@ -434,7 +431,7 @@ function GenerateTasksWorkflowDialog() {
               </Grid>
 
               {/* Mahallalar filtri */}
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Autocomplete
                   multiple
                   disableCloseOnSelect
@@ -481,7 +478,7 @@ function GenerateTasksWorkflowDialog() {
               </Grid>
 
               {/* Topshiriq turlari */}
-              <Grid item xs={12} sm={5}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
                   Topshiriq turlari
                 </Typography>
@@ -508,7 +505,7 @@ function GenerateTasksWorkflowDialog() {
               </Grid>
 
               {/* Limit rejimi */}
-              <Grid item xs={12} sm={7}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <Typography variant="subtitle2" sx={{ mb: 0.5, fontWeight: 600 }}>
                   Nazoratchi boshiga limit rejimi
                 </Typography>
@@ -529,7 +526,7 @@ function GenerateTasksWorkflowDialog() {
               {/* Limit qiymatlari va hisoblash usuli */}
               {limitMode !== 'unlimited' && (
                 <>
-                  <Grid item xs={12} sm={6}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
                     <FormControl size="small" fullWidth>
                       <InputLabel>Hisoblash usuli</InputLabel>
                       <Select
@@ -551,7 +548,7 @@ function GenerateTasksWorkflowDialog() {
                   </Grid>
 
                   {limitMode === 'total' ? (
-                    <Grid item xs={12} sm={6}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
                         label="Nazoratchiga jami topshiriq soni"
                         type="number"
@@ -568,7 +565,7 @@ function GenerateTasksWorkflowDialog() {
                   ) : (
                     <>
                       {types.includes('electricity') && (
-                        <Grid item xs={6} sm={3}>
+                        <Grid size={{ xs: 6, sm: 3 }}>
                           <TextField
                             label="Elektr limiti"
                             type="number"
@@ -584,7 +581,7 @@ function GenerateTasksWorkflowDialog() {
                         </Grid>
                       )}
                       {types.includes('phone') && (
-                        <Grid item xs={6} sm={3}>
+                        <Grid size={{ xs: 6, sm: 3 }}>
                           <TextField
                             label="Telefon limiti"
                             type="number"
@@ -605,7 +602,7 @@ function GenerateTasksWorkflowDialog() {
               )}
 
               {/* Qo'shimcha switchlar */}
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                   <FormControlLabel
                     control={

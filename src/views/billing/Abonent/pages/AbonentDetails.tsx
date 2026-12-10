@@ -6,7 +6,6 @@ import {
   Alert,
   Box,
   Card,
-  Chip,
   CircularProgress,
   Grid,
   IconButton,
@@ -19,9 +18,8 @@ import {
 } from '@mui/material';
 import { CompactKeyValue } from 'ui-component/cards/AbonentCardView';
 import { t } from 'i18next';
-import { TimelineItem, Timeline, TimelineSeparator, TimelineDot, TimelineConnector, TimelineContent } from '@mui/lab';
 import { NameHistory } from '../NameHistoryCard';
-import { Add, DownloadForOffline, Link, SaveAlt } from '@mui/icons-material';
+import { SaveAlt } from '@mui/icons-material';
 import { formatPhoneNumber } from 'views/tools/formatters';
 import AbonentLocationCard from '../AbonentLocationCard';
 
@@ -73,7 +71,11 @@ function AbonentDetails() {
         </Alert>
       )}
       {previewDetails && !abonentDetailsFailed && (
-        <Alert severity="info" icon={<CircularProgress size={18} color="inherit" />} sx={{ mb: 2, position: 'relative', overflow: 'hidden' }}>
+        <Alert
+          severity="info"
+          icon={<CircularProgress size={18} color="inherit" />}
+          sx={{ mb: 2, position: 'relative', overflow: 'hidden' }}
+        >
           Abonent topildi. Balans va to'liq ma'lumotlar TozaMakon'dan yuklanmoqda…
           <LinearProgress color="info" sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2 }} />
         </Alert>

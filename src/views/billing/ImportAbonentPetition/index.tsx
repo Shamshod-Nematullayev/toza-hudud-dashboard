@@ -8,6 +8,7 @@ import { alpha } from '@mui/material/styles';
 import { CustomAtomLoader } from 'ui-component/loaders/CustomAtomLoader';
 import { useUiStore } from './hooks/useUiStore';
 import useLoaderStore from 'store/loaderStore';
+import { useMacroStore } from './hooks/useMacroStore';
 import HeaderImportAbonentPetition from './HeaderImportAbonentPetition';
 import FileInputDrop from 'ui-component/FileInputDrop';
 import { usePageTour, getImportAbonentPetitionSteps } from 'ui-component/tour';
@@ -51,6 +52,7 @@ function ImportAbonentPetition() {
       });
     });
     await Promise.all(promises);
+    useMacroStore.getState().resetMacro();
     useStore.getState().setPdfFiles(filesWithUrl);
   };
 
