@@ -1,4 +1,4 @@
-import { Box, Button, Chip, CircularProgress, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   ArrowDownward,
@@ -55,6 +55,69 @@ interface ArizaModeProps {
 
 /** Ariza kiritishda DHJ jadvalidan faqat oxirgi oylar ko'rsatiladi — sahifa cho'zilmasligi uchun */
 const DHJ_VISIBLE_MONTHS = 5;
+
+const INSPECTOR_REVIEW_REASON_LABELS: Record<string, string> = {
+  soxta_manzil: 'Soxta manzil',
+  yashovchi_notogri: "Yashovchi soni noto'g'ri",
+  dvaynik_izoh: "Dvaynik / izoh noto'g'ri"
+};
+
+function getStatusBadgeColor(status?: string): string {
+  if (status === 'bekor qilindi') return 'error.main';
+  if (status === 'akt_kiritilgan' || status === 'kiritildi' || status === 'tasdiqlangan') return 'success.main';
+  if (status === 'keyinroq_kiritiladigan') return 'warning.main';
+  return 'primary.main';
+}
+
+function getSubmitDisabledReason(params: {
+  ariza: any;
+  isLoading: boolean;
+  isDhjReady: boolean;
+  arizaLoading: boolean;
+  tariffsLoading: boolean;
+}): { reason: string | null; isTransient: boolean } {
+  const { ariza, isLoading, isDhjReady, arizaLoading, tariffsLoading } = params;
+  if (arizaLoading) return { reason: t('DHJ yuklanmoqda...'), isTransient: true };
+  if (tariffsLoading) return { reason: 'Tariflar yuklanmoqda...', isTransient: true };
+  if (isLoading) return { reason: 'Jarayon bajarilmoqda...', isTransient: true };
+  if (!isDhjReady) return { reason: "DHJ ma'lumotlari yuklanmagan", isTransient: false };
+
+  const status = ariza?.status;
+  if (status === 'yangi' || status === 'qabul qilindi') {
+    return { reason: null, isTransient: false };
+  }
+
+  if (status === 'bekor qilindi') {
+    const rev = ariza?.inspectorReview;
+    if (rev) {
+      const reasonLabel = INSPECTOR_REVIEW_REASON_LABELS[rev.reason] || rev.reason || '';
+      const extra = rev.comment ? ` (${rev.comment})` : '';
+      const who = rev.inspectorName ? `Nazoratchi (${rev.inspectorName})` : 'Nazoratchi';
+      return {
+        reason: `${who} tomonidan bekor qilingan${reasonLabel ? `: ${reasonLabel}${extra}` : ''}`,
+        isTransient: false
+      };
+    }
+    if (ariza?.bekorQilishSababi) {
+      return { reason: `Ariza bekor qilingan: ${ariza.bekorQilishSababi}`, isTransient: false };
+    }
+    return { reason: 'Ariza bekor qilingan', isTransient: false };
+  }
+
+  if (status === 'akt_kiritilgan' || status === 'kiritildi') {
+    return { reason: 'Akt allaqachon kiritilgan', isTransient: false };
+  }
+
+  if (status === 'keyinroq_kiritiladigan') {
+    return { reason: "Keyinroq kiritish uchun navbatga qo'yilgan", isTransient: false };
+  }
+
+  if (status) {
+    return { reason: `Ariza holati «${status}» — kiritib bo'lmaydi`, isTransient: false };
+  }
+
+  return { reason: 'Ariza holati aniqlanmadi', isTransient: false };
+}
 
 function InfoCell({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -235,6 +298,15 @@ export function ArizaMode({
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
+  const { reason: submitDisabledReason, isTransient: isSubmitDisabledTransient } = getSubmitDisabledReason({
+    ariza,
+    isLoading,
+    isDhjReady,
+    arizaLoading,
+    tariffsLoading
+  });
+  const isSubmitDisabled = Boolean(submitDisabledReason);
+
   if (ariza?.document_type === 'pul_kuchirish') {
     const creditors = ariza.needMonayTransferActs || [];
     const isYanglish = ariza.transferReason === 'yanglish_tulov';
@@ -366,18 +438,27 @@ export function ArizaMode({
         </Box>
 
         {/* 3. Pastki Tugmalar */}
+        {submitDisabledReason && !isSubmitDisabledTransient && (
+          <Alert severity={ariza?.status === 'bekor qilindi' ? 'error' : 'warning'} sx={{ py: 0.25, px: 1.25, fontSize: '0.8rem' }}>
+            {submitDisabledReason}
+          </Alert>
+        )}
         <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-          <Button
-            id="tour-import-confirm-action"
-            startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
-            sx={{ flex: 1, py: 1.2 }}
-            variant="contained"
-            color="primary"
-            onClick={handlePrimaryButtonClick}
-            disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading && isDhjReady && !arizaLoading && !tariffsLoading)}
-          >
-            {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
-          </Button>
+          <Tooltip title={submitDisabledReason || ''} arrow>
+            <span style={{ flex: 1, display: 'flex' }}>
+              <Button
+                id="tour-import-confirm-action"
+                startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
+                sx={{ flex: 1, py: 1.2 }}
+                variant="contained"
+                color="primary"
+                onClick={handlePrimaryButtonClick}
+                disabled={isSubmitDisabled}
+              >
+                {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
+              </Button>
+            </span>
+          </Tooltip>
           <Button
             startIcon={<Close />}
             sx={{ flex: 0.5, py: 1.2 }}
@@ -816,8 +897,8 @@ export function ArizaMode({
               borderRadius: 5,
               fontSize: '0.75rem',
               fontWeight: 600,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText'
+              bgcolor: getStatusBadgeColor(ariza?.status),
+              color: '#fff'
             }}
           >
             {ariza?.status || 'yangi'}
@@ -990,18 +1071,30 @@ export function ArizaMode({
       </Box>
 
       {/* 4. Pastki Tugmalar */}
-      <Stack direction="row" spacing={1} sx={{ flexShrink: 0, pt: 0.5 }}>
-        <Button
-          id="tour-import-confirm-action"
-          startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
-          sx={{ flex: 1, py: 1 }}
-          variant="contained"
-          color="primary"
-          onClick={handlePrimaryButtonClick}
-          disabled={!((ariza?.status === 'yangi' || ariza?.status === 'qabul qilindi') && !isLoading && isDhjReady && !arizaLoading && !tariffsLoading)}
+      {submitDisabledReason && !isSubmitDisabledTransient && (
+        <Alert
+          severity={ariza?.status === 'bekor qilindi' ? 'error' : 'warning'}
+          sx={{ flexShrink: 0, py: 0.25, px: 1.25, fontSize: '0.8rem', '& .MuiAlert-message': { py: 0.25 } }}
         >
-          {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
-        </Button>
+          {submitDisabledReason}
+        </Alert>
+      )}
+      <Stack direction="row" spacing={1} sx={{ flexShrink: 0, pt: 0.5 }}>
+        <Tooltip title={submitDisabledReason || ''} arrow>
+          <span style={{ flex: 1, display: 'flex' }}>
+            <Button
+              id="tour-import-confirm-action"
+              startIcon={arizaLoading ? <CircularProgress size={16} color="inherit" /> : <UploadFileOutlined />}
+              sx={{ flex: 1, py: 1 }}
+              variant="contained"
+              color="primary"
+              onClick={handlePrimaryButtonClick}
+              disabled={isSubmitDisabled}
+            >
+              {arizaLoading ? t("DHJ yuklanmoqda...") : t('buttons.submitEntry')}
+            </Button>
+          </span>
+        </Tooltip>
         <Button startIcon={<Close />} sx={{ flex: 0.5, py: 1 }} variant="contained" color="error" disabled={isLoading} onClick={onCancelAriza}>
           {t('buttons.cancel')}
         </Button>
