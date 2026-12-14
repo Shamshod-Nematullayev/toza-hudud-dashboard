@@ -26,11 +26,12 @@ import {
   Typography,
   useTheme
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from 'utils/api';
 import { toast } from 'react-toastify';
 import useLoaderStore from 'store/loaderStore';
+import { isMahallaBlockedForPetition, BLOCKED_MAHALLA_PETITION_MESSAGE } from 'store/constant';
 import useArizaStore from './useStore';
 import DHJTable from './DHJTable';
 import AktInfoCard from './AktInfoCard';
@@ -43,6 +44,8 @@ import AttachedImagesModal from './AttachedImagesModal';
 import { useTranslation } from 'react-i18next';
 import ArizaAuditBreakdown from '../AbonentPetitions/components/ArizaAuditBreakdown';
 import AuditDHJTable from '../AbonentPetitions/components/AuditDHJTable';
+import RejectPetitionDialog from '../AbonentPetitions/RejectPetitionDialog';
+import PrintSection from '../CreateAbonentPetition.jsx/PrintSection';
 
 function AbonentPetition() {
   const { ariza_id } = useParams<{ ariza_id: string }>();
@@ -67,60 +70,152 @@ function AbonentPetition() {
   const [currentTab, setCurrentTab] = useState<'audit' | 'dhj' | 'aktInfo' | 'calculator'>('audit');
   const [searchDocNumber, setSearchDocNumber] = useState('');
   const [isUpdatingFromBilling, setIsUpdatingFromBilling] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [selectedRowForReject, setSelectedRowForReject] = useState<any>(null);
+  const [printingId, setPrintingId] = useState<string | null>(null);
+  const [showPrintSection, setShowPrintSection] = useState(false);
+  const [printAriza, setPrintAriza] = useState<any>(null);
+  const [printAbonentData, setPrintAbonentData] = useState<any>(null);
+  const [printAbonentData2, setPrintAbonentData2] = useState<any>(null);
+  const [printMahalla, setPrintMahalla] = useState<any>(null);
+  const [printMahalla2, setPrintMahalla2] = useState<any>(null);
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!ariza_id) return;
-      setIsLoading(true);
+  const fetchData = useCallback(async () => {
+    if (!ariza_id) return;
+    setIsLoading(true);
+    try {
+      const arizaRes = (await api.get(`/arizalar/${ariza_id}`)).data.ariza;
+      setAriza(arizaRes);
+
       try {
-        const arizaRes = (await api.get(`/arizalar/${ariza_id}`)).data.ariza;
-        setAriza(arizaRes);
-
-        try {
-          if (arizaRes?.aktInfo?.fileId) {
-            const base64File = (
-              await api.get('/billing/get-file/', {
-                params: { file_id: arizaRes.aktInfo.fileId },
-                headers: { 'hide-error': true }
-              })
-            ).data.file;
-            setAktFileURL(base64File);
-          } else {
-            setAktFileURL(null);
-          }
-        } catch (error) {
+        if (arizaRes?.aktInfo?.fileId) {
+          const base64File = (
+            await api.get('/billing/get-file/', {
+              params: { file_id: arizaRes.aktInfo.fileId },
+              headers: { 'hide-error': true }
+            })
+          ).data.file;
+          setAktFileURL(base64File);
+        } else {
           setAktFileURL(null);
         }
-
-        if (arizaRes?.abonentId) {
-          const dxjRes = await api.get('/billing/get-abonent-dxj-by-id', {
-            params: {
-              residentId: arizaRes.abonentId
-            },
-            headers: { 'hide-error': true }
-          });
-
-          setDavriyHarakatlarJadvali(
-            (dxjRes.data?.rows || []).map((row: any, i: number) => ({
-              id: i + 1,
-              hisoblandi: row.accrual,
-              davr: row.period,
-              tushum: row.allPaymentsSum,
-              act: row.actAmount,
-              saldo_oxiri: row.kSaldo
-            }))
-          );
-        }
       } catch (error) {
-        console.error(error);
-        toast.error(t('messages.error', 'Xatolik kuzatildi'));
-      } finally {
-        setIsLoading(false);
+        setAktFileURL(null);
       }
-    }
 
-    fetchData();
+      if (arizaRes?.abonentId) {
+        const dxjRes = await api.get('/billing/get-abonent-dxj-by-id', {
+          params: {
+            residentId: arizaRes.abonentId
+          },
+          headers: { 'hide-error': true }
+        });
+
+        setDavriyHarakatlarJadvali(
+          (dxjRes.data?.rows || []).map((row: any, i: number) => ({
+            id: i + 1,
+            hisoblandi: row.accrual,
+            davr: row.period,
+            tushum: row.allPaymentsSum,
+            act: row.actAmount,
+            saldo_oxiri: row.kSaldo
+          }))
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error(t('messages.error', 'Xatolik kuzatildi'));
+    } finally {
+      setIsLoading(false);
+    }
   }, [ariza_id, setIsLoading, setAriza, setAktFileURL, t]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleMoveToInbox = useCallback(
+    async (_id: string) => {
+      try {
+        await api.put('/arizalar/move-to-inbox/' + _id);
+        toast.success(t('messages.success', 'Muvaffaqiyatli qabul qilindi'));
+        fetchData();
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || t('messages.error', 'Xatolik kuzatildi'));
+      }
+    },
+    [fetchData, t]
+  );
+
+  const handleOpenRejectDialog = useCallback((row: any) => {
+    setSelectedRowForReject(row);
+    setRejectDialogOpen(true);
+  }, []);
+
+  const handleConfirmReject = async (canceling_description: string) => {
+    if (!selectedRowForReject?._id) return;
+    try {
+      await api.post('/arizalar/cancel', {
+        _id: selectedRowForReject._id,
+        canceling_description
+      });
+      toast.success(t('messages.success', 'Ariza bekor qilindi'));
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || t('messages.error', 'Xatolik kuzatildi'));
+      throw err;
+    }
+  };
+
+  const handlePrint = useCallback(
+    async (_id: string) => {
+      try {
+        setPrintingId(_id);
+        setPrintAbonentData2(null);
+        setPrintMahalla2(null);
+        const res = await api.get('/arizalar/' + _id);
+        const targetAriza = res.data?.ariza;
+        if (!targetAriza) throw new Error('Ariza topilmadi');
+
+        const abonentRes = await api.get('/billing/get-abonent-data-by-licshet/' + targetAriza.licshet);
+        const primaryAbonent = abonentRes.data?.abonentData;
+        if (isMahallaBlockedForPetition(primaryAbonent?.mahallaId)) {
+          toast.error(BLOCKED_MAHALLA_PETITION_MESSAGE);
+          return;
+        }
+        setPrintAbonentData(primaryAbonent);
+
+        const mahallaPromise = primaryAbonent?.mahallaId
+          ? api.get('/billing/get-mfy-by-id/' + primaryAbonent.mahallaId).then((r) => setPrintMahalla(r.data))
+          : Promise.resolve(setPrintMahalla(null));
+
+        let dublicatPromise = Promise.resolve();
+        if (
+          (targetAriza.document_type === 'dvaynik' || targetAriza.document_type === 'yashovchi_kuchirish') &&
+          targetAriza.ikkilamchi_licshet
+        ) {
+          dublicatPromise = api.get('/billing/get-abonent-data-by-licshet/' + targetAriza.ikkilamchi_licshet).then(async (dubRes) => {
+            const dubAbonent = dubRes.data?.abonentData;
+            setPrintAbonentData2(dubAbonent);
+            if (dubAbonent?.mahallaId) {
+              const dubMahalla = await api.get('/billing/get-mfy-by-id/' + dubAbonent.mahallaId);
+              setPrintMahalla2(dubMahalla.data);
+            }
+          });
+        }
+
+        await Promise.all([mahallaPromise, dublicatPromise]);
+        setPrintAriza(targetAriza);
+        setShowPrintSection(true);
+      } catch (error: any) {
+        console.error(error);
+        toast.error(error?.response?.data?.message || t('messages.error', 'Xatolik kuzatildi'));
+      } finally {
+        setPrintingId(null);
+      }
+    },
+    [t]
+  );
 
   const handleUpdateFromBilling = async () => {
     if (!ariza_id) return;
@@ -337,11 +432,11 @@ function AbonentPetition() {
         <ArizaAuditBreakdown
           ariza={ariza}
           aktFileURL={aktFileURL}
-          onOpenRejectDialog={() => {}}
-          onMoveToInbox={() => {}}
-          onPrint={() => {}}
-          printingId={null}
-          onReloadList={() => {}}
+          onOpenRejectDialog={handleOpenRejectDialog}
+          onMoveToInbox={handleMoveToInbox}
+          onPrint={handlePrint}
+          printingId={printingId}
+          onReloadList={fetchData}
           onOpenActChanger={() => setShowModal(true)}
           onOpenImageModal={() => setAttachedImagesModalOpen(true)}
         />
@@ -388,6 +483,25 @@ function AbonentPetition() {
           onClose={() => setAttachedImagesModalOpen(false)}
         />
       )}
+      <RejectPetitionDialog
+        open={rejectDialogOpen}
+        onClose={() => setRejectDialogOpen(false)}
+        onConfirm={handleConfirmReject}
+        documentNumber={selectedRowForReject?.document_number || selectedRowForReject?.documentNumber}
+      />
+      <PrintSection
+        show={showPrintSection}
+        setShowPrintSection={setShowPrintSection}
+        aniqlanganYashovchiSoni={parseInt(printAriza?.next_prescribed_cnt || '0')}
+        documentType={printAriza?.document_type}
+        ariza={printAriza}
+        muzlatiladi={printAriza?.muzlatiladi}
+        recalculationPeriods={printAriza?.recalculationPeriods}
+        abonentData={printAbonentData}
+        abonentData2={printAbonentData2}
+        mahalla={printMahalla}
+        mahalla2={printMahalla2}
+      />
     </Box>
   );
 }

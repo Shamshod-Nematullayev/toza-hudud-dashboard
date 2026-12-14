@@ -48,7 +48,11 @@ function Death({
       {customization.documentVariant.includes('ariza') && (
         <div className="page" style={{ fontSize: '16px', textAlign: 'justify', position: 'relative' }}>
           <span style={{ top: 0, left: 0, fontWeight: 'bold' }}>{ariza.document_number}</span>
-          <ArizaHeading abonentData={abonentData} participants={participants} vakil={vakil} />
+          <ArizaHeading
+            abonentData={abonentData}
+            participants={participants}
+            vakil={{ fullName: vakil?.fullName || '', relation: vakil?.relation || '' }}
+          />
           <br />
           <ArizaTitle type="oʻlim guvohnomasi" />
           <p
@@ -61,7 +65,11 @@ function Death({
             {arizaText}
           </p>
 
-          <QRSection ariza={ariza} date={date} abonentData={abonentData} />
+          <QRSection
+            ariza={ariza}
+            date={date}
+            abonentData={{ ...abonentData, fullName: isRelative ? vakil?.fullName || '' : abonentData.fullName }}
+          />
         </div>
       )}
 
@@ -126,7 +134,7 @@ function Death({
           </p>
           {asoslantiruvchi && <p style={{ textAlign: 'justify', textIndent: '40px', fontStyle: 'italic' }}>{asoslantiruvchi}</p>}
           <ImzolashJoyi
-            abonentData={{ ...abonentData, fullName: isRelative ? vakil?.fullName : abonentData?.fullName }}
+            abonentData={{ ...abonentData, fullName: isRelative ? vakil?.fullName || '' : abonentData?.fullName }}
             mahalla={mahalla}
             documentType={'death'}
             ariza={ariza}
