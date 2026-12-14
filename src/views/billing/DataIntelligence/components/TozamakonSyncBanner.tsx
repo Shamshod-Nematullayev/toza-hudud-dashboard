@@ -29,6 +29,7 @@ interface SyncStatusResponse {
   error?: string | null;
   canRun: boolean;
   nextAvailableDate?: string | null;
+  remainingMinutes?: number;
   remainingDays: number;
 }
 
@@ -167,7 +168,12 @@ export const TozamakonSyncBanner: React.FC = () => {
   const lastSuccessFormatted = syncStatus?.lastSuccessAt
     ? dayjs(syncStatus.lastSuccessAt).format('DD.MM.YYYY HH:mm')
     : 'Mavjud emas (hali qilinmagan)';
-  const nextAvailableFormatted = syncStatus?.nextAvailableDate ? dayjs(syncStatus.nextAvailableDate).format('DD.MM.YYYY') : '';
+  const nextAvailableFormatted = syncStatus?.nextAvailableDate ? dayjs(syncStatus.nextAvailableDate).format('DD.MM.YYYY HH:mm') : '';
+  const remainingMins = syncStatus?.remainingMinutes || 0;
+  const remainingLabel =
+    remainingMins >= 60
+      ? `${Math.floor(remainingMins / 60)} soat ${remainingMins % 60 > 0 ? `${remainingMins % 60} daqiqa` : ''}`.trim()
+      : `${remainingMins} daqiqa`;
 
   return (
     <Card
@@ -192,7 +198,7 @@ export const TozamakonSyncBanner: React.FC = () => {
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
             <LocationCityOutlined sx={{ color: 'info.main', fontSize: 24 }} />
             <Typography variant="h4" sx={{ fontWeight: 700 }}>
-              Tozamakon Abonentlar Bazasini Yangilash (Ko'cha va Uy Manzillari)
+              Tozamakon Bazasi bilan Sinxronlash (Abonentlar va Debitorlar)
             </Typography>
             {isRunning ? (
               <Chip
@@ -214,8 +220,8 @@ export const TozamakonSyncBanner: React.FC = () => {
           </Stack>
 
           <Typography variant="body2" color="text.secondary">
-            Tozamakondan butun tuman abonentlarining to'liq Excel bazasi yuklanib, GreenZone abonentlariga ko'cha/qishloq, uy raqami va
-            manzillari kiritiladi.
+            Tozamakondan butun tuman abonentlarining to'liq Excel bazasi yuklanib, GreenZone abonentlari (manzil, yashovchilar soni,
+            balans, ETK, telefon) va debitorlar ro'yxati bitta jarayonda yangilanadi.
           </Typography>
 
           <Stack direction="row" spacing={2} sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -223,10 +229,10 @@ export const TozamakonSyncBanner: React.FC = () => {
               Oxirgi to'liq yangilangan: <strong>{lastSuccessFormatted}</strong>
             </Typography>
 
-            {!canRun && !isRunning && syncStatus?.lastSuccessAt && (
+            {!canRun && !isRunning && nextAvailableFormatted && (
               <Chip
                 icon={<ScheduleRounded sx={{ fontSize: 14 }} />}
-                label={`15 kunlik cheklov: Keyingi yangilash ${syncStatus.remainingDays} kundan so'ng (${nextAvailableFormatted})`}
+                label={`3 soatlik cheklov: Keyingi yangilash ${nextAvailableFormatted} dan so'ng (${remainingLabel} qoldi)`}
                 size="small"
                 color="default"
                 variant="outlined"
@@ -269,7 +275,7 @@ export const TozamakonSyncBanner: React.FC = () => {
                 ? 'Yangilanmoqda...'
                 : canRun
                   ? 'Tozamakondan Yangilash'
-                  : `15 kunda 1 marta (${syncStatus?.remainingDays} kun qoldi)`}
+                  : `3 soatda 1 marta (${remainingLabel} qoldi)`}
             </Button>
 
             {isRunning && (
