@@ -33,7 +33,9 @@ const Header = ({ handleLeftDrawerToggle }: { handleLeftDrawerToggle: () => void
   const menuButtonRef = useRef<HTMLDivElement>(null);
   const { user, menuSettings } = useCustomizationStore();
   const isProductAdmin = user?.roles?.includes('product_admin');
-  const showCompanySelector = isProductAdmin && Boolean(menuSettings.showCompanySelectorInHeader);
+  const isAuthorizedStm = Boolean(user?.roles?.includes('stm') && (user?.allowedCompanyIds?.length ?? 0) > 0);
+  const canSwitchCompany = Boolean(isProductAdmin || isAuthorizedStm);
+  const showCompanySelector = canSwitchCompany && Boolean(menuSettings.showCompanySelectorInHeader);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

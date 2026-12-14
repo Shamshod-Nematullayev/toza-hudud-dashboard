@@ -2,9 +2,11 @@ import { confirmDialog } from 'ui-component/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Card,
+  Checkbox,
   CircularProgress,
   Chip,
   Dialog,
@@ -36,6 +38,7 @@ import {
 } from '@mui/material';
 import {
   Add as AddIcon,
+  Business as BusinessIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
   Person as PersonIcon,
@@ -54,6 +57,7 @@ interface UserData {
   password?: string;
   fullName: string;
   companyId: number;
+  allowedCompanyIds?: number[];
   roles: string[];
   pnfl?: string;
   isTestUser: boolean;
@@ -95,6 +99,7 @@ const initialUserState: UserData = {
   password: '',
   fullName: '',
   companyId: 0,
+  allowedCompanyIds: [],
   roles: [],
   pnfl: '',
   isTestUser: false,
@@ -207,6 +212,7 @@ export default function Users() {
     setEditingUser(user);
     setForm({
       ...user,
+      allowedCompanyIds: Array.isArray(user.allowedCompanyIds) ? user.allowedCompanyIds : [],
       password: '' // Clear password field for security / optional change
     });
     setOpen(true);
@@ -253,6 +259,7 @@ export default function Users() {
       if (isProductAdmin) {
         submitData.companyId = form.companyId;
         submitData.isTestUser = Boolean(form.isTestUser);
+        submitData.allowedCompanyIds = form.roles.includes('stm') ? form.allowedCompanyIds || [] : [];
       }
 
       if (editingUser) {
@@ -361,8 +368,32 @@ export default function Users() {
                     </TableCell>
                     <TableCell>{user.login}</TableCell>
                     {isProductAdmin && (
-                      <TableCell sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {getCompanyName(user.companyId)}
+                      <TableCell sx={{ maxWidth: 240 }}>
+                        <Typography variant="body2" noWrap title={getCompanyName(user.companyId)}>
+                          {getCompanyName(user.companyId)}
+                        </Typography>
+                        {user.roles.includes('stm') && (
+                          <Tooltip
+                            title={
+                              user.allowedCompanyIds && user.allowedCompanyIds.length > 0
+                                ? `STM ruxsat etilgan tashkilotlar: ${user.allowedCompanyIds.map((id) => getCompanyName(id)).join(', ')}`
+                                : 'Qo‘shimcha tashkilot biriktirilmagan (faqat asosiy tashkilot)'
+                            }
+                          >
+                            <Chip
+                              icon={<BusinessIcon sx={{ fontSize: 13 }} />}
+                              label={
+                                user.allowedCompanyIds && user.allowedCompanyIds.length > 0
+                                  ? `STM: ${user.allowedCompanyIds.length} ta tashkilot`
+                                  : 'STM: faqat asosiy'
+                              }
+                              size="small"
+                              variant="outlined"
+                              color={user.allowedCompanyIds && user.allowedCompanyIds.length > 0 ? 'info' : 'warning'}
+                              sx={{ mt: 0.5, height: 20, fontSize: 10, fontWeight: 600 }}
+                            />
+                          </Tooltip>
+                        )}
                       </TableCell>
                     )}
                     <TableCell>
@@ -604,7 +635,14 @@ export default function Users() {
                     labelId="roles-select-label"
                     multiple
                     value={form.roles}
-                    onChange={(e) => setForm({ ...form, roles: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value })}
+                    onChange={(e) => {
+                      const nextRoles = typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        roles: nextRoles,
+                        allowedCompanyIds: nextRoles.includes('stm') ? prev.allowedCompanyIds || [] : []
+                      }));
+                    }}
                     input={<OutlinedInput label="Rollar" />}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexDirection: 'row', gap: 0.5, flexWrap: 'wrap' }}>
@@ -622,6 +660,83 @@ export default function Users() {
                   </Select>
                 </FormControl>
               </Grid>
+
+              {isProductAdmin && form.roles.includes('stm') && (
+                <Grid size={{ xs: 12 }}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      p: 2,
+                      borderRadius: 2,
+                      bgcolor: (t) => alpha(t.palette.info.main, 0.05),
+                      borderColor: 'info.light'
+                    }}
+                  >
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <BusinessIcon color="info" fontSize="small" />
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                          STM — ruxsat etilgan tashkilotlar
+                        </Typography>
+                      </Stack>
+                      <Stack direction="row" spacing={1}>
+                        <Button
+                          size="small"
+                          variant="text"
+                          onClick={() => setForm((prev) => ({ ...prev, allowedCompanyIds: companies.map((c) => c.id) }))}
+                          disabled={companies.length === 0}
+                        >
+                          Barchasini tanlash
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="text"
+                          color="inherit"
+                          onClick={() => setForm((prev) => ({ ...prev, allowedCompanyIds: [] }))}
+                          disabled={!form.allowedCompanyIds || form.allowedCompanyIds.length === 0}
+                        >
+                          Tozalash
+                        </Button>
+                      </Stack>
+                    </Stack>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                      Ushbu STM foydalanuvchisi faqat asosiy tashkiloti va quyida biriktirilgan tashkilotlar ma&apos;lumotlariga o&apos;ta oladi.
+                    </Typography>
+                    <Autocomplete
+                      multiple
+                      disableCloseOnSelect
+                      options={companies}
+                      value={companies.filter((c) => (form.allowedCompanyIds || []).includes(c.id))}
+                      getOptionLabel={(option) => `${option.name} (ID: ${option.id})`}
+                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      onChange={(_, selected) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          allowedCompanyIds: selected.map((c) => c.id)
+                        }))
+                      }
+                      renderOption={(props, option, { selected }) => {
+                        const { key, ...optionProps } = props;
+                        return (
+                          <li key={key} {...optionProps}>
+                            <Checkbox size="small" checked={selected} sx={{ mr: 1 }} />
+                            {option.name} (ID: {option.id})
+                          </li>
+                        );
+                      }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Biriktirilgan tashkilotlar"
+                          placeholder="Tashkilot qidirish..."
+                          size="small"
+                        />
+                      )}
+                      noOptionsText="Tashkilot topilmadi"
+                    />
+                  </Paper>
+                </Grid>
+              )}
 
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField

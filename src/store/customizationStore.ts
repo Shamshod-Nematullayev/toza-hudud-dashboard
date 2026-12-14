@@ -96,6 +96,7 @@ interface CustomizationState {
     roles: string[];
     isTestUser: boolean;
     login: string;
+    allowedCompanyIds?: number[];
   } | null;
   setUser: (user: CustomizationState['user']) => void;
   setCustomization: (customization: Partial<CustomizationState['customization']>) => void;

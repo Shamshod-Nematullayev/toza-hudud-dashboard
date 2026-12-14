@@ -33,6 +33,8 @@ function ExtraMenuSection() {
 
   const { user, menuSettings, setMenuSettings } = useCustomizationStore();
   const isProductAdmin = user?.roles?.includes('product_admin');
+  const isAuthorizedStm = Boolean(user?.roles?.includes('stm') && (user?.allowedCompanyIds?.length ?? 0) > 0);
+  const canSwitchCompany = Boolean(isProductAdmin || isAuthorizedStm);
   const roles = user?.roles || [];
   const canSearchAbonents =
     roles.some((role) => ['admin', 'billing', 'stm', 'yurist', 'gps', 'rahbar', 'product_admin'].includes(role)) &&
@@ -44,7 +46,7 @@ function ExtraMenuSection() {
     setOpen((prev) => !prev);
   };
 
-  if (!canSearchAbonents && !isProductAdmin) {
+  if (!canSearchAbonents && !canSwitchCompany) {
     return null;
   }
 
@@ -186,8 +188,8 @@ function ExtraMenuSection() {
                     </MenuItem>
                   </MenuList>
 
-                  {/* 2. Tashkilotni o'zgartirish (Product Admin uchun) */}
-                  {isProductAdmin && (
+                  {/* 2. Tashkilotni o'zgartirish (Product Admin va ruxsat etilgan STM uchun) */}
+                  {canSwitchCompany && (
                     <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
                       <Stack direction="row" spacing={1} sx={{ mb: 1, px: 0.5, alignItems: 'center', justifyContent: 'space-between' }}>
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
