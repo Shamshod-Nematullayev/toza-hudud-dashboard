@@ -247,7 +247,14 @@ function kirillga(originalMessage: string): string {
   originalMessage = originalMessage.replace(/ˊ/g, "'");
   originalMessage = originalMessage.replace(/ˋ/g, "'");
   originalMessage = originalMessage.replace(/‘/g, "'");
+  originalMessage = originalMessage.replace(/’/g, "'");
   //bu O' ning shapkasi. Har xil variantda tarjima qiladi :)
+
+  // O' va G' ni Yo/yo dan oldin almashtirish kerak (aks holda yo'l -> ёъл bo'lib qoladi)
+  originalMessage = originalMessage.replace(/G'/g, 'Ғ');
+  originalMessage = originalMessage.replace(/O'/g, 'Ў');
+  originalMessage = originalMessage.replace(/g'/g, 'ғ');
+  originalMessage = originalMessage.replace(/o'/g, 'ў');
 
   originalMessage = originalMessage.replace(/Ye/g, 'Е');
   originalMessage = originalMessage.replace(/YE/g, 'Е');
@@ -264,9 +271,6 @@ function kirillga(originalMessage: string): string {
   originalMessage = originalMessage.replace(/Ts/g, 'Ц');
   originalMessage = originalMessage.replace(/TS/g, 'Ц');
 
-  originalMessage = originalMessage.replace(/G\'/g, 'Ғ');
-  originalMessage = originalMessage.replace(/O\'/g, 'Ў');
-
   originalMessage = originalMessage.replace(/ye/g, 'е');
   originalMessage = originalMessage.replace(/yo/g, 'ё');
   originalMessage = originalMessage.replace(/ch/g, 'ч');
@@ -274,8 +278,6 @@ function kirillga(originalMessage: string): string {
   originalMessage = originalMessage.replace(/yu/g, 'ю');
   originalMessage = originalMessage.replace(/ya/g, 'я');
   originalMessage = originalMessage.replace(/ts/g, 'ц');
-  originalMessage = originalMessage.replace(/g\'/g, 'ғ');
-  originalMessage = originalMessage.replace(/o\'/g, 'ў');
 
   function Eliser(currentWord: string) {
     //bu e harfini nastroyka qiladi ;)
