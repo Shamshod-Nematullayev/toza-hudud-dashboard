@@ -185,7 +185,8 @@ const initialState: IAbonentPageDataStore = {
   abonentDebitorStatus: null,
   tozaMakonHistory: [],
   tozaMakonHistoryLoading: false,
-  openTozaMakonHistoryDialogState: false
+  openTozaMakonHistoryDialogState: false,
+  verifyIdentityLoading: false
 };
 
 interface IAbonentPageDataStore {
@@ -251,6 +252,7 @@ interface IAbonentPageDataStore {
   tozaMakonHistory: any[];
   tozaMakonHistoryLoading: boolean;
   openTozaMakonHistoryDialogState: boolean;
+  verifyIdentityLoading: boolean;
 }
 
 export interface IAbonentPageActionsStore {
@@ -321,7 +323,7 @@ export interface IAbonentPageActionsStore {
   getDebtCertificate: (residentId: number) => Promise<ErrorResponse | DebtCertificateResponse>;
 
   setOpenDebtCertificateDialog: (open: boolean) => void;
-  verifyIdentity: (residentId: number, identify: boolean) => void;
+  verifyIdentity: (residentId: number, identify: boolean) => Promise<void>;
 
   setOpenIIBInhabitantsDialog: (open: boolean) => void;
   getIIBInhabitants: (cadastralNumber: string, residentId?: number, forceRefresh?: boolean) => Promise<PermamentsResponse>;
@@ -644,10 +646,16 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
   },
   setOpenDebtCertificateDialog: (open: boolean) => set({ openDebtCertificateDialog: open }),
   verifyIdentity: async (residentId, identified) => {
-    await api.patch('/abonents/verify-identity/' + residentId, { identified });
-    const details = get().abonentDetails;
-    if (!details) return;
-    set({ abonentDetails: { ...details, identified } });
+    if (get().verifyIdentityLoading) return;
+    set({ verifyIdentityLoading: true });
+    try {
+      await api.patch('/abonents/verify-identity/' + residentId, { identified });
+      const details = get().abonentDetails;
+      if (!details) return;
+      set({ abonentDetails: { ...details, identified } });
+    } finally {
+      set({ verifyIdentityLoading: false });
+    }
   },
   setOpenIIBInhabitantsDialog: (open: boolean) => set({ openIIBInhabitantsDialog: open }),
   getIIBInhabitants: async (cadastralNumber, residentId, forceRefresh) => {

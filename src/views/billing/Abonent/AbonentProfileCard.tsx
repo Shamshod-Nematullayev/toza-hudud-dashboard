@@ -129,6 +129,46 @@ const formatBirthDate = (date?: string) => {
   return date && d.isValid() ? d.format('DD.MM.YYYY') : '—';
 };
 
+interface IdentityVerifyButtonProps {
+  identified?: boolean;
+  loading: boolean;
+  iconSize: number;
+  verifiedColor: string;
+  size?: 'small' | 'medium';
+  sx?: Record<string, unknown>;
+  onClick: () => void;
+}
+
+const IdentityVerifyButton = ({
+  identified,
+  loading,
+  iconSize,
+  verifiedColor,
+  size = 'medium',
+  sx,
+  onClick
+}: IdentityVerifyButtonProps) => (
+  <Tooltip title="Identifikatsiyadan o'tkazish" arrow>
+    <span>
+      <IconButton
+        size={size}
+        disabled={loading}
+        onClick={onClick}
+        aria-label="Identifikatsiyadan o'tkazish"
+        sx={sx}
+      >
+        {loading ? (
+          <CircularProgress size={iconSize} />
+        ) : identified ? (
+          <VerifiedIcon sx={{ color: verifiedColor, fontSize: iconSize }} />
+        ) : (
+          <WarningIcon sx={{ color: 'error.main', fontSize: iconSize }} />
+        )}
+      </IconButton>
+    </span>
+  </Tooltip>
+);
+
 const AbonentProfileCard = ({ data }: { data: Data | null }) => {
   const isLoading = !data;
   const theme = useTheme();
@@ -137,6 +177,7 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
 
   const {
     verifyIdentity,
+    verifyIdentityLoading,
     getCitizensDetails,
     setResidentPhoto,
     abonentDetails,
@@ -249,13 +290,15 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                   >
                     {data?.fullName || ''}
                     {!isLoading && (
-                      <IconButton size="small" onClick={() => verifyIdentity(data!.id, !data!.identified)} sx={{ p: 0 }}>
-                        {data?.identified ? (
-                          <VerifiedIcon sx={{ color: '#4C8DFF', fontSize: 18 }} />
-                        ) : (
-                          <WarningIcon sx={{ color: 'error.main', fontSize: 18 }} />
-                        )}
-                      </IconButton>
+                      <IdentityVerifyButton
+                        size="small"
+                        sx={{ p: 0 }}
+                        iconSize={18}
+                        verifiedColor="#4C8DFF"
+                        identified={data?.identified}
+                        loading={verifyIdentityLoading}
+                        onClick={() => void verifyIdentity(data!.id, !data!.identified)}
+                      />
                     )}
                   </Typography>
                   <Chip
@@ -525,13 +568,13 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                         <Typography variant="h4" sx={{ fontWeight: 700, textTransform: 'uppercase' }}>
                           {data?.fullName || ''}
                         </Typography>
-                        <IconButton onClick={() => verifyIdentity(data!.id, !data!.identified)}>
-                          {data?.identified ? (
-                            <VerifiedIcon sx={{ color: 'success.main', fontSize: 20 }} />
-                          ) : (
-                            <WarningIcon sx={{ color: 'error.main', fontSize: 20 }} />
-                          )}
-                        </IconButton>
+                        <IdentityVerifyButton
+                          iconSize={20}
+                          verifiedColor="success.main"
+                          identified={data?.identified}
+                          loading={verifyIdentityLoading}
+                          onClick={() => void verifyIdentity(data!.id, !data!.identified)}
+                        />
                         <Chip
                           label={`ID: ${data?.id || ''}`}
                           size="small"

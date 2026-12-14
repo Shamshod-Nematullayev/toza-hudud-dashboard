@@ -17,6 +17,7 @@ import {
   Box,
   Typography,
   Paper,
+  CircularProgress,
   useTheme
 } from '@mui/material';
 import {
@@ -30,7 +31,9 @@ import {
   Tune as ActionsIcon,
   ElectricBolt,
   Refresh,
-  History as HistoryIcon
+  History as HistoryIcon,
+  Verified as VerifiedIcon,
+  ErrorOutlineOutlined as WarningIcon
 } from '@mui/icons-material';
 import { t } from 'i18next';
 import { useAbonentStore } from './hooks/abonentStore';
@@ -55,7 +58,9 @@ function AbonentTools() {
     setOpenAddInhabitantsDialog,
     setOpenEditElectricAccountState,
     refreshAbonentDetailsPage,
-    setOpenTozaMakonHistoryDialog
+    setOpenTozaMakonHistoryDialog,
+    verifyIdentity,
+    verifyIdentityLoading
   } = useAbonentStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -103,6 +108,48 @@ function AbonentTools() {
   const [anchorElActions, setAnchorElActions] = useState<null | HTMLElement>(null);
   const [anchorElPrint, setAnchorElPrint] = useState<null | HTMLElement>(null);
   const [openBindingElectrAccountsModal, setOpenBindingElectrAccountsModal] = useState(false);
+
+  const actionMenuItems = [
+    <MenuItem
+      key="binding-electricity"
+      sx={{ display: 'flex', width: 280, gap: 2 }}
+      onClick={() => {
+        setOpenBindingElectrAccountsModal(true);
+        setAnchorElActions(null);
+      }}
+    >
+      <ElectricBolt /> Qo'shimcha elektr hisob raqamlari
+    </MenuItem>,
+    <MenuItem
+      key="toza-makon-history"
+      sx={{ display: 'flex', width: 280, gap: 2 }}
+      onClick={() => {
+        setOpenTozaMakonHistoryDialog(true);
+        setAnchorElActions(null);
+      }}
+    >
+      <HistoryIcon /> Tizimdagi amallar tarixi
+    </MenuItem>,
+    <MenuItem
+      key="verify-identity"
+      disabled={!abonentDetails || verifyIdentityLoading}
+      sx={{ display: 'flex', width: 280, gap: 2 }}
+      onClick={() => {
+        if (!abonentDetails) return;
+        void verifyIdentity(abonentDetails.id, !abonentDetails.identified);
+        setAnchorElActions(null);
+      }}
+    >
+      {verifyIdentityLoading ? (
+        <CircularProgress size={20} />
+      ) : abonentDetails?.identified ? (
+        <VerifiedIcon color="success" />
+      ) : (
+        <WarningIcon color="error" />
+      )}
+      {abonentDetails?.identified ? 'Identifikatsiyani bekor qilish' : "Identifikatsiyadan o'tkazish"}
+    </MenuItem>
+  ];
   return (
     <>
       <BindingElectrAccountsModal
@@ -193,24 +240,7 @@ function AbonentTools() {
               anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
               transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
             >
-              <MenuItem
-                sx={{ display: 'flex', width: 280, gap: 2 }}
-                onClick={() => {
-                  setOpenBindingElectrAccountsModal(true);
-                  setAnchorElActions(null);
-                }}
-              >
-                <ElectricBolt /> Qo'shimcha elektr hisob raqamlari
-              </MenuItem>
-              <MenuItem
-                sx={{ display: 'flex', width: 280, gap: 2 }}
-                onClick={() => {
-                  setOpenTozaMakonHistoryDialog(true);
-                  setAnchorElActions(null);
-                }}
-              >
-                <HistoryIcon /> Tizimdagi amallar tarixi
-              </MenuItem>
+              {actionMenuItems}
             </Menu>
 
             {/* Item 2: Chop etish */}
@@ -391,24 +421,7 @@ function AbonentTools() {
                 horizontal: 'left'
               }}
             >
-              <MenuItem
-                sx={{ display: 'flex', width: 280, gap: 2 }}
-                onClick={() => {
-                  setOpenBindingElectrAccountsModal(true);
-                  setAnchorElActions(null);
-                }}
-              >
-                <ElectricBolt /> Qo'shimcha elektr hisob raqamlari
-              </MenuItem>
-              <MenuItem
-                sx={{ display: 'flex', width: 280, gap: 2 }}
-                onClick={() => {
-                  setOpenTozaMakonHistoryDialog(true);
-                  setAnchorElActions(null);
-                }}
-              >
-                <HistoryIcon /> Tizimdagi amallar tarixi
-              </MenuItem>
+              {actionMenuItems}
             </Menu>
 
             <Button sx={btnStyle} startIcon={<PrintIcon />} ref={printSectionRef} onClick={() => setPrintSelectionOpen(true)}>
