@@ -64,7 +64,7 @@ function Murojaatlar() {
 
   const roles = user?.roles || [];
   const hasMurojaatAccess =
-    roles.some((role) => ['admin', 'jurist', 'rahbar', 'murojaat_nazoratchi', 'product_admin'].includes(role)) &&
+    roles.some((role) => ['admin', 'yurist', 'rahbar', 'murojaat_nazoratchi', 'product_admin'].includes(role)) &&
     !roles.every((role) => role === 'dispatcher');
 
   if (!hasMurojaatAccess && roles.includes('dispatcher')) {

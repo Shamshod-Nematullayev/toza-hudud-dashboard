@@ -86,30 +86,35 @@ function SmsWarnings() {
   // ─── DataGrid Server Query ──────────────────────────────────
   const { dataGridProps } = useServerDataGrid(
     async ({ page, limit, sortDirection, sortField }) => {
-      const { data } = await api.get('/sms-service/warnings', {
-        params: {
-          page,
-          limit,
-          sortField,
-          sortDirection,
-          type: activeTab,
-          search: appliedFilters.search || undefined,
-          phone: appliedFilters.phone || undefined,
-          accountNumber: appliedFilters.accountNumber || undefined,
-          status: appliedFilters.status || undefined,
-          startDate: appliedFilters.startDate || undefined,
-          endDate: appliedFilters.endDate || undefined
+      try {
+        const { data } = await api.get('/sms-service/warnings', {
+          params: {
+            page,
+            limit,
+            sortField,
+            sortDirection,
+            type: activeTab,
+            search: appliedFilters.search || undefined,
+            phone: appliedFilters.phone || undefined,
+            accountNumber: appliedFilters.accountNumber || undefined,
+            status: appliedFilters.status || undefined,
+            startDate: appliedFilters.startDate || undefined,
+            endDate: appliedFilters.endDate || undefined
+          }
+        });
+
+        if (data.meta?.stats) {
+          setStats(data.meta.stats);
         }
-      });
 
-      if (data.meta?.stats) {
-        setStats(data.meta.stats);
+        return {
+          meta: data.meta,
+          data: data.content
+        };
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || "SMS ro'yxatini yuklashda xatolik yuz berdi");
+        throw err;
       }
-
-      return {
-        meta: data.meta,
-        data: data.content
-      };
     },
     [],
     25,
@@ -145,11 +150,17 @@ function SmsWarnings() {
     }
   }, []);
 
+  const hasActiveJob = Boolean(activeJob);
+
   useEffect(() => {
     fetchJobProgress();
+  }, [fetchJobProgress]);
+
+  useEffect(() => {
+    if (!hasActiveJob) return;
     const interval = setInterval(fetchJobProgress, 3000);
     return () => clearInterval(interval);
-  }, [fetchJobProgress]);
+  }, [hasActiveJob, fetchJobProgress]);
 
   // ─── Handlers ───────────────────────────────────────────────
   const handleApplyFilters = () => {
@@ -177,6 +188,9 @@ function SmsWarnings() {
       });
       toast.success(data.message || 'SMS yuborish muvaffaqiyatli yakunlandi!');
       refreshData();
+      if (activeTab === 'ORGANIZATION_DEBT') {
+        fetchJobProgress();
+      }
     } catch (error: any) {
       toast.error(error?.response?.data?.message || 'Fayl yuklashda xatolik yuz berdi');
     } finally {

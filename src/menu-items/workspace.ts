@@ -251,14 +251,14 @@ const billing: MenuItem = {
       url: '/billing/blanks',
       icon: icons.DocumentScannerOutlined,
       breadcrumbs: false,
-      allowedRoles: ['admin', 'billing', 'jurist']
+      allowedRoles: ['admin', 'billing', 'yurist']
     },
     {
       id: 'jurist',
       title: 'Yurist',
       type: 'collapse',
       icon: icons.BookIcon,
-      allowedRoles: ['admin', 'jurist'],
+      allowedRoles: ['admin', 'yurist'],
       children: [
         {
           id: 'qarzdorAbonentlar',
@@ -267,7 +267,7 @@ const billing: MenuItem = {
           url: '/jurist/qarzdorAbonentlar',
           icon: icons.TrendingDownIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist']
+          allowedRoles: ['admin', 'yurist']
         },
         {
           id: 'warningLetters',
@@ -276,7 +276,7 @@ const billing: MenuItem = {
           url: '/jurist/warningLetter',
           icon: icons.MailIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist']
+          allowedRoles: ['admin', 'yurist']
         },
         {
           id: 'courtProccesses',
@@ -285,7 +285,7 @@ const billing: MenuItem = {
           url: '/jurist/courtProccesses',
           icon: icons.GavelIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist']
+          allowedRoles: ['admin', 'yurist']
         },
         {
           id: 'importPetition',
@@ -294,7 +294,7 @@ const billing: MenuItem = {
           url: '/jurist/importPetition',
           icon: icons.FileDownloadOutlinedIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist']
+          allowedRoles: ['admin', 'yurist']
         },
         {
           id: 'courtNote',
@@ -303,14 +303,14 @@ const billing: MenuItem = {
           url: '/jurist/courtNote',
           icon: icons.EditNoteIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist']
+          allowedRoles: ['admin', 'yurist']
         },
         {
           id: 'courtInvoices',
           title: 'Sud harajatlari',
           type: 'item',
           breadcrumbs: false,
-          allowedRoles: ['admin', 'jurist'],
+          allowedRoles: ['admin', 'yurist'],
           url: '/jurist/courtInvoices',
           icon: icons.ReceiptOutlined
         }

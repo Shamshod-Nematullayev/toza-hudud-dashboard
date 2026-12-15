@@ -10,7 +10,6 @@ import api from 'utils/api';
 import { AutoMobile } from 'views/gpsMonitoring/VisitGrafikPage/useVisitGrafikStore';
 import { create } from 'zustand';
 import type { LatLngPoint } from 'services/abonentLocation';
-import { isMahallaBlockedForPetition, BLOCKED_MAHALLA_PETITION_MESSAGE } from 'store/constant';
 
 export interface dhjRow {
   id: number;
@@ -865,15 +864,6 @@ export const useStore = create<StoreState>((set, get) => ({
         setShowPrintSection
       } = get();
       const { setIsLoading } = useLoaderStore.getState();
-
-      if (
-        isMahallaBlockedForPetition(abonentData?.mahallaId) ||
-        (aktType === 'dvaynik' && isMahallaBlockedForPetition(abonentData2?.mahallaId)) ||
-        (aktType === 'yashovchi_kuchirish' && isMahallaBlockedForPetition(abonentData2?.mahallaId))
-      ) {
-        toast.error(BLOCKED_MAHALLA_PETITION_MESSAGE);
-        return;
-      }
 
       // DHJ jadvali va tariflar to'liq yuklanganligini qat'iy tekshirish
       if (!abonentData?.id || get().dhjResidentId !== abonentData.id || !get().isDhjFullyLoaded) {

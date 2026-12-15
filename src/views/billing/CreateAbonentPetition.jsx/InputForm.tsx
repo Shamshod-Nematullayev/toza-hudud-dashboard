@@ -76,7 +76,7 @@ import {
   validateKuchirish
 } from './useStore';
 import AccountNumberInput from 'ui-component/AccountNumberInput';
-import { documentTypes, isMahallaBlockedForPetition, BLOCKED_MAHALLA_PETITION_MESSAGE } from 'store/constant';
+import { documentTypes } from 'store/constant';
 import { InhabitantTransferFields } from './InhabitantTransfer';
 import GpsLocationField from './GpsLocationField';
 import { TourHelpButton } from 'ui-component/tour';
@@ -412,12 +412,6 @@ export default function InputForm({ onStartTour }: InputFormProps) {
     setAbonentCardOpenState(true);
   };
 
-  // Tekshiruv holati
-  const isBlockedMahalla =
-    isMahallaBlockedForPetition(abonentData?.mahallaId) ||
-    (aktType === 'dvaynik' && isMahallaBlockedForPetition(abonentData2?.mahallaId)) ||
-    (aktType === 'yashovchi_kuchirish' && isMahallaBlockedForPetition(abonentData2?.mahallaId));
-
   // DHJ jadvali va tariflar tekshiruvi
   const isDhjReady =
     !abonentData.id ||
@@ -431,7 +425,6 @@ export default function InputForm({ onStartTour }: InputFormProps) {
   const isTariffReady = hisoblandiJadval.length > 0;
 
   const isCreateDisabled =
-    isBlockedMahalla ||
     !abonentData.accountNumber ||
     !aktType ||
     !isTariffReady ||
@@ -448,8 +441,6 @@ export default function InputForm({ onStartTour }: InputFormProps) {
       (!transferDebitorAmount || Number(transferDebitorAmount) <= 0 || transferCreditors.length === 0 || !isAmountBalanced || !transferComment.trim()));
 
   const getCreateDisabledReason = (): string => {
-    if (isBlockedMahalla)
-      return BLOCKED_MAHALLA_PETITION_MESSAGE;
     if (isGlobalAbonent)
       return t("Boshqa tashkilot abonenti uchun ariza shakllantirish mumkin emas (faqat ma'lumot uchun ko'rish va chop etish mumkin)");
     if (aktType === 'dvaynik' && isGlobalAbonent2) return t('Ikkilamchi abonent boshqa tashkilotga tegishli');
@@ -1618,11 +1609,6 @@ export default function InputForm({ onStartTour }: InputFormProps) {
           </Stack>
         ) : (
           <>
-            {isBlockedMahalla && (
-              <Alert severity="error" sx={{ mb: 1.5, fontSize: '13px', fontWeight: 600 }}>
-                {BLOCKED_MAHALLA_PETITION_MESSAGE}
-              </Alert>
-            )}
             {abonentData.id > 0 && dhjError && !isDhjLoading && (
               <Alert
                 severity="error"

@@ -16,7 +16,7 @@ export interface MenuItem {
   icon?: any;
   breadcrumbs?: boolean;
   children?: MenuItem[];
-  allowedRoles?: ('admin' | 'billing' | 'stm' | 'jurist' | 'gps' | 'product_admin' | 'rahbar' | 'dispatcher' | 'murojaat_nazoratchi')[];
+  allowedRoles?: ('admin' | 'billing' | 'stm' | 'yurist' | 'gps' | 'product_admin' | 'rahbar' | 'dispatcher' | 'murojaat_nazoratchi')[];
   caption?: string;
 }
 
