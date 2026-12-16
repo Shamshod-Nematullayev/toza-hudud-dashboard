@@ -317,6 +317,169 @@ export function getDhjFirstMonth(rows: Pick<dhjRow, 'davr'>[]): Dayjs | null {
   return first;
 }
 
+export interface IDhjInhabitantSegment {
+  from: Dayjs;
+  to: Dayjs;
+  fromLabel: string;
+  toLabel: string;
+  oldCount: number;
+  newCount?: number;
+  months: number;
+}
+
+export interface IDhjInhabitantChangeAnalysis {
+  segments: IDhjInhabitantSegment[];
+  hasMidPeriodChange: boolean;
+  hasOldCountChange: boolean;
+  hasNewCountChange: boolean;
+  lastChangeDate: Dayjs | null;
+}
+
+/**
+ * Tanlangan [startDate, endDate] oralig'ida DHJ dagi yashovchilar soni o'rtada o'zgarganini aniqlaydi.
+ * Masalan: 01.2023–06.2024 da 4 kishi, 07.2024–11.2026 da 5 kishi bo'lsa — 2 ta segment qaytaradi.
+ */
+export function analyzeDhjRangeInhabitantChanges(
+  rows: Pick<dhjRow, 'davr' | 'yashovchilar_soni'>[],
+  startDate: Dayjs | null,
+  endDate: Dayjs | null
+): IDhjInhabitantChangeAnalysis {
+  if (!rows?.length || !startDate?.isValid() || !endDate?.isValid()) {
+    return { segments: [], hasMidPeriodChange: false, hasOldCountChange: false, hasNewCountChange: false, lastChangeDate: null };
+  }
+
+  const fromMonth = dayjs(
+    new Date(startDate.year(), startDate.date() > 15 ? startDate.month() + 1 : startDate.month(), 1)
+  );
+  const toMonth = dayjs(
+    new Date(endDate.year(), endDate.date() > 15 ? endDate.month() : endDate.month() - 1, 1)
+  );
+
+  if (fromMonth.isAfter(toMonth, 'month')) {
+    return { segments: [], hasMidPeriodChange: false, hasOldCountChange: false, hasNewCountChange: false, lastChangeDate: null };
+  }
+
+  const inRange = rows
+    .map((r) => ({ month: davrToMonth(r.davr), count: Number(r.yashovchilar_soni) || 0 }))
+    .filter((item): item is { month: Dayjs; count: number } => Boolean(item.month))
+    .filter((item) => !item.month.isBefore(fromMonth, 'month') && !item.month.isAfter(toMonth, 'month'))
+    .sort((a, b) => a.month.valueOf() - b.month.valueOf());
+
+  const segments: IDhjInhabitantSegment[] = [];
+  for (const item of inRange) {
+    const prev = segments[segments.length - 1];
+    if (prev && prev.oldCount === item.count) {
+      prev.to = item.month;
+      prev.toLabel = item.month.format('MM.YYYY');
+      prev.months += 1;
+    } else {
+      segments.push({
+        from: item.month,
+        to: item.month,
+        fromLabel: item.month.format('MM.YYYY'),
+        toLabel: item.month.format('MM.YYYY'),
+        oldCount: item.count,
+        months: 1
+      });
+    }
+  }
+
+  const distinctOld = new Set(segments.map((s) => s.oldCount));
+  const hasOldCountChange = distinctOld.size > 1;
+  return {
+    segments,
+    hasMidPeriodChange: segments.length > 1 && hasOldCountChange,
+    hasOldCountChange,
+    hasNewCountChange: false,
+    lastChangeDate: segments.length > 1 ? segments[segments.length - 1].from : null
+  };
+}
+
+/**
+ * Qayta hisob davrlari (recalculationPeriods) bo'yicha DHJ dagi asl va yangi yashovchilar soni
+ * kesimida segmentlarni hisoblaydi (operator, admin audit va chop etiladigan hujjat uchun).
+ */
+export function analyzeDhjPeriodsInhabitantChanges(
+  rows: Pick<dhjRow, 'davr' | 'yashovchilar_soni'>[],
+  periods: any[]
+): IDhjInhabitantChangeAnalysis {
+  if (!rows?.length || !periods?.length) {
+    return { segments: [], hasMidPeriodChange: false, hasOldCountChange: false, hasNewCountChange: false, lastChangeDate: null };
+  }
+
+  const marksByMonth = new Map<string, { count?: number; delta: number }[]>();
+  for (const period of periods) {
+    const range = periodMonthRange(period);
+    if (!range) continue;
+    const periodDelta =
+      period.yashovchiDelta !== undefined && period.yashovchiDelta !== null
+        ? Number(period.yashovchiDelta)
+        : period.periodType === 'debitor'
+          ? 1
+          : -1;
+    for (let m = range.from; !m.isAfter(range.to, 'month'); m = m.add(1, 'month')) {
+      const key = m.format('M.YYYY');
+      marksByMonth.set(key, [
+        ...(marksByMonth.get(key) || []),
+        {
+          count: period.yashovchilar_soni !== undefined && period.yashovchilar_soni !== null ? Number(period.yashovchilar_soni) : undefined,
+          delta: periodDelta
+        }
+      ]);
+    }
+  }
+
+  const covered = rows
+    .map((r) => {
+      const month = davrToMonth(r.davr);
+      if (!month) return null;
+      const marks = marksByMonth.get(month.format('M.YYYY'));
+      if (!marks || marks.length === 0) return null;
+      const oldCount = Number(r.yashovchilar_soni) || 0;
+      const absoluteMark = marks.find((m) => m.count !== undefined);
+      const newCount =
+        absoluteMark !== undefined
+          ? absoluteMark.count!
+          : Math.max(0, oldCount + marks.reduce((acc, m) => acc + m.delta, 0));
+      return { month, oldCount, newCount };
+    })
+    .filter((item): item is { month: Dayjs; oldCount: number; newCount: number } => Boolean(item))
+    .sort((a, b) => a.month.valueOf() - b.month.valueOf());
+
+  const segments: IDhjInhabitantSegment[] = [];
+  for (const item of covered) {
+    const prev = segments[segments.length - 1];
+    if (prev && prev.oldCount === item.oldCount && prev.newCount === item.newCount) {
+      prev.to = item.month;
+      prev.toLabel = item.month.format('MM.YYYY');
+      prev.months += 1;
+    } else {
+      segments.push({
+        from: item.month,
+        to: item.month,
+        fromLabel: item.month.format('MM.YYYY'),
+        toLabel: item.month.format('MM.YYYY'),
+        oldCount: item.oldCount,
+        newCount: item.newCount,
+        months: 1
+      });
+    }
+  }
+
+  const distinctOld = new Set(segments.map((s) => s.oldCount));
+  const distinctNew = new Set(segments.map((s) => s.newCount));
+  const hasOldCountChange = distinctOld.size > 1;
+  const hasNewCountChange = distinctNew.size > 1;
+
+  return {
+    segments,
+    hasMidPeriodChange: segments.length > 1 && (hasOldCountChange || hasNewCountChange),
+    hasOldCountChange,
+    hasNewCountChange,
+    lastChangeDate: segments.length > 1 ? segments[segments.length - 1].from : null
+  };
+}
+
 /** Qayta hisob qilinadigan oxirgi oy: joriy oy hali hisoblanmagan, u yangi yashovchi soni bilan hisoblanadi */
 export function getLastClosedMonth(): Dayjs {
   return dayjs().startOf('month').subtract(1, 'month');

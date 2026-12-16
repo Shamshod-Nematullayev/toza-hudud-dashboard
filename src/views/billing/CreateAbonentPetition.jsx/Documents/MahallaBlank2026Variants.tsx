@@ -2,6 +2,7 @@ import React from 'react';
 import dayjs from 'dayjs';
 import { ResolvedParticipant } from '../participantResolver';
 import { oylar } from '../PrintSection';
+import { IDhjInhabitantSegment } from '../useStore';
 import { B, BlankRow, cyr, MahallaBlank2026Page, ownerRow, vakilRow } from './MahallaDalolatnoma2026';
 import GpsDalolatnoma157 from './GpsDalolatnoma157';
 
@@ -81,15 +82,34 @@ export function buildOdamSoniStages(params: {
   nextCnt?: number;
   recalculationPeriods?: any[];
   bosqichlar?: { from: string; to: string; count: number; hozirgacha?: boolean }[];
+  dhjSegments?: IDhjInhabitantSegment[];
   olderPeriod?: any;
 }): IOdamSoniStage[] {
-  const { currentCnt, nextCnt, recalculationPeriods, bosqichlar, olderPeriod } = params;
+  const { currentCnt, nextCnt, recalculationPeriods, bosqichlar, dhjSegments, olderPeriod } = params;
 
   if (bosqichlar && bosqichlar.length > 0) {
     return bosqichlar.map((b) => ({
       label: b.hozirgacha ? `${b.from} ойидан бошлаб бугунги кунгача` : davr(b.from, b.to),
       count: b.count
     }));
+  }
+
+  // Agar davr o'rtasida DHJ dagi odam soni o'zgargan bo'lsa (masalan 01.2023–06.2024 da 3 kishi, 07.2024 dan 4 kishi)
+  if (dhjSegments && dhjSegments.length > 1) {
+    const lastEnd = (recalculationPeriods || []).reduce<dayjs.Dayjs | null>((max, p) => {
+      const d = dayjs(p?.endDate || p?.to);
+      return d.isValid() && (!max || d.isAfter(max)) ? d : max;
+    }, null);
+    const isUntilToday = !lastEnd || !lastEnd.isValid() || !lastEnd.isBefore(dayjs().startOf('month'));
+
+    return dhjSegments.map((seg, i) => {
+      const isLast = i === dhjSegments.length - 1;
+      const count = isLast && nextCnt !== undefined ? nextCnt : Number(seg.newCount ?? seg.oldCount);
+      return {
+        label: isLast && isUntilToday ? `${seg.fromLabel} ойидан бошлаб бугунги кунгача` : davr(seg.fromLabel, seg.toLabel),
+        count
+      };
+    });
   }
 
   const periods = (recalculationPeriods || []).filter(
@@ -185,8 +205,14 @@ export function OdamSoniBlank2026({
   aniqlanganYashovchiSoni,
   olderPeriod,
   recalculationPeriods,
+  dhjSegments,
   ...props
-}: CommonProps & { aniqlanganYashovchiSoni: number | string; olderPeriod?: any; recalculationPeriods?: any[] }) {
+}: CommonProps & {
+  aniqlanganYashovchiSoni: number | string;
+  olderPeriod?: any;
+  recalculationPeriods?: any[];
+  dhjSegments?: IDhjInhabitantSegment[];
+}) {
   const { ariza, abonentData, vakil, asoslantiruvchi } = props;
   const acc = abonentData?.accountNumber;
   const current = toNum(abonentData?.house?.inhabitantCnt ?? ariza?.current_prescribed_cnt);
@@ -198,6 +224,7 @@ export function OdamSoniBlank2026({
     nextCnt: next,
     recalculationPeriods: recalculationPeriods || ariza?.recalculationPeriods,
     bosqichlar,
+    dhjSegments,
     olderPeriod
   });
 

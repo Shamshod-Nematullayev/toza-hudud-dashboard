@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { lotinga } from 'helpers/lotinKiril';
 import { formatName, oylar, raqamlar } from '../PrintSection';
 import dayjs, { Dayjs } from 'dayjs';
-import { bosqichDavri, IBosqich, IMahalla } from '../useStore';
+import { bosqichDavri, IBosqich, IDhjInhabitantSegment, IMahalla } from '../useStore';
 import useCustomizationStore from 'store/customizationStore';
 import { OdamSoniBlank2026 } from './MahallaBlank2026Variants';
 import fullNameToShortName from 'views/tools/fullNameToShortName';
@@ -30,6 +30,7 @@ function OdamSoni({
   relationFullName,
   participants,
   recalculationPeriods,
+  dhjSegments,
   useMahalla2026Blank = false,
   showTable
 }: {
@@ -48,6 +49,7 @@ function OdamSoni({
   /** Tajriba: dalolatnoma sahifasini 2026-yilgi yangi mahalla blankasida chiqarish */
   useMahalla2026Blank?: boolean;
   recalculationPeriods?: any[];
+  dhjSegments?: IDhjInhabitantSegment[];
   showTable?: boolean;
 }) {
   let { customization, company, user } = useCustomizationStore();
@@ -78,16 +80,34 @@ function OdamSoni({
     return Array.from(map.values()).sort((a, b) => a.date.valueOf() - b.date.valueOf());
   }, [periods]);
 
-  // Bosqichma-bosqich yashovchilar soni (ko'p davrlar uchun)
+  // Bosqichma-bosqich yashovchilar soni (ko'p davrlar yoki DHJ dagi o'zgarishlar uchun)
   const classicStages = useMemo(() => {
-    const current = Number(abonentData?.house?.inhabitantCnt ?? ariza?.current_prescribed_cnt);
-    if (!Number.isFinite(current) || departureGroups.length <= 1) return null;
-
     const lastEnd = periods.reduce<Dayjs | null>((max, p) => {
       const d = dayjs(p.endDate || p.to);
       return d.isValid() && (!max || d.isAfter(max)) ? d : max;
     }, null);
     const isUntilToday = !lastEnd || !lastEnd.isValid() || !lastEnd.isBefore(dayjs().startOf('month'));
+
+    // Agar davr o'rtasida DHJ dagi odam soni o'zgargan bo'lsa (masalan 01.2023–06.2024 da 3 kishi, 07.2024 dan 4 kishi)
+    if (dhjSegments && dhjSegments.length > 1) {
+      return dhjSegments.map((seg, i) => {
+        const isLast = i === dhjSegments.length - 1;
+        const label =
+          isLast && isUntilToday
+            ? `${seg.fromLabel} oyidan boshlab bugungi kungacha`
+            : seg.fromLabel === seg.toLabel
+              ? `${seg.fromLabel} oyi`
+              : `${seg.fromLabel} oyidan ${seg.toLabel} oyigacha`;
+        return {
+          label,
+          count: isLast && aniqlanganYashovchiSoni !== undefined ? aniqlanganYashovchiSoni : Number(seg.newCount ?? seg.oldCount)
+        };
+      });
+    }
+
+    const current = Number(abonentData?.house?.inhabitantCnt ?? ariza?.current_prescribed_cnt);
+    if (!Number.isFinite(current) || departureGroups.length <= 1) return null;
+
     const untilLatin = isUntilToday
       ? 'bugungi kungacha'
       : lastEnd.date() === 1
@@ -115,7 +135,7 @@ function OdamSoni({
       }
     }
     return stages;
-  }, [abonentData, ariza, departureGroups, aniqlanganYashovchiSoni, periods]);
+  }, [abonentData, ariza, departureGroups, aniqlanganYashovchiSoni, periods, dhjSegments]);
 
   // Dinamik mantiqiy o'zgaruvchilar
   const isRelative = !!relation && !!relationFullName;
@@ -167,6 +187,7 @@ function OdamSoni({
           aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
           olderPeriod={olderPeriod}
           recalculationPeriods={periods}
+          dhjSegments={dhjSegments}
           showTable={showTable}
         />
       )}
@@ -232,6 +253,11 @@ function OdamSoni({
                 </tbody>
               </table>
             </>
+          ) : classicStages && classicStages.length > 1 ? (
+            <p>
+              Jami {aniqlanganYashovchiSoni} ({raqamlar[aniqlanganYashovchiSoni] || aniqlanganYashovchiSoni}) nafar shaxs amalda birga
+              istiqomat qilishi aniqlandi.
+            </p>
           ) : departureGroups.length > 1 ? (
             <p>
               Jami {aniqlanganYashovchiSoni} ({raqamlar[aniqlanganYashovchiSoni] || aniqlanganYashovchiSoni}) nafar shaxs amalda birga
@@ -292,7 +318,12 @@ function OdamSoni({
                 ))}{' '}
                 oila a'zolari istiqomat qilib kelganligi aniqlandi.
               </>
-            ) : departureGroups.length > 1 ? (
+            ) : classicStages && classicStages.length > 1 ? (
+            <p>
+              Jami {aniqlanganYashovchiSoni} ({raqamlar[aniqlanganYashovchiSoni] || aniqlanganYashovchiSoni}) nafar shaxs amalda birga
+              istiqomat qilishi aniqlandi.
+            </p>
+          ) : departureGroups.length > 1 ? (
               <>
                 O'rganish natijasida xonadondan{' '}
                 {departureGroups.map((g, i) => (

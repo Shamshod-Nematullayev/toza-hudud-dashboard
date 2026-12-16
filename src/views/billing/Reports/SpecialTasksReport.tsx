@@ -91,6 +91,7 @@ function SpecialTasksReport() {
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
   const [taskType, setTaskType] = useState<string>('all');
+  const [taskScope, setTaskScope] = useState<'current_month' | 'all_time'>('current_month');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -103,7 +104,7 @@ function SpecialTasksReport() {
   const fetchReport = async () => {
     setLoading(true);
     try {
-      const params: any = {};
+      const params: any = { scope: taskScope };
       if (dateFrom) params.dateFrom = dateFrom;
       if (dateTo) params.dateTo = dateTo;
       if (taskType && taskType !== 'all') params.type = taskType;
@@ -124,7 +125,7 @@ function SpecialTasksReport() {
 
   useEffect(() => {
     fetchReport();
-  }, [dateFrom, dateTo, taskType]);
+  }, [dateFrom, dateTo, taskType, taskScope]);
 
   const handleSetToday = () => {
     setDateFrom(todayStr);
@@ -140,6 +141,7 @@ function SpecialTasksReport() {
     setExporting(true);
     try {
       const params = new URLSearchParams();
+      params.append('scope', taskScope);
       if (dateFrom) params.append('dateFrom', dateFrom);
       if (dateTo) params.append('dateTo', dateTo);
       if (taskType && taskType !== 'all') params.append('type', taskType);
@@ -298,7 +300,7 @@ function SpecialTasksReport() {
           </Grid>
 
           {/* Task Type Selector */}
-          <Grid size={{ xs: 12, md: 2 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <FormControl fullWidth size="small">
               <InputLabel id="task-type-select-label">Topshiriq turi</InputLabel>
               <Select
@@ -310,6 +312,22 @@ function SpecialTasksReport() {
                 <MenuItem value="all">Barcha turlar</MenuItem>
                 <MenuItem value="phone">Telefon tekshirish</MenuItem>
                 <MenuItem value="electricity">Elektr mapped</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+
+          {/* Task Scope Selector */}
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <FormControl fullWidth size="small">
+              <InputLabel id="task-scope-select-label">Hisobot davri</InputLabel>
+              <Select
+                labelId="task-scope-select-label"
+                label="Hisobot davri"
+                value={taskScope}
+                onChange={(e) => setTaskScope(e.target.value as 'current_month' | 'all_time')}
+              >
+                <MenuItem value="current_month">Joriy oy (o&apos;tgan oydan qoldiq + shu oy)</MenuItem>
+                <MenuItem value="all_time">Jami o&apos;tgan davrlar (barchasi)</MenuItem>
               </Select>
             </FormControl>
           </Grid>

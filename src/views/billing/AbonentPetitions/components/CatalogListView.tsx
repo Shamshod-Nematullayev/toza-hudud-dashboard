@@ -11,6 +11,7 @@ import {
   TableBody,
   TableCell,
   TableContainer,
+  TableFooter,
   TableHead,
   TableRow,
   Tooltip,
@@ -185,7 +186,15 @@ const CatalogListView: React.FC<CatalogListViewProps> = ({
 
       <TableContainer>
         <Table sx={{ minWidth: 700 }} size="small">
-          <TableHead sx={{ backgroundColor: 'grey.50' }}>
+          <TableHead
+            sx={(theme) => ({
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.04)' : theme.palette.grey[50],
+              '& .MuiTableCell-root': {
+                color: 'text.primary',
+                borderBottomColor: 'divider'
+              }
+            })}
+          >
             <TableRow>
               <TableCell sx={{ fontWeight: 700, py: 1, fontSize: '0.82rem' }}>
                 {t('tableHeaders.documentType', 'Hujjat turi')}
@@ -265,14 +274,14 @@ const CatalogListView: React.FC<CatalogListViewProps> = ({
                   <TableCell sx={{ py: 0.8 }}>
                     <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
                       <Box
-                        sx={{
+                        sx={(theme) => ({
                           p: 0.6,
                           borderRadius: 1.5,
-                          backgroundColor: 'grey.100',
+                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : 'grey.100',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center'
-                        }}
+                        })}
                       >
                         {row.icon}
                       </Box>
@@ -294,12 +303,12 @@ const CatalogListView: React.FC<CatalogListViewProps> = ({
                     <Chip
                       label={row.totalCount}
                       size="small"
-                      sx={{
+                      sx={(theme) => ({
                         fontWeight: 700,
-                        backgroundColor: 'grey.200',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'grey.200',
                         color: 'text.primary',
                         minWidth: 36
-                      }}
+                      })}
                     />
                   </TableCell>
 
@@ -384,9 +393,19 @@ const CatalogListView: React.FC<CatalogListViewProps> = ({
 
           {/* Table Summary Footer */}
           {!isLoading && catalogRows.length > 0 && (
-            <TableHead sx={{ backgroundColor: 'grey.100', borderTop: '2px solid', borderColor: 'divider' }}>
+            <TableFooter
+              sx={(theme) => ({
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : theme.palette.grey[100],
+                borderTop: '2px solid',
+                borderColor: 'divider',
+                '& .MuiTableCell-root': {
+                  color: 'text.primary',
+                  borderBottom: 'none'
+                }
+              })}
+            >
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, py: 1.5 }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: '0.85rem', py: 1.5 }}>
                   {t('tableHeaders.total', 'Jami davr bo‘yicha')}
                 </TableCell>
                 <TableCell align="center">
@@ -414,7 +433,7 @@ const CatalogListView: React.FC<CatalogListViewProps> = ({
                 </TableCell>
                 <TableCell />
               </TableRow>
-            </TableHead>
+            </TableFooter>
           )}
         </Table>
       </TableContainer>

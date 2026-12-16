@@ -46,6 +46,7 @@ export interface IScheduledReportItem {
   paymentPartner: 'ekopay' | 'paynet' | 'both' | 'all';
   groupBy?: 'inspector' | 'mahalla';
   taskType?: 'phone' | 'electricity' | 'both';
+  taskScope?: 'current_month' | 'all_time';
   planSource?: 'hisoblandi' | 'belgilangan';
   chatId: string;
   defaultChatId: string;
@@ -140,6 +141,7 @@ export default function ScheduledReportsPanel({ onClose }: ScheduledReportsPanel
         paymentPartner: item.paymentPartner,
         groupBy: item.groupBy || 'inspector',
         taskType: item.taskType || 'both',
+        taskScope: item.taskScope || 'current_month',
         planSource: item.planSource || 'hisoblandi',
         chatId: item.chatId.trim() || undefined
       });
@@ -166,6 +168,7 @@ export default function ScheduledReportsPanel({ onClose }: ScheduledReportsPanel
         paymentPartner: item.paymentPartner,
         groupBy: item.groupBy || 'inspector',
         taskType: item.taskType || 'both',
+        taskScope: item.taskScope || 'current_month',
         planSource: item.planSource || 'hisoblandi',
         chatId: item.chatId.trim() || undefined
       });
@@ -342,6 +345,28 @@ export default function ScheduledReportsPanel({ onClose }: ScheduledReportsPanel
                               value="electricity"
                               control={<Radio size="small" color="secondary" />}
                               label={<Typography variant="body2" sx={{ fontWeight: 500 }}>Faqat Elektr (ETK)</Typography>}
+                            />
+                          </RadioGroup>
+                        </Box>
+
+                        <Box>
+                          <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                            Hisobot davri:
+                          </Typography>
+                          <RadioGroup
+                            row
+                            value={item.taskScope || 'current_month'}
+                            onChange={(e) => updateReportField(item.reportType, 'taskScope', e.target.value)}
+                          >
+                            <FormControlLabel
+                              value="current_month"
+                              control={<Radio size="small" color="secondary" />}
+                              label={<Typography variant="body2" sx={{ fontWeight: 500 }}>Joriy oyda</Typography>}
+                            />
+                            <FormControlLabel
+                              value="all_time"
+                              control={<Radio size="small" color="secondary" />}
+                              label={<Typography variant="body2" sx={{ fontWeight: 500 }}>Jami o‘tgan davrlarda</Typography>}
                             />
                           </RadioGroup>
                         </Box>

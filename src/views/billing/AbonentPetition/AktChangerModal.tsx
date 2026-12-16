@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -21,7 +22,7 @@ import React, { useEffect, useState } from 'react';
 import useArizaStore from './useStore';
 import FileInputDrop from 'ui-component/FileInputDrop';
 import api from 'utils/api';
-import { Calculate, Image, CloudUpload, InsertDriveFile } from '@mui/icons-material';
+import { Calculate, Image, CloudUpload, InsertDriveFile, WarningAmber } from '@mui/icons-material';
 import {
   useStore,
   buildActDescriptionFromPeriods,
@@ -52,6 +53,25 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
   const [amountWithoutNDS, setAmountWithoutNDS] = useState<number>(0);
   const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState<string>('');
+  const [confirmRecreate, setConfirmRecreate] = useState<{
+    currentActStatus: string;
+    actId?: number | string | null;
+  } | null>(null);
+  const [isRecreating, setIsRecreating] = useState<boolean>(false);
+
+  const getActStatusMeta = (status?: string) => {
+    const normalized = String(status || '').toUpperCase();
+    if (normalized === 'CONFIRMED' || normalized === 'APPROVED') {
+      return { label: 'Tasdiqlangan', color: 'success' as const };
+    }
+    if (normalized === 'CANCELLED' || normalized === 'CONFIRMED_CANCELLED') {
+      return { label: 'Bekor qilingan', color: 'error' as const };
+    }
+    if (normalized === 'REJECTED') {
+      return { label: 'Rad etilgan', color: 'error' as const };
+    }
+    return { label: normalized || "Yangi holatdan o'tgan", color: 'warning' as const };
+  };
 
   useEffect(() => {
     if (ariza?.aktInfo) {
@@ -94,14 +114,15 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const submitAct = async (forceRecreate = false) => {
     if (isContractCancellation && !file && !ariza?.aktInfo?.fileId) {
       toast.error(t('messages.fileRequired', 'Iltimos, PDF fayl yuklang'));
       return;
     }
 
+    if (forceRecreate) {
+      setIsRecreating(true);
+    }
     setIsLoading(true);
     try {
       const formData = new FormData();
@@ -130,13 +151,16 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
 
       formData.append('photos', JSON.stringify(ariza.tempPhotos || []));
       formData.append('actNumber', String(ariza.document_number || ''));
+      if (forceRecreate) {
+        formData.append('forceRecreate', 'true');
+      }
       if (file) {
         formData.append('file', file);
       }
 
       const arizaData = (
         await api.put('/arizalar/change-act/' + ariza._id, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
+          headers: { 'Content-Type': 'multipart/form-data', 'hide-error': true }
         })
       ).data;
 
@@ -154,18 +178,46 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
         } catch (err) {}
       }
 
-      toast.success(t('messages.success', 'Muvaffaqiyatli saqlandi'));
+      setConfirmRecreate(null);
+      toast.success(
+        forceRecreate
+          ? t('recalculationDetailPage.recreatedSuccess', 'Eski akt bekor qilinib, yangi akt kiritildi')
+          : t('messages.success', 'Muvaffaqiyatli saqlandi')
+      );
       onClose();
     } catch (error: any) {
       console.error(error);
-      toast.error(error?.response?.data?.message || t('messages.error', 'Xatolik yuz berdi'));
+      const errData = error?.response?.data;
+      const errMsg = String(errData?.message || '');
+      const isStatusNotEditable =
+        !forceRecreate &&
+        (errData?.code === 'ACT_STATUS_NOT_EDITABLE' || errMsg.includes('ACT.CANNOT-UPDATE-SELECTED-STATUS'));
+
+      if (isStatusNotEditable) {
+        setConfirmRecreate({
+          currentActStatus: errData?.currentActStatus || ariza?.actStatus || ariza?.aktInfo?.actStatus || '',
+          actId: errData?.actId || ariza?.akt_id || ariza?.aktInfo?.id || null
+        });
+        return;
+      }
+
+      toast.error(errData?.message || t('messages.error', 'Xatolik yuz berdi'));
     } finally {
+      setIsRecreating(false);
       setIsLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitAct(false);
+  };
+
+  const recreateStatusMeta = getActStatusMeta(confirmRecreate?.currentActStatus);
+
   return (
-    <Dialog open onClose={onClose} maxWidth={isContractCancellation ? 'md' : 'sm'} fullWidth>
+    <>
+      <Dialog open onClose={onClose} maxWidth={isContractCancellation ? 'md' : 'sm'} fullWidth>
       <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>
           {isDvaynik
@@ -423,6 +475,59 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
         </Button>
       </DialogActions>
     </Dialog>
+
+    <Dialog
+      open={Boolean(confirmRecreate)}
+      onClose={() => !isRecreating && setConfirmRecreate(null)}
+      maxWidth="xs"
+      fullWidth
+    >
+      <DialogTitle sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+        <WarningAmber color="warning" />
+        <span>{t('recalculationDetailPage.recreateActDialogTitle', 'Eski aktni bekor qilish')}</span>
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={1.5}>
+          {confirmRecreate?.actId && (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <Typography variant="body2" color="text.secondary">
+                Joriy akt: <strong>#{confirmRecreate.actId}</strong>
+              </Typography>
+              <Chip
+                size="small"
+                label={recreateStatusMeta.label}
+                color={recreateStatusMeta.color}
+                variant="outlined"
+                sx={{ fontWeight: 600 }}
+              />
+            </Stack>
+          )}
+          <Alert severity="warning" variant="outlined" sx={{ borderRadius: 1.5 }}>
+            <Typography variant="body2" sx={{ color: 'text.primary', lineHeight: 1.5 }}>
+              Ariza yangi holatdan o&apos;tgan (tasdiqlangan yoki bekor qilingan holatda turibdi). Eski aktni bekor qilib,
+              yangitdan akt kiritaymi?
+            </Typography>
+          </Alert>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button onClick={() => setConfirmRecreate(null)} color="inherit" disabled={isRecreating}>
+          {t('tableActions.cancel', "Yo'q, bekor qilish")}
+        </Button>
+        <Button
+          variant="contained"
+          color="warning"
+          disabled={isRecreating}
+          startIcon={isRecreating ? <CircularProgress size={16} color="inherit" /> : undefined}
+          onClick={() => submitAct(true)}
+        >
+          {isRecreating
+            ? t('recalculationDetailPage.recreating', 'Kiritilmoqda...')
+            : t('recalculationDetailPage.confirmRecreate', 'Ha, qayta kiritish')}
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </>
   );
 }
 

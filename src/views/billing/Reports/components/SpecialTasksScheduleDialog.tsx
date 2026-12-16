@@ -43,6 +43,7 @@ interface IScheduleState {
   enabled: boolean;
   times: string[];
   taskType: 'both' | 'phone' | 'electricity';
+  taskScope: 'current_month' | 'all_time';
   chatId: string;
 }
 
@@ -66,6 +67,7 @@ export default function SpecialTasksScheduleDialog({
     enabled: false,
     times: ['09:00', '13:00', '17:00', '20:00'],
     taskType: 'both',
+    taskScope: 'current_month',
     chatId: ''
   });
 
@@ -74,6 +76,7 @@ export default function SpecialTasksScheduleDialog({
     enabled: false,
     times: ['09:00', '18:00'],
     taskType: 'both',
+    taskScope: 'current_month',
     chatId: ''
   });
 
@@ -94,6 +97,7 @@ export default function SpecialTasksScheduleDialog({
             enabled: !!dailyItem.enabled,
             times: Array.isArray(dailyItem.times) && dailyItem.times.length > 0 ? dailyItem.times : ['09:00', '13:00', '17:00', '20:00'],
             taskType: dailyItem.taskType || 'both',
+            taskScope: dailyItem.taskScope === 'all_time' ? 'all_time' : 'current_month',
             chatId: dailyItem.chatId || ''
           });
         }
@@ -104,6 +108,7 @@ export default function SpecialTasksScheduleDialog({
             enabled: !!totalItem.enabled,
             times: Array.isArray(totalItem.times) && totalItem.times.length > 0 ? totalItem.times : ['09:00', '18:00'],
             taskType: totalItem.taskType || 'both',
+            taskScope: totalItem.taskScope === 'all_time' ? 'all_time' : 'current_month',
             chatId: totalItem.chatId || ''
           });
         }
@@ -145,6 +150,7 @@ export default function SpecialTasksScheduleDialog({
         enabled: currentState.enabled,
         times: currentState.times,
         taskType: currentState.taskType,
+        taskScope: currentState.taskScope,
         chatId: currentState.chatId || undefined
       });
 
@@ -167,6 +173,7 @@ export default function SpecialTasksScheduleDialog({
     try {
       const res = await api.post(`/reports/schedules/${currentReportType}/test-send`, {
         taskType: currentState.taskType,
+        taskScope: currentState.taskScope,
         chatId: currentState.chatId || undefined
       });
 
@@ -337,6 +344,29 @@ export default function SpecialTasksScheduleDialog({
                   value="electricity"
                   control={<Radio size="small" color="secondary" />}
                   label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Faqat Elektr (ETK)</Typography>}
+                />
+              </RadioGroup>
+            </Box>
+
+            {/* Hisobot davri */}
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}>
+                Hisobot davri:
+              </Typography>
+              <RadioGroup
+                row
+                value={currentState.taskScope}
+                onChange={(e) => setCurrentState((prev) => ({ ...prev, taskScope: e.target.value as 'current_month' | 'all_time' }))}
+              >
+                <FormControlLabel
+                  value="current_month"
+                  control={<Radio size="small" color="secondary" />}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Joriy oyda</Typography>}
+                />
+                <FormControlLabel
+                  value="all_time"
+                  control={<Radio size="small" color="secondary" />}
+                  label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Jami o‘tgan davrlarda</Typography>}
                 />
               </RadioGroup>
             </Box>

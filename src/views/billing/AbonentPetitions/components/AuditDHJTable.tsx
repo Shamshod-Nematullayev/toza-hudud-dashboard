@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
+  AlertTitle,
   Box,
   Card,
   Chip,
@@ -20,13 +22,18 @@ import {
   FilterAltOutlined,
   CheckCircleOutline,
   CompareArrowsOutlined,
-  InfoOutlined
+  InfoOutlined,
+  WarningAmberOutlined
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import dayjs, { Dayjs } from 'dayjs';
 import api from 'utils/api';
 import { colors } from 'store/constant';
-import { davrToMonth, periodMonthRange } from '../../CreateAbonentPetition.jsx/useStore';
+import {
+  analyzeDhjPeriodsInhabitantChanges,
+  davrToMonth,
+  periodMonthRange
+} from '../../CreateAbonentPetition.jsx/useStore';
 import { useTariff } from 'hooks/useTariff';
 
 interface AuditDHJTableProps {
@@ -352,6 +359,11 @@ export const AuditDHJTable: React.FC<AuditDHJTableProps> = ({
     return rawDhjRows.filter((r) => monthMarks(r.davr).length > 0).length;
   }, [rawDhjRows, marksByMonth]);
 
+  const midPeriodAnalysis = useMemo(() => {
+    if (ariza?.document_type === 'gps' || !rawDhjRows.length || !periods.length) return null;
+    return analyzeDhjPeriodsInhabitantChanges(rawDhjRows, periods);
+  }, [ariza?.document_type, rawDhjRows, periods]);
+
   const columns: GridColDef[] = [
     {
       field: 'davr',
@@ -648,6 +660,40 @@ export const AuditDHJTable: React.FC<AuditDHJTableProps> = ({
       <Typography variant="caption" color="text.secondary">
         Quyidagi jadvalda har bir oydagi rasmiy harakatlar, qayta hisob natijasida o‘zgargan yashovchilar soni va tafovut aks ettirilgan:
       </Typography>
+
+      {/* Mid-period DHJ inhabitant count change warning for Admin / Auditor */}
+      {midPeriodAnalysis?.hasMidPeriodChange && (
+        <Alert
+          severity="warning"
+          variant="outlined"
+          icon={<WarningAmberOutlined />}
+          sx={{
+            borderRadius: 2,
+            borderWidth: 1.5,
+            bgcolor: theme.palette.mode === 'dark' ? 'rgba(237, 108, 2, 0.08)' : 'rgba(255, 167, 38, 0.08)'
+          }}
+        >
+          <AlertTitle sx={{ fontWeight: 800, fontSize: '0.85rem', mb: 0.5 }}>
+            Diqqat! Qayta hisob davri o‘rtasida DHJ dagi odam soni o‘zgargan
+          </AlertTitle>
+          <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, mb: 0.75 }}>
+            {midPeriodAnalysis.segments.map((seg, idx) => (
+              <Chip
+                key={idx}
+                size="small"
+                color="warning"
+                variant="filled"
+                label={`${seg.fromLabel === seg.toLabel ? seg.fromLabel : `${seg.fromLabel}–${seg.toLabel}`} (${seg.months} oy): ${seg.oldCount} → ${seg.newCount} kishi`}
+                sx={{ fontWeight: 700, fontSize: '0.75rem' }}
+              />
+            ))}
+          </Stack>
+          <Typography variant="caption" sx={{ color: 'text.primary', display: 'block', lineHeight: 1.4 }}>
+            Operator odam soni o‘zgargan davrdan emas, abonent ochilgan yoki oldingi davrdan boshlab hisoblagan bo‘lishi mumkin. Ariza
+            hujjatidagi davr va kishi sonini quyidagi DHJ jadvali bilan solishtirib tekshiring!
+          </Typography>
+        </Alert>
+      )}
 
       {/* Main Table Container */}
       <Box

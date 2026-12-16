@@ -48,7 +48,13 @@ import Viza from './Documents/Viza';
 import YashovchiKuchirish from './Documents/YashovchiKuchirish';
 import CancelContract from './Documents/CancelContract';
 import PrintSectionMonayTransferAriza from '../MonayTransfer/PrintSectionMonayTransferAriza';
-import { buildAutoAsoslantiruvchi, familyRelations, getCleanAsoslantiruvchi } from './useStore';
+import {
+  analyzeDhjPeriodsInhabitantChanges,
+  buildAutoAsoslantiruvchi,
+  familyRelations,
+  getCleanAsoslantiruvchi,
+  useStore as useCreateArizaStore
+} from './useStore';
 import ManageActTypesDialog from './ManageActTypesDialog';
 import { MAHALLA_2026_ACT_TYPE_KEY, MAHALLA_2026_DOCUMENT_TYPES } from './Documents/MahallaDalolatnoma2026';
 import { ActTypeItem, resolveParticipants, ResolvedParticipant } from './participantResolver';
@@ -100,6 +106,61 @@ const DocumentRenderer = ({
   showTable
 }: any) => {
   const [photos, setPhotos] = useState<string[]>([]);
+  const [dhjRows, setDhjRows] = useState<{ davr: string; yashovchilar_soni: number }[]>([]);
+
+  const effectivePeriods = useMemo(
+    () => (recalculationPeriods?.length ? recalculationPeriods : ariza?.recalculationPeriods || []),
+    [recalculationPeriods, ariza?.recalculationPeriods]
+  );
+
+  // Odam soni arizasida davr o'rtasida DHJ dagi odam soni o'zgargan bo'lsa, hujjatda aniq davrlar ko'rinishi uchun
+  useEffect(() => {
+    if (ariza?.document_type !== 'odam_soni' || ariza?.bosqichlar?.length || !effectivePeriods.length) {
+      setDhjRows([]);
+      return;
+    }
+    const residentId = abonentData?.id || ariza?.abonentId;
+    if (!residentId) {
+      setDhjRows([]);
+      return;
+    }
+
+    const storeState = useCreateArizaStore.getState();
+    if (storeState.dhjResidentId === residentId && storeState.rowsDhjTable?.length) {
+      setDhjRows(storeState.rowsDhjTable);
+      return;
+    }
+
+    let cancelled = false;
+    api
+      .get('/billing/get-abonent-dxj-by-id', {
+        params: { residentId },
+        headers: { 'hide-error': true }
+      })
+      .then((res) => {
+        if (cancelled) return;
+        const rows = (res.data?.rows || []).map((r: any) => ({
+          davr: r.period,
+          yashovchilar_soni: Number(r.inhabitantCount || r.yashovchilar_soni || 0)
+        }));
+        setDhjRows(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setDhjRows([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ariza?.document_type, ariza?.bosqichlar?.length, ariza?.abonentId, abonentData?.id, effectivePeriods.length]);
+
+  const dhjSegments = useMemo(() => {
+    if (ariza?.document_type !== 'odam_soni' || ariza?.bosqichlar?.length || !dhjRows.length || !effectivePeriods.length) {
+      return undefined;
+    }
+    const analysis = analyzeDhjPeriodsInhabitantChanges(dhjRows, effectivePeriods);
+    return analysis.hasNewCountChange && analysis.segments.length > 1 ? analysis.segments : undefined;
+  }, [ariza?.document_type, ariza?.bosqichlar?.length, dhjRows, effectivePeriods]);
 
   useEffect(() => {
     if (ariza.photos?.length) {
@@ -156,6 +217,7 @@ const DocumentRenderer = ({
           documentType="odam_soni"
           relation={vakil.relation}
           relationFullName={vakil.fullName}
+          dhjSegments={dhjSegments}
           useMahalla2026Blank={useMahalla2026Blank}
         />
       );

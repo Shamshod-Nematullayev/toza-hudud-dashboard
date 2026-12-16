@@ -1,20 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs';
 import 'dayjs/locale/uz-latn';
 import {
+  Alert,
+  Box,
+  Chip,
   Grid,
   Button,
   Tooltip,
   Typography,
   Stack,
-  Paper,
-  Divider
+  Paper
 } from '@mui/material';
 
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import { getDhjFirstMonth, useStore } from '../../views/billing/CreateAbonentPetition.jsx/useStore.js';
+import {
+  analyzeDhjPeriodsInhabitantChanges,
+  analyzeDhjRangeInhabitantChanges,
+  getDhjFirstMonth,
+  useStore
+} from '../../views/billing/CreateAbonentPetition.jsx/useStore.js';
 import { toast } from 'react-toastify';
 import api from 'utils/api.js';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +56,16 @@ function RecalculatorAbonent() {
   const [withQQS, setWithQQS] = useState(0);
   const [startDate, setStartDate] = useState<dayjs.Dayjs | null>(null);
   const [endDate, setEndDate] = useState<dayjs.Dayjs | null>(dayjs().startOf('month'));
+
+  const rangeChangeAnalysis = useMemo(() => {
+    if (aktType === 'gps' || !isDhjReady) return null;
+    return analyzeDhjRangeInhabitantChanges(rowsDhjTable, startDate, endDate);
+  }, [aktType, isDhjReady, rowsDhjTable, startDate, endDate]);
+
+  const addedPeriodsAnalysis = useMemo(() => {
+    if (aktType === 'gps' || !isDhjReady || !recalculationPeriods.length) return null;
+    return analyzeDhjPeriodsInhabitantChanges(rowsDhjTable, recalculationPeriods);
+  }, [aktType, isDhjReady, rowsDhjTable, recalculationPeriods]);
 
   // DHJ da yo'q davrni (abonent ochilishidan oldingi) qayta hisoblab bo'lmaydi: masalan abonent 01.05.2026 da ochilgan,
   // o'lim guvohnomasi esa 01.02.2026 ga — eng erta sana 01.05.2026, undan oldingisi xato bo'lib turadi
@@ -410,6 +427,87 @@ function RecalculatorAbonent() {
           </Paper>
         </Grid>
       </Grid>
+
+      {rangeChangeAnalysis?.hasMidPeriodChange && (
+        <Alert
+          severity="warning"
+          variant="outlined"
+          sx={{
+            mt: 1,
+            py: 0.5,
+            borderRadius: 1.5,
+            '& .MuiAlert-message': { width: '100%' }
+          }}
+        >
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between' }}
+          >
+            <Box>
+              <Typography variant="caption" sx={{ fontWeight: 800, display: 'block', color: 'warning.dark' }}>
+                Diqqat! Tanlangan davr o&apos;rtasida DHJ dagi odam soni o&apos;zgargan:
+              </Typography>
+              <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5, my: 0.5 }}>
+                {rangeChangeAnalysis.segments.map((seg, idx) => (
+                  <Chip
+                    key={idx}
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                    label={`${seg.fromLabel === seg.toLabel ? seg.fromLabel : `${seg.fromLabel}–${seg.toLabel}`}: ${seg.oldCount} kishi (${seg.months} oy)`}
+                    sx={{ height: 22, fontSize: '11px', fontWeight: 700 }}
+                  />
+                ))}
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>
+                Abonent ochilgan davrdan emas, aynan odam soni o&apos;zgargan davrdan hisoblash yoki «Ko&apos;p bosqichli» rejimdan foydalanish
+                tavsiya etiladi.
+              </Typography>
+            </Box>
+            {rangeChangeAnalysis.lastChangeDate && (
+              <Button
+                size="small"
+                variant="contained"
+                color="warning"
+                onClick={() => setStartDate(rangeChangeAnalysis.lastChangeDate)}
+                sx={{ flexShrink: 0, textTransform: 'none', fontWeight: 700, fontSize: '11px', boxShadow: 'none' }}
+              >
+                O&apos;zgargan davrdan boshlash ({rangeChangeAnalysis.lastChangeDate.format('MM.YYYY')})
+              </Button>
+            )}
+          </Stack>
+        </Alert>
+      )}
+
+      {!rangeChangeAnalysis?.hasMidPeriodChange && addedPeriodsAnalysis?.hasMidPeriodChange && (
+        <Alert
+          severity="warning"
+          variant="outlined"
+          sx={{
+            mt: 1,
+            py: 0.5,
+            borderRadius: 1.5,
+            '& .MuiAlert-message': { width: '100%' }
+          }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 800, display: 'block', color: 'warning.dark', mb: 0.5 }}>
+            Kiritilgan qayta hisob davri o&apos;rtasida DHJ dagi odam soni turlicha:
+          </Typography>
+          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+            {addedPeriodsAnalysis.segments.map((seg, idx) => (
+              <Chip
+                key={idx}
+                size="small"
+                color="warning"
+                variant="outlined"
+                label={`${seg.fromLabel === seg.toLabel ? seg.fromLabel : `${seg.fromLabel}–${seg.toLabel}`}: ${seg.oldCount} → ${seg.newCount} kishi (${seg.months} oy)`}
+                sx={{ height: 22, fontSize: '11px', fontWeight: 700 }}
+              />
+            ))}
+          </Stack>
+        </Alert>
+      )}
     </Paper>
   );
 }

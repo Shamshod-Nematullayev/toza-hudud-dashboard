@@ -42,6 +42,7 @@ export default function SpecialTasksTelegramDialog({
 
   const [reportBy, setReportBy] = useState<'byInspector' | 'byMahalla'>('byInspector');
   const [taskType, setTaskType] = useState<'both' | 'phone' | 'electricity'>('both');
+  const [taskScope, setTaskScope] = useState<'current_month' | 'all_time'>('current_month');
   const [chatId, setChatId] = useState('');
   const [deleteLastReport, setDeleteLastReport] = useState(true);
   const [sending, setSending] = useState(false);
@@ -52,6 +53,7 @@ export default function SpecialTasksTelegramDialog({
       const res = await api.post('/reports/special-tasks/send-telegram', {
         reportBy,
         taskType,
+        taskScope,
         chatId: chatId || undefined,
         deleteLastReport
       });
@@ -192,10 +194,38 @@ export default function SpecialTasksTelegramDialog({
             </RadioGroup>
           </Box>
 
-          {/* 3. Telegram guruh tanlash */}
+          {/* 3. Hisobot davri */}
           <Box>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}>
-              3. Yuboriladigan Telegram guruh:
+              3. Hisobot davri:
+            </Typography>
+            <RadioGroup
+              row
+              value={taskScope}
+              onChange={(e) => setTaskScope(e.target.value as 'current_month' | 'all_time')}
+            >
+              <FormControlLabel
+                value="current_month"
+                control={<Radio size="small" color="secondary" />}
+                label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Joriy oyda</Typography>}
+              />
+              <FormControlLabel
+                value="all_time"
+                control={<Radio size="small" color="secondary" />}
+                label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Jami o&apos;tgan davrlarda</Typography>}
+              />
+            </RadioGroup>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
+              {taskScope === 'current_month'
+                ? 'Shu oyda berilgan + o‘tgan oydan bajarilmay qolgan topshiriqlar va shu oyda bajarilganlar ko‘rsatiladi'
+                : 'Barcha o‘tgan davrlardagi jami berilgan va jami bajarilgan topshiriqlar ko‘rsatiladi'}
+            </Typography>
+          </Box>
+
+          {/* 4. Telegram guruh tanlash */}
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}>
+              4. Yuboriladigan Telegram guruh:
             </Typography>
             <TelegramGroupSelect
               value={chatId}
