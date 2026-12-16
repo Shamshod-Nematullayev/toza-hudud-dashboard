@@ -142,24 +142,44 @@ export function MahallaBlank2026Page({
   const name1 = cyr(abonentData?.fullName);
   const hasTable = showTable !== false && Array.isArray(rows) && rows.length > 0;
 
-  // Ishtirokchilar: blankadagi rollarga joylash; qolganlari "... лар иштирокида" qatoriga
+  // Ishtirokchilar: faol ishtirokchilar dinamik ravishda chiqadi (fuqaroning joyi pastda QR yonida alohida)
   const active = participants.filter((p) => !p.isExcluded);
-  const usedIds = new Set<string>();
-  const roleName = (ids: string[]) => {
-    const p = active.find((x) => ids.includes(x.id));
-    if (p) usedIds.add(p.id);
-    return p?.name || '';
-  };
-  const roles = getMahalla2026Roles(isCancelContract).map((r) => ({ ...r, name: roleName(r.ids) }));
   const korxonaTitle = `“${cyr(companyName) || 'корхона номи'}” ходими`;
+  const isFuqaro = (p: ResolvedParticipant) => p.id === 'fuqaro' || p.key === 'fuqaro';
+  const fuqaroParticipant = participants.find(isFuqaro);
+  const isFuqaroExcluded = Boolean(fuqaroParticipant?.isExcluded);
+  const showFuqaro = !isCancelContract && !isFuqaroExcluded;
 
-  // Mahalla raisi va mas'ullar blankada har doim lavozim sifatida turadi
-  const isExcludedRole = (ids: string[]) =>
-    ids.length > 0 && ids.some((id) => participants.some((p) => p.id === id && p.isExcluded));
-
-  const signers = roles
-    .filter((r) => !isExcludedRole(r.ids))
-    .map((r) => (r.id === 'korxona' ? { ...r, title: korxonaTitle } : r));
+  const signers =
+    participants.length > 0
+      ? active
+          .filter((p) => !isFuqaro(p))
+          .map((p) => {
+            const isKorxona = p.key === 'billing_staff' || p.id === 'billing_staff';
+            const isRahbar = p.key === 'rahbar' || p.id === 'rahbar';
+            const isPrimaryRais = p.id === 'mahalla_raisi';
+            const rawTitle = (p.position || p.label || '').replace(/:$/, '').trim();
+            const labelTitle = (p.label || p.position || '').replace(/:$/, '').trim();
+            const title = isKorxona
+              ? korxonaTitle
+              : isPrimaryRais
+                ? 'МФЙ раиси'
+                : cyr(p.id === 'mahalla2_raisi' || isRahbar ? labelTitle : rawTitle || labelTitle);
+            return {
+              id: p.id,
+              title,
+              name: p.name || '',
+              isRais: isPrimaryRais,
+              isCompanyRole: isKorxona || isRahbar
+            };
+          })
+      : getMahalla2026Roles(isCancelContract).map((r) => ({
+          id: r.id,
+          title: r.id === 'korxona' ? korxonaTitle : r.title,
+          name: '',
+          isRais: r.id === 'rais',
+          isCompanyRole: r.id === 'korxona'
+        }));
 
   const day = date.getDate();
   const month = kirillga(oylar[date.getMonth()]);
@@ -206,20 +226,17 @@ export function MahallaBlank2026Page({
         </span>
       </div>
 
-      {/* Ishtirokchilar: Mahalla dalolatnomalarida belgilangan 5 kishi ishtirok etadi */}
+      {/* Ishtirokchilar: tanlangan faol ishtirokchilar dinamik chiqadi (fuqaro pastda alohida) */}
       <p style={{ textIndent: 40, margin: '0 0 4px', textAlign: 'left' }}>
         Бизлар қуйида имзо чекувчилар “<b>{cyr(mahallaData?.name)}</b>” МФЙ{' '}
-        {signers.map((r, i) => {
-          const isMahalla = r.id !== 'korxona';
-          return (
-            <React.Fragment key={r.id}>
-              {r.id === 'rais' ? 'раиси' : r.title}
-              {!isMahalla && r.name ? <> <Field value={cyrShort(r.name)} /></> : null}
-              {i < signers.length - 1 ? ', ' : ' '}
-            </React.Fragment>
-          );
-        })}
-        {!isCancelContract && name1 ? <>, фуқаро <Field value={name1} /></> : null} лар иштирокида туздик.
+        {signers.map((r, i) => (
+          <React.Fragment key={r.id}>
+            {r.isRais ? 'раиси' : r.title}
+            {r.isCompanyRole && r.name ? <> <Field value={cyrShort(r.name)} /></> : null}
+            {i < signers.length - 1 ? ', ' : ''}
+          </React.Fragment>
+        ))}
+        {showFuqaro && name1 ? <>{signers.length > 0 ? ', ' : ''}фуқаро <Field value={name1} /></> : null} лар иштирокида туздик.
       </p>
 
       {/* Manzil va abonent ma'lumotlari */}
@@ -285,32 +302,29 @@ export function MahallaBlank2026Page({
       {/* Imzolar */}
       <p style={{ textAlign: 'center', margin: '6px 0 4px' }}>Юқоридагиларни тасдиқлаб имзо чекувчилар:</p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 24, rowGap: 6, fontSize: 13.5 }}>
-        {signers.map((r) => {
-          const isMahalla = r.id !== 'korxona';
-          return (
-            <div key={r.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-              <span style={{ whiteSpace: 'nowrap', paddingTop: 2 }}>{r.title}:</span>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ width: '100%', borderBottom: LINE, minHeight: 18 }} />
-                {!isMahalla && r.name ? (
-                  <span style={{ fontSize: 11, fontStyle: 'italic', fontWeight: 'bold', minHeight: 14, marginTop: 1 }}>
-                    ({cyrShort(r.name)})
-                  </span>
-                ) : r.name ? (
-                  <span style={{ fontSize: 11, fontStyle: 'italic', minHeight: 14, marginTop: 1 }}>
-                    ({cyrShort(r.name)})
-                  </span>
-                ) : (
-                  <span style={{ fontSize: 11, minHeight: 14 }} />
-                )}
-              </div>
+        {signers.map((r) => (
+          <div key={r.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+            <span style={{ whiteSpace: 'nowrap', paddingTop: 2 }}>{r.title}:</span>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ width: '100%', borderBottom: LINE, minHeight: 18 }} />
+              {r.isCompanyRole && r.name ? (
+                <span style={{ fontSize: 11, fontStyle: 'italic', fontWeight: 'bold', minHeight: 14, marginTop: 1 }}>
+                  ({cyrShort(r.name)})
+                </span>
+              ) : r.name ? (
+                <span style={{ fontSize: 11, fontStyle: 'italic', minHeight: 14, marginTop: 1 }}>
+                  ({cyrShort(r.name)})
+                </span>
+              ) : (
+                <span style={{ fontSize: 11, minHeight: 14 }} />
+              )}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       {/* Abonent imzosi va QR */}
-      {!isCancelContract ? (
+      {showFuqaro ? (
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, marginTop: 14 }}>
           <div style={{ flex: 1 }}>
             {/* Imzo chap tomonda, F.I.Sh. va telefon o'ngda — imzo QR kodga tegmasligi uchun */}

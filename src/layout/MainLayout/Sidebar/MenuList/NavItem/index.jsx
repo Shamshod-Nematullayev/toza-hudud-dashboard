@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { forwardRef, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 // material-ui
@@ -27,14 +27,16 @@ const NavItem = ({ item, level }) => {
   const { customization, setCustomization } = useCustomizationStore();
   const matchesSM = useMediaQuery(theme.breakpoints.down('lg'));
 
+  const isSelected = customization.isOpen.findIndex((id) => id === item?.id) > -1;
+
   const Icon = item.icon;
   const itemIcon = item?.icon ? (
     <Icon stroke={1.5} size="1.3rem" />
   ) : (
     <FiberManualRecordIcon
       sx={{
-        width: customization.isOpen.findIndex((id) => id === item?.id) > -1 ? 8 : 6,
-        height: customization.isOpen.findIndex((id) => id === item?.id) > -1 ? 8 : 6
+        width: isSelected ? 8 : 6,
+        height: isSelected ? 8 : 6
       }}
       fontSize={level > 0 ? 'inherit' : 'medium'}
     />
@@ -46,14 +48,16 @@ const NavItem = ({ item, level }) => {
   }
 
   let listItemProps = {
-    component: forwardRef((props, ref) => <Link ref={ref} {...props} to={item.url} target={itemTarget} />)
+    component: Link,
+    to: item.url,
+    target: itemTarget
   };
   if (item?.external) {
     listItemProps = { component: 'a', href: item.url, target: itemTarget };
   }
 
   const itemHandler = (id, title) => {
-    if (matchesSM) setCustomization({ opened: true, id });
+    setCustomization(matchesSM ? { opened: true, isOpen: [id] } : { isOpen: [id] });
     document.title = t(`menuItems.${title}`);
   };
 
@@ -64,7 +68,7 @@ const NavItem = ({ item, level }) => {
       .split('/')
       .findIndex((id) => id === item.id);
     if (currentIndex > -1) {
-      setCustomization({ id: item.id });
+      setCustomization({ isOpen: [item.id] });
       if (item.title) {
         document.title = t(`menuItems.${item.title}`);
       }
@@ -86,13 +90,13 @@ const NavItem = ({ item, level }) => {
         py: level > 1 ? 1 : 1.25,
         pl: `${level * 24}px`
       }}
-      selected={customization.isOpen.findIndex((id) => id === item.id) > -1}
+      selected={isSelected}
       onClick={() => itemHandler(item.id, item.title)}
     >
       <ListItemIcon sx={{ my: 'auto', minWidth: !item?.icon ? 18 : 36 }}>{itemIcon}</ListItemIcon>
       <ListItemText
         primary={
-          <Typography variant={customization.isOpen.findIndex((id) => id === item.id) > -1 ? 'h5' : 'body1'} color="inherit">
+          <Typography variant={isSelected ? 'h5' : 'body1'} color="inherit">
             {t(`menuItems.${item.title}`)}
           </Typography>
         }

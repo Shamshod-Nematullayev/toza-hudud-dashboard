@@ -17,7 +17,7 @@ export default function OAuthSuccess() {
     Cookies.set('accessToken', token);
 
     // URL'dan tokenni olib tashlaymiz (security + clean URL)
-    window.history.replaceState({}, document.title, '/auth-success');
+    window.history.replaceState({}, document.title, '/oauth-success');
 
     setStatus('success');
 

@@ -88,13 +88,13 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (err) {
         console.log(error);
-        failedQueue = [];
+        processQueue(err);
 
         Cookies.remove('accessToken');
 
         toast.error('Session expired. Please login again.');
-        window.location.href = '/pages/login/login';
         useCustomizationStore.getState().logOut();
+        window.location.href = '/pages/login/login';
 
         return Promise.reject(err);
       } finally {

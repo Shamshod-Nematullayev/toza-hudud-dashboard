@@ -24,11 +24,6 @@ function SettingsModal() {
   const { setIsLoading } = useLoaderStore();
   const { user } = useCustomizationStore();
 
-  const onKeyDown = (e: any) => {
-    if (e.key === 'Escape') {
-      closeSettingsModal();
-    }
-  };
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
@@ -57,41 +52,41 @@ function SettingsModal() {
     }
   };
   return (
-    <Dialog open={true} aria-labelledby="dialog-title" onKeyDown={onKeyDown}>
+    <Dialog open={true} onClose={closeSettingsModal} aria-labelledby="dialog-title" aria-describedby="alert-dialog-description">
       <form onSubmit={handleSubmit}>
-        <DialogTitle id={'dialog-title'}>
+        <DialogTitle id={'dialog-title'} component="div">
           <Typography variant="h2">Sozlamalar</Typography>
         </DialogTitle>
         <DialogContent>
-          <DialogContentText id="alert-dialog-description">
-            <div>Parolni almashtirish</div>
-            <FormControl sx={{ gap: '5px' }}>
-              <TextField
-                placeholder="Hozirgi parol"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                color="secondary"
-                required
-              />
-              <TextField
-                placeholder="Yangi parol"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                color="secondary"
-                required
-              />
-              <TextField
-                placeholder="Parolni takrorlang"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                color="secondary"
-                required
-              />
-            </FormControl>
+          <DialogContentText id="alert-dialog-description" sx={{ mb: 1.5 }}>
+            Parolni almashtirish
           </DialogContentText>
+          <FormControl fullWidth sx={{ gap: '8px' }}>
+            <TextField
+              placeholder="Hozirgi parol"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              color="secondary"
+              required
+            />
+            <TextField
+              placeholder="Yangi parol"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              color="secondary"
+              required
+            />
+            <TextField
+              placeholder="Parolni takrorlang"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              color="secondary"
+              required
+            />
+          </FormControl>
         </DialogContent>
         <DialogActions>
           <Button onClick={closeSettingsModal} color={'secondary'}>

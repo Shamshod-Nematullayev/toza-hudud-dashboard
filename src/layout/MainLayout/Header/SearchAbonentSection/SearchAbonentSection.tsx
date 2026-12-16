@@ -48,17 +48,18 @@ function SearchAbonentSection() {
   };
 
   useEffect(() => {
+    if (!canSearchAbonents) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') {
-        e.preventDefault();
-
         const active = document.activeElement;
         const isTyping =
           active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA' || active?.getAttribute('contenteditable') === 'true';
 
         if (!isTyping) {
+          e.preventDefault();
+          anchorRef.current?.click();
         }
-        anchorRef.current?.click();
       }
     };
 
@@ -130,38 +131,40 @@ function SearchAbonentSection() {
         {({ TransitionProps }) => (
           <Transitions position={matchesXs ? 'top-right' : 'top'} in={open} {...TransitionProps}>
             <Paper>
-              <div onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-                <MainCard
-                  border={false}
-                  content={false}
-                  boxShadow
-                  sx={{
-                    boxShadow: 1,
-                    padding: 3,
-                    width: {
-                      xs: '100%',
-                      md: 500
-                    }
-                  }}
-                >
-                  <Tabs
-                    value={activeTab}
-                    onChange={(e, val) => setActiveTab(val)}
-                    sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
-                    textColor="secondary"
-                    indicatorColor="secondary"
+              <ClickAwayListener onClickAway={handleClose}>
+                <div onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+                  <MainCard
+                    border={false}
+                    content={false}
+                    boxShadow
+                    sx={{
+                      boxShadow: 1,
+                      padding: 3,
+                      width: {
+                        xs: '100%',
+                        md: 500
+                      }
+                    }}
                   >
-                    <Tab label="Abonentlar" value="subscribers" />
-                    <Tab label="Nazoratchilar (360°)" value="inspectors" />
-                  </Tabs>
+                    <Tabs
+                      value={activeTab}
+                      onChange={(e, val) => setActiveTab(val)}
+                      sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
+                      textColor="secondary"
+                      indicatorColor="secondary"
+                    >
+                      <Tab label="Abonentlar" value="subscribers" />
+                      <Tab label="Nazoratchilar (360°)" value="inspectors" />
+                    </Tabs>
 
-                  {activeTab === 'subscribers' ? (
-                    <SearchAbonentForm onClose={() => setOpen(false)} accountNumberInputRef={accountNumberInput} />
-                  ) : (
-                    <SearchInspectorForm onClose={() => setOpen(false)} />
-                  )}
-                </MainCard>
-              </div>
+                    {activeTab === 'subscribers' ? (
+                      <SearchAbonentForm onClose={() => setOpen(false)} accountNumberInputRef={accountNumberInput} />
+                    ) : (
+                      <SearchInspectorForm onClose={() => setOpen(false)} />
+                    )}
+                  </MainCard>
+                </div>
+              </ClickAwayListener>
             </Paper>
           </Transitions>
         )}

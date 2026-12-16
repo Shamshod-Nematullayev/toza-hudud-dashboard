@@ -101,6 +101,11 @@ export function resolveParticipants(params: {
 }): ResolvedParticipant[] {
   const { actType, company, user, abonentData, mahalla, mahalla2, excludedIds = [], creatorName, documentType } = params;
   const list: ResolvedParticipant[] = [];
+  const addParticipant = (item: ResolvedParticipant) => {
+    if (!list.some((p) => p.id === item.id)) {
+      list.push(item);
+    }
+  };
 
   const mahallaData = mahalla?.data || mahalla;
   const hasExplicitRais = actType.participants?.some((p) => p.key === 'mahalla_raisi');
@@ -117,7 +122,7 @@ export function resolveParticipants(params: {
     switch (cfg.key) {
       case 'billing_staff': {
         const name = creatorName || user?.fullName || company?.billingAdminName || '';
-        list.push({
+        addParticipant({
           id: 'billing_staff',
           key: 'billing_staff',
           label: cfg.label || 'Korxona xodimi:',
@@ -131,7 +136,7 @@ export function resolveParticipants(params: {
       case 'rahbar': {
         const name = company?.managerName || company?.manager?.fullName || '';
         if (name) {
-          list.push({
+          addParticipant({
             id: 'rahbar',
             key: 'rahbar',
             label: cfg.label || `${company?.name || ''} ${company?.locationName || ''} filial rahbari:`.trim(),
@@ -149,7 +154,7 @@ export function resolveParticipants(params: {
           break;
         }
         const name = abonentData?.fullName || '';
-        list.push({
+        addParticipant({
           id: 'fuqaro',
           key: 'fuqaro',
           label: cfg.label || 'Fuqaro:',
@@ -163,7 +168,7 @@ export function resolveParticipants(params: {
       case 'aholi_nazoratchisi': {
         // Mahallada mavjud emas (cancelContract) dalolatnomasida aholi nazoratchisi qatnashadi
         const name = mahallaData?.biriktirilganNazoratchi?.inspector_name || '';
-        list.push({
+        addParticipant({
           id: 'aholi_nazoratchisi',
           key: 'aholi_nazoratchisi',
           label: cfg.label || 'Aholi nazoratchisi:',
@@ -175,7 +180,7 @@ export function resolveParticipants(params: {
         break;
       }
       case 'mahalla_raisi': {
-        list.push({
+        addParticipant({
           id: 'mahalla_raisi',
           key: 'mahalla_raisi',
           label: cfg.label || `${mahallaData?.name || 'MFY'} raisi:`,
@@ -197,7 +202,7 @@ export function resolveParticipants(params: {
             (emp: any) => emp.fullName?.trim() && matchYettilikRole(emp.position)?.roleKey === 'mahalla_raisi'
           );
           const rais2Name = (mahalla2Data?.mfy_rais_name || '').trim() || rais2Employee?.fullName?.trim() || '';
-          list.push({
+          addParticipant({
             id: 'mahalla2_raisi',
             key: 'mahalla_raisi',
             label: `${mahalla2Data.name || 'MFY'} raisi:`,
@@ -238,7 +243,7 @@ export function resolveParticipants(params: {
 
           const memberId = `yettilik_${matched.roleKey}`;
           const isProf = matched.roleKey === 'profilaktika_inspektori';
-          list.push({
+          addParticipant({
             id: memberId,
             key: 'mahalla_yettiligi',
             label: `${matched.standardTitle}:`,
@@ -253,7 +258,7 @@ export function resolveParticipants(params: {
         // Agar mahalla xodimlari ro'yxatida Profilaktika inspektori yoki Yoshlar yetakchisi topilmasa ham,
         // dalolatnoma blankasida ularning o'rni saqlanib turishi uchun qo'shib qo'yamiz
         if (!seenRoles.has('profilaktika_inspektori')) {
-          list.push({
+          addParticipant({
             id: 'yettilik_profilaktika_inspektori',
             key: 'mahalla_yettiligi',
             label: 'Profilaktika inspektori:',
@@ -264,7 +269,7 @@ export function resolveParticipants(params: {
           });
         }
         if (!seenRoles.has('yoshlar_yetakchisi')) {
-          list.push({
+          addParticipant({
             id: 'yettilik_yoshlar_yetakchisi',
             key: 'mahalla_yettiligi',
             label: 'Yoshlar yetakchisi:',
@@ -281,7 +286,7 @@ export function resolveParticipants(params: {
         const emp = employees.find(
           (e: any) => e.fullName?.trim() && matchYettilikRole(e.position)?.roleKey === 'profilaktika_inspektori'
         );
-        list.push({
+        addParticipant({
           id: 'yettilik_profilaktika_inspektori',
           key: 'profilaktika_inspektori',
           label: cfg.label || 'Profilaktika inspektori:',
@@ -297,7 +302,7 @@ export function resolveParticipants(params: {
         const emp = employees.find(
           (e: any) => e.fullName?.trim() && matchYettilikRole(e.position)?.roleKey === 'yoshlar_yetakchisi'
         );
-        list.push({
+        addParticipant({
           id: 'yettilik_yoshlar_yetakchisi',
           key: 'yoshlar_yetakchisi',
           label: cfg.label || 'Yoshlar yetakchisi:',

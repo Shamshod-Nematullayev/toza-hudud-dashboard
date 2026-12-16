@@ -1237,9 +1237,11 @@ export default function PrintSection({
                         variant="caption"
                         sx={{ color: isDisabled ? 'text.disabled' : 'text.secondary', display: 'block', mt: 0.25 }}
                       >
-                        {type.key === MAHALLA_2026_ACT_TYPE_KEY || type.key === 'mahalla'
-                          ? 5
-                          : (selected && resolvedParticipants.length) || type.participants?.length || 0}{' '}
+                        {selected
+                          ? resolvedParticipants.filter((p) => !p.isExcluded).length
+                          : type.key === MAHALLA_2026_ACT_TYPE_KEY || type.key === 'mahalla'
+                            ? 5
+                            : type.participants?.length || 0}{' '}
                         ta ishtirokchi{type.isDefault ? ' · Standart' : ''}
                       </Typography>
                     </Box>

@@ -1,6 +1,7 @@
 import { JSX, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import Cookies from 'js-cookie';
+import useCustomizationStore from 'store/customizationStore';
 
 // project imports
 import MainLayout from 'layout/MainLayout';
@@ -106,15 +107,22 @@ const UtilsShadow = Loadable(lazy(() => import('views/utilities/Shadow')));
 const SamplePage = Loadable(lazy(() => import('views/sample-page')));
 const PendingActs = Loadable(lazy(() => import('views/billing/PendingActs')));
 
-const ProductAdminGuard = ({ children }: { children: JSX.Element }) => {
+const useCurrentUser = () => {
+  const storeUser = useCustomizationStore((state) => state.user);
+  if (storeUser) return storeUser;
+
   const userStr = localStorage.getItem('user');
-  let isProductAdmin = false;
-  if (userStr) {
-    try {
-      const parsed = JSON.parse(userStr);
-      isProductAdmin = parsed?.roles?.includes('product_admin');
-    } catch (e) {}
+  if (!userStr) return null;
+  try {
+    return JSON.parse(userStr);
+  } catch {
+    return null;
   }
+};
+
+const ProductAdminGuard = ({ children }: { children: JSX.Element }) => {
+  const user = useCurrentUser();
+  const isProductAdmin = Boolean(user?.roles?.includes('product_admin'));
   if (!isProductAdmin) {
     return <Navigate to="/dashboard/default" replace />;
   }
@@ -122,14 +130,8 @@ const ProductAdminGuard = ({ children }: { children: JSX.Element }) => {
 };
 
 const StaffAdminGuard = ({ children }: { children: JSX.Element }) => {
-  const userStr = localStorage.getItem('user');
-  let allowed = false;
-  if (userStr) {
-    try {
-      const parsed = JSON.parse(userStr);
-      allowed = parsed?.roles?.includes('admin') || parsed?.roles?.includes('product_admin');
-    } catch (e) {}
-  }
+  const user = useCurrentUser();
+  const allowed = Boolean(user?.roles?.includes('admin') || user?.roles?.includes('product_admin'));
   if (!allowed) {
     return <Navigate to="/dashboard/default" replace />;
   }
@@ -138,17 +140,11 @@ const StaffAdminGuard = ({ children }: { children: JSX.Element }) => {
 
 const RootPage = () => {
   const token = Cookies.get('accessToken');
+  const user = useCurrentUser();
   if (!token) {
     return <Navigate to="/pages/login/login" replace />;
   }
-  const userStr = localStorage.getItem('user');
-  let isProductAdmin = false;
-  if (userStr) {
-    try {
-      const parsed = JSON.parse(userStr);
-      isProductAdmin = parsed?.roles?.includes('product_admin');
-    } catch (e) {}
-  }
+  const isProductAdmin = Boolean(user?.roles?.includes('product_admin'));
   if (isProductAdmin) {
     return <Navigate to="/dashboard/product-intelligence" replace />;
   }
