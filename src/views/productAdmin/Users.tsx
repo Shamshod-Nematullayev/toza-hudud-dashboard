@@ -47,6 +47,8 @@ import {
   Telegram as TelegramIcon,
   ContentCopy as ContentCopyIcon
 } from '@mui/icons-material';
+import { ALL_ROLES, ROLES } from 'constants/roles';
+import useCustomizationStore from 'store/customizationStore';
 import api from 'utils/api';
 import { toast } from 'react-toastify';
 
@@ -80,19 +82,9 @@ interface CompanyItem {
   name: string;
 }
 
-const AVAILABLE_ROLES = [
-  'admin',
-  'dispatcher',
-  'stm',
-  'billing',
-  'yurist',
-  'gps',
-  'product_admin',
-  'rahbar',
-  'murojaat_nazoratchi'
-];
+const AVAILABLE_ROLES: readonly string[] = ALL_ROLES;
 
-const PRODUCT_ADMIN_ONLY_ROLES = new Set(['product_admin', 'stm']);
+const PRODUCT_ADMIN_ONLY_ROLES = new Set<string>([ROLES.PRODUCT_ADMIN, ROLES.STM]);
 
 const initialUserState: UserData = {
   login: '',
@@ -110,13 +102,7 @@ const initialUserState: UserData = {
 
 export default function Users() {
   const theme = useTheme();
-  const userStr = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
-  let currentUser: any = null;
-  try {
-    currentUser = userStr ? JSON.parse(userStr) : null;
-  } catch {
-    currentUser = null;
-  }
+  const currentUser = useCustomizationStore((state) => state.user);
   const isProductAdmin = Boolean(currentUser?.roles?.includes('product_admin'));
   const selectableRoles = isProductAdmin
     ? AVAILABLE_ROLES

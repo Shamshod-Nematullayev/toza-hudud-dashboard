@@ -1,4 +1,5 @@
 //assets
+import { ROLES } from 'constants/roles';
 import ImportantDevicesOutlinedIcon from '@mui/icons-material/ImportantDevicesOutlined';
 import CalculateIcon from '@mui/icons-material/CalculateOutlined';
 import DoNotDisturbOnIcon from '@mui/icons-material/DoNotDisturbOnOutlined';
@@ -251,67 +252,67 @@ const billing: MenuItem = {
       url: '/billing/blanks',
       icon: icons.DocumentScannerOutlined,
       breadcrumbs: false,
-      allowedRoles: ['admin', 'billing', 'yurist']
+      allowedRoles: [ROLES.ADMIN, ROLES.BILLING, ROLES.YURIST]
     },
     {
-      id: 'jurist',
+      id: 'yurist',
       title: 'Yurist',
       type: 'collapse',
       icon: icons.BookIcon,
-      allowedRoles: ['admin', 'yurist'],
+      allowedRoles: [ROLES.ADMIN, ROLES.YURIST],
       children: [
         {
           id: 'qarzdorAbonentlar',
           title: 'Qarzdor abonentlar',
           type: 'item',
-          url: '/jurist/qarzdorAbonentlar',
+          url: '/yurist/qarzdorAbonentlar',
           icon: icons.TrendingDownIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist']
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST]
         },
         {
           id: 'warningLetters',
           title: 'Ogohlantirish',
           type: 'item',
-          url: '/jurist/warningLetter',
+          url: '/yurist/warningLetter',
           icon: icons.MailIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist']
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST]
         },
         {
           id: 'courtProccesses',
           title: 'Sud jarayonlari',
           type: 'item',
-          url: '/jurist/courtProccesses',
+          url: '/yurist/courtProccesses',
           icon: icons.GavelIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist']
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST]
         },
         {
           id: 'importPetition',
           title: 'Sudga arizalar kiritish',
           type: 'item',
-          url: '/jurist/importPetition',
+          url: '/yurist/importPetition',
           icon: icons.FileDownloadOutlinedIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist']
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST]
         },
         {
           id: 'courtNote',
           title: 'Nishonga olingan abonentlar',
           type: 'item',
-          url: '/jurist/courtNote',
+          url: '/yurist/courtNote',
           icon: icons.EditNoteIcon,
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist']
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST]
         },
         {
           id: 'courtInvoices',
           title: 'Sud harajatlari',
           type: 'item',
           breadcrumbs: false,
-          allowedRoles: ['admin', 'yurist'],
-          url: '/jurist/courtInvoices',
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST],
+          url: '/yurist/courtInvoices',
           icon: icons.ReceiptOutlined
         }
       ]

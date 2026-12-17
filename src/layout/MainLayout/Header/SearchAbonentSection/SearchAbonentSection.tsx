@@ -9,6 +9,7 @@ import MainCard from 'ui-component/cards/MainCard';
 import { useSearchAbonentSectionStore } from './useSearchAbonentSectionStore';
 import { useNavigate } from 'react-router-dom';
 import SearchAbonentResultDialog from './SearchAbonentResultDialog';
+import { ROLES } from 'constants/roles';
 import useCustomizationStore from 'store/customizationStore';
 
 function SearchAbonentSection() {
@@ -16,8 +17,9 @@ function SearchAbonentSection() {
   const { user } = useCustomizationStore();
   const roles = user?.roles || [];
   const canSearchAbonents =
-    roles.some((role) => ['admin', 'billing', 'stm', 'yurist', 'gps', 'rahbar', 'product_admin'].includes(role)) &&
-    !roles.every((role) => role === 'dispatcher');
+    roles.some((role) =>
+      ([ROLES.ADMIN, ROLES.BILLING, ROLES.STM, ROLES.YURIST, ROLES.GPS, ROLES.RAHBAR, ROLES.PRODUCT_ADMIN] as string[]).includes(role)
+    ) && !roles.every((role) => role === ROLES.DISPATCHER);
 
   const anchorRef = useRef<any>(null);
   const { openState: open, setOpenState: setOpen, setNavigate } = useSearchAbonentSectionStore();

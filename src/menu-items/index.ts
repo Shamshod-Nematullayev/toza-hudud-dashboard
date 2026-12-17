@@ -1,4 +1,5 @@
 import uz from 'locales/uz';
+import { Role } from 'constants/roles';
 import employeers from './employeers';
 import workspace from './workspace';
 import gpsMonitoring from './gps.monitoring';
@@ -16,7 +17,7 @@ export interface MenuItem {
   icon?: any;
   breadcrumbs?: boolean;
   children?: MenuItem[];
-  allowedRoles?: ('admin' | 'billing' | 'stm' | 'yurist' | 'gps' | 'product_admin' | 'rahbar' | 'dispatcher' | 'murojaat_nazoratchi')[];
+  allowedRoles?: Role[];
   caption?: string;
 }
 

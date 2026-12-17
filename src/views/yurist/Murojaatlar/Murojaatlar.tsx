@@ -33,6 +33,7 @@ import { EditMurojaatDialog } from './modals/EditMurojaatDialog';
 import { CreateMurojaatDialog } from './modals/CreateMurojaatDialog';
 import { PrintMurojaatDalolatnomaDialog } from './modals/PrintMurojaatDalolatnomaDialog';
 import { MurojaatReportDialog } from './modals/MurojaatReportDialog';
+import { ROLES } from 'constants/roles';
 import useCustomizationStore from 'store/customizationStore';
 import DownloadIcon from '@mui/icons-material/Download';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -64,10 +65,11 @@ function Murojaatlar() {
 
   const roles = user?.roles || [];
   const hasMurojaatAccess =
-    roles.some((role) => ['admin', 'yurist', 'rahbar', 'murojaat_nazoratchi', 'product_admin'].includes(role)) &&
-    !roles.every((role) => role === 'dispatcher');
+    roles.some((role) =>
+      ([ROLES.ADMIN, ROLES.YURIST, ROLES.RAHBAR, ROLES.MUROJAAT_NAZORATCHI, ROLES.PRODUCT_ADMIN] as string[]).includes(role)
+    ) && !roles.every((role) => role === ROLES.DISPATCHER);
 
-  if (!hasMurojaatAccess && roles.includes('dispatcher')) {
+  if (!hasMurojaatAccess && roles.includes(ROLES.DISPATCHER)) {
     return (
       <MainCard title="Ruxsat etilmagan">
         <Typography variant="body1" color="error.main" sx={{ p: 2 }}>

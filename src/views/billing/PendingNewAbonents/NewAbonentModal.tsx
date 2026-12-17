@@ -185,6 +185,10 @@ export const NewAbonentModal: React.FC<NewAbonentModalProps> = ({
     }
   };
 
+  const effectiveCadastr = isPending
+    ? customCadastr.trim()
+    : (item.cadastr || '').trim();
+
   const effectiveInhabitantCnt = isPending
     ? Math.max(0, Number(customInhabitantCnt ?? 0))
     : Math.max(0, Number(item.inhabitant_cnt ?? 0));
@@ -194,7 +198,7 @@ export const NewAbonentModal: React.FC<NewAbonentModalProps> = ({
 
   // Tasdiqlash
   const handleApproveCurrent = async () => {
-    const finalCadastr = ignoreCadastr ? null : (isEditingCadastr ? customCadastr.trim() : (item.cadastr || null));
+    const finalCadastr = ignoreCadastr ? null : (effectiveCadastr || null);
     const effectiveEtkCode = selectedEtk ? selectedEtk.personalAccount : item.etkCustomerCode;
     const effectiveEtkCaoto = selectedEtk ? selectedEtk.coatoCode : item.etkCaoto;
 
@@ -525,7 +529,7 @@ export const NewAbonentModal: React.FC<NewAbonentModalProps> = ({
                                 textDecoration: ignoreCadastr ? 'line-through' : 'none'
                               }}
                             >
-                              {item.cadastr || 'Mavjud emas'}
+                              {effectiveCadastr || 'Mavjud emas'}
                               {ignoreCadastr && (
                                 <Typography component="span" variant="caption" sx={{ ml: 1, color: theme.palette.warning.main, fontWeight: 700 }}>
                                   (Inobatga olinmaydi / null)
@@ -534,9 +538,9 @@ export const NewAbonentModal: React.FC<NewAbonentModalProps> = ({
                             </Typography>
 
                             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                              {item.cadastr && !ignoreCadastr && (
+                              {effectiveCadastr && !ignoreCadastr && (
                                 <Tooltip title="Kadastr nusxalash">
-                                  <IconButton size="small" onClick={() => copyToClipboard(item.cadastr, 'Kadastr raqami')} sx={{ p: 0.2 }}>
+                                  <IconButton size="small" onClick={() => copyToClipboard(effectiveCadastr, 'Kadastr raqami')} sx={{ p: 0.2 }}>
                                     <IconCopy size={15} />
                                   </IconButton>
                                 </Tooltip>
@@ -563,8 +567,10 @@ export const NewAbonentModal: React.FC<NewAbonentModalProps> = ({
                               size="small"
                               variant="contained"
                               onClick={() => {
+                                const trimmed = customCadastr.trim();
+                                setCustomCadastr(trimmed);
                                 setIsEditingCadastr(false);
-                                setMvdCadastr(customCadastr.trim());
+                                setMvdCadastr(trimmed);
                               }}
                               sx={{ fontWeight: 700 }}
                             >

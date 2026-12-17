@@ -57,6 +57,10 @@ const ProfileSection = () => {
   const anchorRef = useRef<any>(null);
   const handleLogout = async () => {
     Cookies.remove('accessToken');
+    Cookies.remove('refreshToken');
+    ['user', 'targetCompanyId', 'abonentsPrefix', 'fullName', 'avatar', 'company'].forEach((key) => {
+      localStorage.removeItem(key);
+    });
     logOut();
     navigate('/pages/login/login');
   };

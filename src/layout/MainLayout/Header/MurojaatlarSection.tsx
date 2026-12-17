@@ -2,6 +2,7 @@ import { Avatar, Badge, ButtonBase, useTheme } from '@mui/material';
 import { IconMessageReport } from '@tabler/icons-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ROLES } from 'constants/roles';
 import useCustomizationStore from 'store/customizationStore';
 import api from 'utils/api';
 
@@ -13,8 +14,9 @@ function MurojaatlarSection() {
 
   const roles = user?.roles || [];
   const hasMurojaatAccess =
-    roles.some((role) => ['admin', 'yurist', 'rahbar', 'murojaat_nazoratchi', 'product_admin'].includes(role)) &&
-    !roles.every((role) => role === 'dispatcher');
+    roles.some((role) =>
+      ([ROLES.ADMIN, ROLES.YURIST, ROLES.RAHBAR, ROLES.MUROJAAT_NAZORATCHI, ROLES.PRODUCT_ADMIN] as string[]).includes(role)
+    ) && !roles.every((role) => role === ROLES.DISPATCHER);
 
   useEffect(() => {
     if (!hasMurojaatAccess) return;
@@ -38,7 +40,7 @@ function MurojaatlarSection() {
   }
 
   const handleClick = () => {
-    navigate('/jurist/murojaatlar');
+    navigate('/yurist/murojaatlar');
   };
 
   const countToDisplay =

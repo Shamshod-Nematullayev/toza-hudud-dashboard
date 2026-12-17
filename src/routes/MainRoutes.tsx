@@ -10,22 +10,22 @@ import Inspectors from 'views/employeers/Inspectors/Inspectors';
 import Inspector360 from 'views/employeers/Inspectors/Inspector360';
 import AbonentPetitions from 'views/billing/AbonentPetitions';
 import DeleteDublicate from 'views/billing/DeleteDublicate';
-import WarningLetters from 'views/jurist/WarningLetters/index';
-import CourtProcesses from 'views/jurist/CourtProcesses/index';
-import ImportPetition from 'views/jurist/ImportPetition.jsx/index';
+import WarningLetters from 'views/yurist/WarningLetters/index';
+import CourtProcesses from 'views/yurist/CourtProcesses/index';
+import ImportPetition from 'views/yurist/ImportPetition.jsx/index';
 import ImportAbonentPetition from 'views/billing/ImportAbonentPetition';
 import CreateAbonentPetition from 'views/billing/CreateAbonentPetition.jsx';
 import PrintAbonentsList from 'views/billing/PrintAbonentsList';
 import XatlovOdamSoni from 'views/billing/OdamSoniXatlov';
 import InhabitantIncrease from 'views/billing/InhabitantIncrease';
 import AbonentPetition from 'views/billing/AbonentPetition';
-import CourtNote from 'views/jurist/CourtNotes';
+import CourtNote from 'views/yurist/CourtNotes';
 import XatlovDalolatnomalar from 'views/billing/XatlovDalolatnomalar';
 import Reports from 'views/billing/Reports';
 import PendingNewAbonents from 'views/billing/PendingNewAbonents';
 import IdentityVerification from 'views/billing/IdentityVerification';
 import ElectricCodeVerification from 'views/billing/ElectricCodeVerification';
-import QarzdorAbonentlar from 'views/jurist/QarzdorAbonentlar';
+import QarzdorAbonentlar from 'views/yurist/QarzdorAbonentlar';
 import NazoratchilarXatlov from 'views/billing/Reports/NazoratchilarXatlov';
 import ActPacks from 'views/stm/ActPacks';
 import Acts from 'views/stm/Acts';
@@ -42,7 +42,7 @@ import XatlovOdamSoniReport from 'views/billing/Reports/XatlovOdamSoniReport';
 import ScheduledReportsPanel from 'views/billing/Reports/ScheduledReportsPanel';
 import ElectricityControl from 'views/billing/Reports/ElectricityControl';
 import Blanks from 'views/billing/Blanks';
-import CourtInvoices from 'views/jurist/CourtInvoices';
+import CourtInvoices from 'views/yurist/CourtInvoices';
 import CreateGpsDalolatnoma from 'views/gpsMonitoring/CreateGpsDalolatnoma';
 import ImportAkt from 'views/billing/ImportAkt/ImportAkt';
 import BillingActPacks from 'views/billing/ActPacks';
@@ -67,7 +67,7 @@ import SmsWarnings from 'views/billing/SmsWarnings/SmsWarnings';
 import { CallerWorkspace } from 'views/billing/CallerWorkspace/CallerWorkspace';
 import CallRequestAdmin from 'views/billing/CallRequestAdmin/CallRequestAdmin';
 import CallerStart from 'views/billing/CallerWorkspace/CallerStart';
-import Murojaatlar from 'views/jurist/Murojaatlar/Murojaatlar';
+import Murojaatlar from 'views/yurist/Murojaatlar/Murojaatlar';
 import Companies from 'views/productAdmin/Companies';
 import Users from 'views/productAdmin/Users';
 import Caotos from 'views/productAdmin/Caotos';
@@ -107,18 +107,7 @@ const UtilsShadow = Loadable(lazy(() => import('views/utilities/Shadow')));
 const SamplePage = Loadable(lazy(() => import('views/sample-page')));
 const PendingActs = Loadable(lazy(() => import('views/billing/PendingActs')));
 
-const useCurrentUser = () => {
-  const storeUser = useCustomizationStore((state) => state.user);
-  if (storeUser) return storeUser;
-
-  const userStr = localStorage.getItem('user');
-  if (!userStr) return null;
-  try {
-    return JSON.parse(userStr);
-  } catch {
-    return null;
-  }
-};
+const useCurrentUser = () => useCustomizationStore((state) => state.user);
 
 const ProductAdminGuard = ({ children }: { children: JSX.Element }) => {
   const user = useCurrentUser();
@@ -441,7 +430,7 @@ const MainRoutes: MainRoutesProps = {
       ]
     },
     {
-      path: 'jurist',
+      path: 'yurist',
       children: [
         {
           path: 'qarzdorAbonentlar',

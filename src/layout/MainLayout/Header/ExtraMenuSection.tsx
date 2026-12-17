@@ -23,6 +23,7 @@ import useCustomizationStore from 'store/customizationStore';
 import { useSearchAbonentSectionStore } from './SearchAbonentSection/useSearchAbonentSectionStore';
 import CompanySelector from './CompanySelector';
 import { useTranslation } from 'react-i18next';
+import { ROLES } from 'constants/roles';
 import { startAppOnboardingTour } from 'layout/MainLayout/OnboardingTour';
 
 function ExtraMenuSection() {
@@ -32,13 +33,14 @@ function ExtraMenuSection() {
   const [open, setOpen] = useState(false);
 
   const { user, menuSettings, setMenuSettings } = useCustomizationStore();
-  const isProductAdmin = user?.roles?.includes('product_admin');
-  const isAuthorizedStm = Boolean(user?.roles?.includes('stm') && (user?.allowedCompanyIds?.length ?? 0) > 0);
+  const isProductAdmin = user?.roles?.includes(ROLES.PRODUCT_ADMIN);
+  const isAuthorizedStm = Boolean(user?.roles?.includes(ROLES.STM) && (user?.allowedCompanyIds?.length ?? 0) > 0);
   const canSwitchCompany = Boolean(isProductAdmin || isAuthorizedStm);
   const roles = user?.roles || [];
   const canSearchAbonents =
-    roles.some((role) => ['admin', 'billing', 'stm', 'yurist', 'gps', 'rahbar', 'product_admin'].includes(role)) &&
-    !roles.every((role) => role === 'dispatcher');
+    roles.some((role) =>
+      ([ROLES.ADMIN, ROLES.BILLING, ROLES.STM, ROLES.YURIST, ROLES.GPS, ROLES.RAHBAR, ROLES.PRODUCT_ADMIN] as string[]).includes(role)
+    ) && !roles.every((role) => role === ROLES.DISPATCHER);
 
   const { setOpenState: setOpenSearch } = useSearchAbonentSectionStore();
 
