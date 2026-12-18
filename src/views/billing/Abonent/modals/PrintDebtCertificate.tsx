@@ -77,8 +77,9 @@ function PrintDebtCertificate() {
               mt: 1
             }}
           >
-            MAISHIY CHIQINDI UCHUN TOʻLOVLARDAN {dayjs(details?.createdAt).year()} YIL «01» {oylar[dayjs(details?.createdAt).month() + 1]}{' '}
-            KUNIGA QARZDORLIGI MAVJUD EMAS. MA’LUMOTNOMA SOʻRALGAN JOYGA TAQDIM ETISH UCHUN BERILDI.
+            MAISHIY CHIQINDI UCHUN TOʻLOVLARDAN {dayjs(details?.createdAt).year()} YIL «01»{' '}
+            {oylar[dayjs(details?.createdAt).month()]?.toUpperCase()} KUNIGA QARZDORLIGI MAVJUD EMAS. MA’LUMOTNOMA SOʻRALGAN JOYGA
+            TAQDIM ETISH UCHUN BERILDI.
           </Box>
           <CompactKeyValue
             data={[

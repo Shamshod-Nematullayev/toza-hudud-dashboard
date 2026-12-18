@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Button,
@@ -64,6 +65,7 @@ interface ViloyatTekshiruviViewProps {
   onOpenImageModal?: () => void;
   selectedIdFromUrl?: string | null;
   onSelectId?: (id: string | null) => void;
+  headerRightTarget?: HTMLElement | null;
 }
 
 const STATUS_FILTERS = [
@@ -97,7 +99,8 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
   onOpenActChanger,
   onOpenImageModal,
   selectedIdFromUrl,
-  onSelectId
+  onSelectId,
+  headerRightTarget
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -314,115 +317,81 @@ export const ViloyatTekshiruviView: React.FC<ViloyatTekshiruviViewProps> = ({
     }
   };
 
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
-      {/* 1. TOP SLEEK AUDIT BAR (FULL WIDTH, NO LEFT SIDEBAR CLUTTER) */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 1.5,
-          px: 2,
-          borderRadius: 2.5,
-          border: '1px solid',
-          borderColor: 'divider',
-          bgcolor: theme.palette.mode === 'dark' ? 'background.paper' : 'grey.50'
-        }}
+  const navigationControls = (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      {/* Previous / Next Ariza Steppers */}
+      <Tooltip title="Oldingi arizaga o‘tish">
+        <span>
+          <IconButton size="small" onClick={handlePrev} disabled={currentIndex <= 0}>
+            <ChevronLeft />
+          </IconButton>
+        </span>
+      </Tooltip>
+      {currentIndex >= 0 && (
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', minWidth: 45, textAlign: 'center' }}>
+          {currentIndex + 1} / {listRows.length}
+        </Typography>
+      )}
+      <Tooltip title="Keyingi arizaga o‘tish">
+        <span>
+          <IconButton size="small" onClick={handleNext} disabled={currentIndex < 0 || currentIndex >= listRows.length - 1}>
+            <ChevronRight />
+          </IconButton>
+        </span>
+      </Tooltip>
+
+      <Divider orientation="vertical" flexItem sx={{ height: 20, my: 'auto', mx: 0.5 }} />
+
+      {/* Fast Search Modal Button */}
+      <Button
+        variant="contained"
+        color="primary"
+        size="small"
+        startIcon={<SearchOutlined />}
+        onClick={() => setOpenSearchModal(true)}
+        sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
       >
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-          {/* Active Ariza Key Attributes */}
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <FactCheckOutlined color="primary" sx={{ fontSize: 24 }} />
-              <Typography variant="h4" sx={{ fontWeight: 800 }}>
-                Viloyat tekshiruvi
-              </Typography>
-            </Stack>
+        Arizani qidirish
+      </Button>
 
-            {selectedAriza && (
-              <>
-                <Divider orientation="vertical" flexItem sx={{ height: 20, my: 'auto' }} />
-                <Chip
-                  label={`№ ${selectedAriza.document_number || '---'}`}
-                  color="primary"
-                  variant="outlined"
-                  sx={{ fontWeight: 800, fontFamily: 'monospace', height: 26 }}
-                />
-                <Chip
-                  label={`Hisob: ${selectedAriza.licshet || '---'}`}
-                  sx={{ fontWeight: 700, fontFamily: 'monospace', height: 26 }}
-                />
-                <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                  {selectedAriza.fullName || selectedAriza.fio || '—'}
-                </Typography>
-                <Chip
-                  label={
-                    selectedAriza.status === 'bekor qilindi'
-                      ? 'Bekor qilingan'
-                      : selectedAriza.status === 'tasdiqlangan'
-                      ? 'Tasdiqlangan'
-                      : selectedAriza.status === 'akt_kiritilgan'
-                      ? 'Akt kiritilgan'
-                      : selectedAriza.status || 'Yangi'
-                  }
-                  color={
-                    selectedAriza.status === 'tasdiqlangan'
-                      ? 'success'
-                      : selectedAriza.status === 'bekor qilindi'
-                      ? 'error'
-                      : 'primary'
-                  }
-                  size="small"
-                  sx={{ fontWeight: 700, height: 24 }}
-                />
-              </>
-            )}
-          </Stack>
+      <Tooltip title="Ro‘yxatni yangilash">
+        <IconButton size="small" color="primary" onClick={handleReload}>
+          <Refresh fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  );
 
-          {/* Stepping & Fast Search Modal Trigger */}
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' }}>
+      {headerRightTarget ? (
+        createPortal(navigationControls, headerRightTarget)
+      ) : (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 1.2,
+            px: 2,
+            borderRadius: 2.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: theme.palette.mode === 'dark' ? 'background.paper' : 'grey.50',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1
+          }}
+        >
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            {/* Previous / Next Ariza Steppers */}
-            <Tooltip title="Oldingi arizaga o‘tish">
-              <span>
-                <IconButton size="small" onClick={handlePrev} disabled={currentIndex <= 0}>
-                  <ChevronLeft />
-                </IconButton>
-              </span>
-            </Tooltip>
-            {currentIndex >= 0 && (
-              <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', minWidth: 45, textAlign: 'center' }}>
-                {currentIndex + 1} / {listRows.length}
-              </Typography>
-            )}
-            <Tooltip title="Keyingi arizaga o‘tish">
-              <span>
-                <IconButton size="small" onClick={handleNext} disabled={currentIndex < 0 || currentIndex >= listRows.length - 1}>
-                  <ChevronRight />
-                </IconButton>
-              </span>
-            </Tooltip>
-
-            <Divider orientation="vertical" flexItem sx={{ height: 20, my: 'auto', mx: 0.5 }} />
-
-            {/* Fast Search Modal Button */}
-            <Button
-              variant="contained"
-              color="primary"
-              size="small"
-              startIcon={<SearchOutlined />}
-              onClick={() => setOpenSearchModal(true)}
-              sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
-            >
-              Arizani qidirish
-            </Button>
-
-            <Tooltip title="Ro‘yxatni yangilash">
-              <IconButton size="small" color="primary" onClick={handleReload}>
-                <Refresh fontSize="small" />
-              </IconButton>
-            </Tooltip>
+            <FactCheckOutlined color="primary" sx={{ fontSize: 22 }} />
+            <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              Tekshirish va Audit
+            </Typography>
           </Stack>
-        </Stack>
-      </Paper>
+          {navigationControls}
+        </Paper>
+      )}
 
       {/* 2. FULL WIDTH AUDIT DISPLAY (NO WASTED COLUMNS) */}
       <Box sx={{ width: '100%', minHeight: 650 }}>

@@ -406,9 +406,15 @@ const uzKirill: typeof uz = {
     NEW: 'Янги',
     WARNED: 'Огоҳлантирилган',
     CONFIRMED: 'Тасдиқланган',
-    CANCELLED: 'Бекор қилинди',
-    CONFIRMED_CANCELLED: 'Тасдиқланган бекор қилинди',
-    WARNED_CANCELLED: 'Огоҳлантирилган бекор қилинди'
+    APPROVED: 'Тасдиқланган',
+    ACCEPTED: 'Қабул қилинган',
+    CORRECTED: 'Тузатилган',
+    CANCELLED: 'Бекор қилинган',
+    CANCELED: 'Бекор қилинган',
+    CONFIRMED_CANCELLED: 'Тасдиқланган бекор қилинган',
+    WARNED_CANCELLED: 'Огоҳлантирилган ва бекор қилинган',
+    REJECTED: 'Рад этилган',
+    MISSING: 'Топилмади'
   },
   invoiceStatus: {
     CREATED: 'Яратилган',

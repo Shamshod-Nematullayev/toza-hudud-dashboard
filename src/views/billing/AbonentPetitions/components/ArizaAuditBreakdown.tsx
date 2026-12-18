@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Alert,
   Box,
@@ -87,6 +87,7 @@ import {
 } from 'services/abonentLocation';
 import AttachedImagesModal from '../../AbonentPetition/AttachedImagesModal';
 import PasteImageDialog from '../../AbonentPetition/PasteImageDialog';
+import AktChangerModal from '../../AbonentPetition/AktChangerModal';
 
 /** Kichik rasm prevyusi (Lazy blob yuklovchi) */
 const ThumbnailItem = ({ fileId, onClick }: { fileId: string; onClick: () => void }) => {
@@ -166,7 +167,7 @@ interface ArizaAuditBreakdownProps {
 }
 
 export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
-  ariza,
+  ariza: arizaProp,
   aktFileURL: initialPdfUrl,
   onOpenRejectDialog,
   onMoveToInbox,
@@ -182,9 +183,59 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
   const navigate = useNavigate();
   const { tariffs } = useTariff();
 
+  const [syncedAriza, setSyncedAriza] = useState<any>(null);
+  useEffect(() => {
+    setSyncedAriza(null);
+  }, [arizaProp]);
+  const ariza = syncedAriza && syncedAriza._id === arizaProp?._id ? syncedAriza : arizaProp;
+
   const [pdfFileUrl, setPdfFileUrl] = useState<string | null>(initialPdfUrl || null);
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
+  const [pdfContainerHeight, setPdfContainerHeight] = useState<number>(580);
   const [isUpdatingFromBilling, setIsUpdatingFromBilling] = useState(false);
+  const autoSyncedIdsRef = useRef<Set<string>>(new Set());
+
+  const handlePdfResizeStart = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = pdfContainerHeight;
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'ns-resize';
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const nextHeight = Math.max(240, Math.min(1400, startHeight + (moveEvent.clientY - startY)));
+      setPdfContainerHeight(nextHeight);
+    };
+
+    const onMouseUp = () => {
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
+  // Qayta akt qilish modal state (when parent doesn't provide onOpenActChanger)
+  const [actChangerOpen, setActChangerOpen] = useState(false);
+
+  // Act detail modal state (for clicking any act in Dvaynik / MoneyTransfer table)
+  const [actDetailOpen, setActDetailOpen] = useState(false);
+  const [actDetailLoading, setActDetailLoading] = useState(false);
+  const [selectedActDetail, setSelectedActDetail] = useState<{
+    title: string;
+    actId?: number | string | null;
+    data?: any;
+  } | null>(null);
+
+  // Abonentning tizimdagi barcha aktlari modali (hisob raqami ustiga bosilganda)
+  const [abonentActsOpen, setAbonentActsOpen] = useState(false);
+  const [abonentActsLoading, setAbonentActsLoading] = useState(false);
+  const [abonentActsLicshet, setAbonentActsLicshet] = useState<string>('');
+  const [abonentActsTitle, setAbonentActsTitle] = useState<string>('');
+  const [abonentActsRows, setAbonentActsRows] = useState<any[]>([]);
 
   // Inspector on-demand interactive calculator dialog
   const [calcOpen, setCalcOpen] = useState(false);
@@ -456,37 +507,100 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
     toast.success(`Hisob raqami nusxalandi: ${ariza.licshet}`);
   };
 
-  const handleCopyAuditSummary = () => {
-    if (!ariza) return;
-    const summary = [
-      `VILOYAT TEKSHIRUVI VA AUDIT XULOSASI:`,
-      `Ariza №: ${ariza.document_number || '-'}`,
-      `Hisob raqami: ${ariza.licshet || '-'}`,
-      `F.I.Sh: ${ariza.fullName || ariza.fio || '-'}`,
-      `Status: ${ariza.status || '-'}`,
-      `Hujjat turi: ${ariza.document_type || '-'}`,
-      `Akt summasi: ${aktAmount.toLocaleString()} so'm`,
-      isCancelled ? `Bekor qilish sababi: ${cancellationText || ariza.canceling_description || '-'}` : '',
-      warningMessageText ? `Ogohlantirish: ${warningMessageText}` : ''
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    navigator.clipboard.writeText(summary);
-    toast.success('Audit xulosasi nusxalandi!');
+  const handleOpenAbonentActs = async (licshet?: string, ownerName?: string) => {
+    if (!licshet) return;
+    setAbonentActsLicshet(licshet);
+    setAbonentActsTitle(ownerName ? `${licshet} — ${ownerName}` : licshet);
+    setAbonentActsRows([]);
+    setAbonentActsOpen(true);
+    setAbonentActsLoading(true);
+    try {
+      const res = await api.get(`/billing/get-abonent-acts-by-licshet/${encodeURIComponent(licshet)}`, {
+        headers: { 'hide-error': true }
+      });
+      const rows = Array.isArray(res.data?.rows) ? res.data.rows : [];
+      rows.sort((a: any, b: any) => (Number(b.id) || 0) - (Number(a.id) || 0));
+      setAbonentActsRows(rows);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Abonent aktlarini yuklashda xatolik');
+    } finally {
+      setAbonentActsLoading(false);
+    }
   };
 
-  const handleSyncBilling = async () => {
+  const getActStatusLabel = (status?: string, fallback?: string) => {
+    const s = String(status || '').toUpperCase();
+    if (!s) return fallback || 'Kutilmoqda';
+    return t(`actStatus.${s}`, fallback || s);
+  };
+
+  const handleSyncBilling = useCallback(
+    async (silent = false) => {
+      if (!ariza?._id) return;
+      try {
+        setIsUpdatingFromBilling(true);
+        const res = await api.put(`/arizalar/update-from-billing/${ariza._id}`, undefined, {
+          headers: silent ? { 'hide-error': true } : undefined
+        });
+        if (res.data?.ariza) {
+          setSyncedAriza(res.data.ariza);
+        }
+        if (!silent) {
+          if (res.data?.warning) {
+            toast.warn(res.data.warning);
+          } else {
+            toast.success('Billing tizimidan barcha aktlar yangilandi!');
+          }
+          if (onReloadList) onReloadList();
+        }
+      } catch (error: any) {
+        if (!silent) {
+          toast.error(error?.response?.data?.message || 'Yangilashda xatolik yuz berdi');
+        }
+      } finally {
+        setIsUpdatingFromBilling(false);
+      }
+    },
+    [ariza?._id, onReloadList]
+  );
+
+  // Auto-sync from billing if last update was > 1 day ago (or never synced) and ariza has acts
+  useEffect(() => {
     if (!ariza?._id) return;
-    try {
-      setIsUpdatingFromBilling(true);
-      await api.put(`/arizalar/update-from-billing/${ariza._id}`);
-      toast.success('Billing tizimidan yangilandi!');
-      if (onReloadList) onReloadList();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Yangilashda xatolik yuz berdi');
-    } finally {
-      setIsUpdatingFromBilling(false);
+    const hasAnyAct = Boolean(
+      ariza.akt_id || ariza.balance_akt_id || (Array.isArray(ariza.moneyTransferActIds) && ariza.moneyTransferActIds.length > 0)
+    );
+    if (!hasAnyAct) return;
+    if (autoSyncedIdsRef.current.has(ariza._id)) return;
+
+    const isStale = !ariza.billingUpdatedAt || dayjs().diff(dayjs(ariza.billingUpdatedAt), 'hour') >= 24;
+    if (isStale) {
+      autoSyncedIdsRef.current.add(ariza._id);
+      handleSyncBilling(true);
+    }
+  }, [ariza?._id, ariza?.akt_id, ariza?.balance_akt_id, ariza?.moneyTransferActIds, ariza?.billingUpdatedAt, handleSyncBilling]);
+
+  // Open Act Detail modal & fetch live act info from billing
+  const handleOpenActDetail = async (title: string, actId?: number | string | null, cachedData?: any) => {
+    if (!actId && !cachedData) {
+      toast.info('Ushbu bosqich bo‘yicha alohida akt ID mavjud emas');
+      return;
+    }
+    setSelectedActDetail({ title, actId, data: cachedData || null });
+    setActDetailOpen(true);
+
+    if (actId && !Number.isNaN(Number(actId))) {
+      setActDetailLoading(true);
+      try {
+        const res = await api.get(`/billing/act-info/${actId}`, { headers: { 'hide-error': true } });
+        if (res.data?.act) {
+          setSelectedActDetail((prev) => (prev ? { ...prev, data: res.data.act } : prev));
+        }
+      } catch {
+        // Keep cached data if live fetch fails
+      } finally {
+        setActDetailLoading(false);
+      }
     }
   };
 
@@ -569,20 +683,28 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
               />
 
               {ariza?.licshet && (
-                <Tooltip title="Nusxalash uchun bosing">
-                  <Chip
-                    icon={<ContentCopy sx={{ fontSize: '13px !important' }} />}
-                    label={ariza.licshet}
-                    onClick={handleCopyLicshet}
-                    variant="outlined"
-                    sx={{
-                      fontFamily: 'monospace',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      '&:hover': { bgcolor: 'action.hover' }
-                    }}
-                  />
-                </Tooltip>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                  <Tooltip title="Ushbu hisob raqamidagi barcha aktlarni ko‘rish">
+                    <Chip
+                      icon={<ReceiptLongOutlined sx={{ fontSize: '14px !important' }} />}
+                      label={ariza.licshet}
+                      onClick={() => handleOpenAbonentActs(ariza.licshet, ariza.fullName || ariza.fio)}
+                      variant="outlined"
+                      color="primary"
+                      sx={{
+                        fontFamily: 'monospace',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        '&:hover': { bgcolor: 'action.hover' }
+                      }}
+                    />
+                  </Tooltip>
+                  <Tooltip title="Hisob raqamini nusxalash">
+                    <IconButton size="small" onClick={handleCopyLicshet}>
+                      <ContentCopy sx={{ fontSize: 14 }} />
+                    </IconButton>
+                  </Tooltip>
+                </Stack>
               )}
 
               <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
@@ -632,30 +754,55 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                 </Button>
               )}
 
-              {onOpenActChanger && (
+              <Button
+                variant="contained"
+                color="primary"
+                size="small"
+                startIcon={<PublishedWithChanges />}
+                onClick={() => (onOpenActChanger ? onOpenActChanger() : setActChangerOpen(true))}
+                sx={{ textTransform: 'none', fontWeight: 700 }}
+              >
+                Qayta akt qilish
+              </Button>
+
+              <Tooltip
+                title={
+                  ariza?.billingUpdatedAt
+                    ? `Oxirgi yangilanish: ${dayjs(ariza.billingUpdatedAt).format('DD.MM.YYYY HH:mm')}`
+                    : 'Hali billingdan yangilanmagan'
+                }
+              >
                 <Button
                   variant="outlined"
-                  color="primary"
+                  color="success"
                   size="small"
-                  startIcon={<PublishedWithChanges />}
-                  onClick={onOpenActChanger}
-                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                  startIcon={isUpdatingFromBilling ? <CircularProgress size={14} /> : <RestartAlt />}
+                  disabled={isUpdatingFromBilling}
+                  onClick={() => handleSyncBilling(false)}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    py: 0.4,
+                    px: 1.2,
+                    lineHeight: 1.15
+                  }}
                 >
-                  Akt biriktirish
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <span>Billingdan yangilash</span>
+                    <Typography
+                      component="span"
+                      sx={{
+                        fontSize: '10px',
+                        fontWeight: 500,
+                        color: 'text.secondary',
+                        lineHeight: 1.1
+                      }}
+                    >
+                      {ariza?.billingUpdatedAt ? `Oxirgi: ${dayjs(ariza.billingUpdatedAt).format('DD.MM.YY HH:mm')}` : 'Yangilanmagan'}
+                    </Typography>
+                  </Box>
                 </Button>
-              )}
-
-              <Button
-                variant="outlined"
-                color="success"
-                size="small"
-                startIcon={isUpdatingFromBilling ? <CircularProgress size={14} /> : <RestartAlt />}
-                disabled={isUpdatingFromBilling}
-                onClick={handleSyncBilling}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
-              >
-                Billingdan yangilash
-              </Button>
+              </Tooltip>
 
               {canEditRecalculation && (
                 <Button
@@ -696,12 +843,6 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                   Bekor qilish
                 </Button>
               )}
-
-              <Tooltip title="Audit xulosasini klipbordga nusxalash">
-                <IconButton size="small" onClick={handleCopyAuditSummary} sx={{ color: 'text.secondary' }}>
-                  <ContentCopy fontSize="small" />
-                </IconButton>
-              </Tooltip>
             </Stack>
           </Stack>
 
@@ -1149,9 +1290,24 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                             color="success"
                             sx={{ fontWeight: 800, width: 'fit-content' }}
                           />
-                          <Typography variant="h3" sx={{ fontWeight: 800, fontFamily: 'monospace', color: 'success.dark' }}>
-                            {ariza.licshet}
-                          </Typography>
+                          <Tooltip title="Ushbu hisob raqamining tizimdagi barcha aktlarini ko‘rish">
+                            <Typography
+                              variant="h3"
+                              onClick={() => handleOpenAbonentActs(ariza.licshet, ariza.fullName || ariza.fio)}
+                              sx={{
+                                fontWeight: 800,
+                                fontFamily: 'monospace',
+                                color: 'success.dark',
+                                cursor: 'pointer',
+                                textDecoration: 'underline',
+                                textUnderlineOffset: 4,
+                                width: 'fit-content',
+                                '&:hover': { opacity: 0.8 }
+                              }}
+                            >
+                              {ariza.licshet}
+                            </Typography>
+                          </Tooltip>
                           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                             {ariza.fullName || ariza.fio || '—'}
                           </Typography>
@@ -1184,9 +1340,35 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                             color="error"
                             sx={{ fontWeight: 800, width: 'fit-content' }}
                           />
-                          <Typography variant="h3" sx={{ fontWeight: 800, fontFamily: 'monospace', color: 'error.dark' }}>
-                            {ariza.ikkilamchi_licshet || '—'}
-                          </Typography>
+                          {ariza.ikkilamchi_licshet ? (
+                            <Tooltip title="Ushbu hisob raqamining tizimdagi barcha aktlarini ko‘rish">
+                              <Typography
+                                variant="h3"
+                                onClick={() =>
+                                  handleOpenAbonentActs(
+                                    ariza.ikkilamchi_licshet,
+                                    ariza.ikkilamchi_fio || ariza.ikkilamchi_fullName
+                                  )
+                                }
+                                sx={{
+                                  fontWeight: 800,
+                                  fontFamily: 'monospace',
+                                  color: 'error.dark',
+                                  cursor: 'pointer',
+                                  textDecoration: 'underline',
+                                  textUnderlineOffset: 4,
+                                  width: 'fit-content',
+                                  '&:hover': { opacity: 0.8 }
+                                }}
+                              >
+                                {ariza.ikkilamchi_licshet}
+                              </Typography>
+                            </Tooltip>
+                          ) : (
+                            <Typography variant="h3" sx={{ fontWeight: 800, fontFamily: 'monospace', color: 'error.dark' }}>
+                              —
+                            </Typography>
+                          )}
                           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                             {ariza.ikkilamchi_fio || ariza.ikkilamchi_fullName || '—'}
                           </Typography>
@@ -1203,176 +1385,225 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                   </Grid>
                 </Card>
 
-                {/* Dvaynik Acts Registry (1-4 acts involved in the removal) */}
-                <Card
-                  elevation={0}
-                  sx={{ p: 2, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
-                >
-                  <Typography variant="h4" sx={{ fontWeight: 800, mb: 1.5 }}>
-                    {isActEntered
-                      ? 'Dvaynik bo‘yicha rasmiylashtirilgan aktlar (1-4 ta akt)'
-                      : 'Dvaynik bo‘yicha kutilayotgan / rejalashtirilgan aktlar (1-4 ta akt)'}
-                  </Typography>
+                {/* Dvaynik Acts Registry (1-2 acts involved in the removal) */}
+                {(() => {
+                  const relatedActs = ariza?.relatedActsInfo || {};
+                  const mainActId = ariza.akt_id || ariza.aktInfo?.id;
+                  const mainActData = (mainActId && relatedActs[String(mainActId)]) || ariza.aktInfo;
+                  const mainActStatus =
+                    mainActData?.actStatus ||
+                    ariza.actStatus ||
+                    (isCancelled ? 'CANCELLED' : isConfirmed ? 'CONFIRMED' : isActEntered ? 'NEW' : undefined);
 
-                  <TableContainer component={Paper} elevation={0} variant="outlined" sx={{ borderRadius: 2 }}>
-                    <Table size="small">
-                      <TableHead sx={{ bgcolor: theme.palette.mode === 'dark' ? 'action.hover' : 'grey.100' }}>
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 700 }}>Akt maqsadi / Turi</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Akt ID raqami</TableCell>
-                          <TableCell sx={{ fontWeight: 700, textAlign: 'right' }}>Akt summasi</TableCell>
-                          <TableCell sx={{ fontWeight: 700, textAlign: 'center' }}>Holati</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {/* 1. Asosiy Dvaynik akti */}
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 600 }}>1. Asosiy ikkilamchi kod dalolatnomasi</TableCell>
-                          <TableCell
-                            sx={{ fontFamily: 'monospace', fontWeight: 700, color: isActEntered ? 'primary.main' : 'text.secondary' }}
-                          >
-                            {ariza.akt_id || ariza.aktInfo?.id
-                              ? `#${ariza.akt_id || ariza.aktInfo?.id}`
-                              : isActEntered
-                                ? 'Mavjud emas'
-                                : 'Kiritilmagan'}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>
-                            {aktAmount ? `${aktAmount.toLocaleString()} so'm` : "0 so'm"}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'center' }}>
-                            {isCancelled ? (
-                              <Chip
-                                label="Bekor qilingan"
-                                size="small"
-                                color="error"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                              />
-                            ) : isConfirmed ? (
-                              <Chip
-                                label="Tasdiqlangan"
-                                size="small"
-                                color="success"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                              />
-                            ) : isActEntered ? (
-                              <Chip
-                                label="Akt kiritilgan"
-                                size="small"
-                                color="primary"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                              />
-                            ) : (
-                              <Chip
-                                label="Kutilmoqda"
-                                size="small"
-                                color="warning"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                              />
-                            )}
-                          </TableCell>
-                        </TableRow>
+                  const transferIds: number[] = Array.isArray(ariza.moneyTransferActIds)
+                    ? ariza.moneyTransferActIds
+                    : ariza.transfer_akt_id
+                      ? [Number(ariza.transfer_akt_id)]
+                      : [];
+                  const transferActsData = transferIds.map((id) => relatedActs[String(id)] || null);
+                  const transferStatuses = transferActsData.map((d) => d?.actStatus).filter(Boolean) as string[];
+                  const transferAggregatedStatus = (() => {
+                    if (!ariza.shouldBeMoneyTransfer && transferIds.length === 0) return 'NOT_REQUIRED';
+                    if (
+                      transferStatuses.some((s) =>
+                        ['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED', 'MISSING'].includes(
+                          String(s).toUpperCase()
+                        )
+                      )
+                    ) {
+                      return 'CANCELLED';
+                    }
+                    if (transferStatuses.length > 0 && transferStatuses.every((s) => ['CONFIRMED', 'APPROVED'].includes(String(s).toUpperCase()))) {
+                      return 'CONFIRMED';
+                    }
+                    if (transferIds.length > 0 || (ariza.shouldBeMoneyTransfer && isActEntered)) return 'NEW';
+                    if (isCancelled) return 'CANCELLED';
+                    return undefined;
+                  })();
 
-                        {/* 2. Balansni 0 qilish akti */}
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 600 }}>2. Ikkilamchi hisob balansini 0 qilish akti</TableCell>
-                          <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700 }}>
-                            {ariza.balance_akt_id ? `#${ariza.balance_akt_id}` : isActEntered ? 'Avtomatik' : 'Kutilmoqda'}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace' }}>
-                            {isActEntered ? "0 so'm (Balans nollandi)" : "0 so'm (Nollash kutilmoqda)"}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'center' }}>
-                            {isActEntered ? (
-                              <Chip label="Bajarildi" size="small" color="success" sx={{ height: 20, fontSize: '11px', fontWeight: 700 }} />
-                            ) : isCancelled ? (
-                              <Chip label="Bekor qilingan" size="small" color="default" sx={{ height: 20, fontSize: '11px' }} />
-                            ) : (
-                              <Chip
-                                label="Kutilmoqda"
-                                size="small"
-                                color="default"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 600 }}
-                              />
-                            )}
-                          </TableCell>
-                        </TableRow>
+                  const renderStatusMark = (status?: string) => {
+                    if (status === 'NOT_REQUIRED') {
+                      return <Typography variant="caption" color="text.secondary">—</Typography>;
+                    }
+                    const s = String(status || '').toUpperCase();
+                    if (s === 'CONFIRMED' || s === 'APPROVED') {
+                      return (
+                        <Tooltip title="Tasdiqlangan">
+                          <Typography component="span" sx={{ fontSize: '14px', fontWeight: 700, letterSpacing: 1 }}>
+                            ✅✅
+                          </Typography>
+                        </Tooltip>
+                      );
+                    }
+                    if (['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED', 'MISSING'].includes(s)) {
+                      return (
+                        <Tooltip title={s === 'MISSING' ? 'Billingda topilmadi' : 'Bekor qilingan'}>
+                          <Typography component="span" sx={{ fontSize: '14px', fontWeight: 700 }}>
+                            ❌
+                          </Typography>
+                        </Tooltip>
+                      );
+                    }
+                    if (['NEW', 'WARNED', 'CORRECTED'].includes(s)) {
+                      return (
+                        <Tooltip title="Akt kiritilgan (tasdiqlanishi kutilmoqda)">
+                          <Typography component="span" sx={{ fontSize: '14px', fontWeight: 700 }}>
+                            ✅
+                          </Typography>
+                        </Tooltip>
+                      );
+                    }
+                    return (
+                      <Typography variant="caption" color="text.secondary">
+                        ⏳
+                      </Typography>
+                    );
+                  };
 
-                        {/* 3. Pul ko'chirish akti (agar pul ko'chirilgan bo'lsa) */}
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 600 }}>3. Qoldiq mablag‘ni asosiy hisobga o‘tkazish</TableCell>
-                          <TableCell sx={{ fontFamily: 'monospace' }}>
-                            {ariza.transfer_akt_id
-                              ? `#${ariza.transfer_akt_id}`
-                              : ariza.shouldBeMoneyTransfer
-                                ? isActEntered
-                                  ? 'Kiritilgan'
-                                  : 'Kutilmoqda'
-                                : 'Talab etilmadi'}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace' }}>
-                            {ariza.shouldBeMoneyTransfer ? `${aktAmount.toLocaleString()} so'm` : '—'}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'center' }}>
-                            {ariza.shouldBeMoneyTransfer ? (
-                              isActEntered ? (
-                                <Chip
-                                  label="O‘tkazildi"
-                                  size="small"
-                                  color="success"
-                                  sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                                />
-                              ) : isCancelled ? (
-                                <Chip label="Bekor qilingan" size="small" color="default" sx={{ height: 20, fontSize: '11px' }} />
-                              ) : (
-                                <Chip
-                                  label="Kutilmoqda"
-                                  size="small"
-                                  color="warning"
-                                  sx={{ height: 20, fontSize: '11px', fontWeight: 600 }}
-                                />
-                              )
-                            ) : (
-                              <Chip label="Talab etilmaydi" size="small" variant="outlined" sx={{ height: 20, fontSize: '11px' }} />
-                            )}
-                          </TableCell>
-                        </TableRow>
+                  const renderStatusChip = (status?: string, defaultEnteredLabel?: string) => {
+                    if (status === 'NOT_REQUIRED') {
+                      return <Chip label="Talab etilmaydi" size="small" variant="outlined" sx={{ height: 20, fontSize: '11px' }} />;
+                    }
+                    const s = String(status || '').toUpperCase();
+                    const label = getActStatusLabel(s, defaultEnteredLabel || 'Kutilmoqda');
+                    if (s === 'CONFIRMED' || s === 'APPROVED') {
+                      return <Chip label={label} size="small" color="success" sx={{ height: 20, fontSize: '11px', fontWeight: 700 }} />;
+                    }
+                    if (['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED', 'MISSING'].includes(s)) {
+                      return <Chip label={label} size="small" color="error" sx={{ height: 20, fontSize: '11px', fontWeight: 700 }} />;
+                    }
+                    if (s === 'WARNED') {
+                      return <Chip label={label} size="small" color="warning" sx={{ height: 20, fontSize: '11px', fontWeight: 700 }} />;
+                    }
+                    if (s === 'NEW' || s === 'CORRECTED' || s === 'ACCEPTED') {
+                      return <Chip label={label} size="small" color="primary" sx={{ height: 20, fontSize: '11px', fontWeight: 700 }} />;
+                    }
+                    return <Chip label="Kutilmoqda" size="small" color="default" sx={{ height: 20, fontSize: '11px', fontWeight: 600 }} />;
+                  };
 
-                        {/* 4. Shartnomani bekor qilish akti */}
-                        <TableRow>
-                          <TableCell sx={{ fontWeight: 600 }}>4. Ikkilamchi shartnomani bekor qilish akti</TableCell>
-                          <TableCell sx={{ fontFamily: 'monospace' }}>
-                            {ariza.cancel_contract_akt_id
-                              ? `#${ariza.cancel_contract_akt_id}`
-                              : isActEntered
-                                ? 'Rasmiylashtirilgan'
-                                : 'Kutilmoqda'}
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace' }}>0 so'm</TableCell>
-                          <TableCell sx={{ textAlign: 'center' }}>
-                            {isActEntered ? (
-                              <Chip
-                                label="Shartnoma yopildi"
-                                size="small"
-                                color="error"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 700 }}
-                              />
-                            ) : isCancelled ? (
-                              <Chip label="Bekor qilingan" size="small" color="default" sx={{ height: 20, fontSize: '11px' }} />
-                            ) : (
-                              <Chip
-                                label="Kutilmoqda"
-                                size="small"
-                                color="default"
-                                sx={{ height: 20, fontSize: '11px', fontWeight: 600 }}
-                              />
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                </Card>
+                  return (
+                    <Card
+                      elevation={0}
+                      sx={{ p: 2, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
+                    >
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5, flexWrap: 'wrap' }}>
+                        <Typography variant="h4" sx={{ fontWeight: 800 }}>
+                          {isActEntered
+                            ? 'Dvaynik bo‘yicha rasmiylashtirilgan aktlar (1-2 ta akt)'
+                            : 'Dvaynik bo‘yicha kutilayotgan / rejalashtirilgan aktlar (1-2 ta akt)'}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Ma‘lumotni ko‘rish uchun qator ustiga bosing
+                        </Typography>
+                      </Stack>
+
+                      <TableContainer component={Paper} elevation={0} variant="outlined" sx={{ borderRadius: 2 }}>
+                        <Table size="small">
+                          <TableHead sx={{ bgcolor: theme.palette.mode === 'dark' ? 'action.hover' : 'grey.100' }}>
+                            <TableRow>
+                              <TableCell sx={{ fontWeight: 700 }}>Akt maqsadi / Turi</TableCell>
+                              <TableCell sx={{ fontWeight: 700 }}>Akt ID raqami</TableCell>
+                              <TableCell sx={{ fontWeight: 700, textAlign: 'right' }}>Akt summasi</TableCell>
+                              <TableCell sx={{ fontWeight: 700, textAlign: 'center' }}>Tasdiq</TableCell>
+                              <TableCell sx={{ fontWeight: 700, textAlign: 'center' }}>Holati</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {/* 1. Asosiy Dvaynik akti */}
+                            <TableRow
+                              hover
+                              onClick={() => handleOpenActDetail('1. Asosiy ikkilamchi kod dalolatnomasi', mainActId, mainActData)}
+                              sx={{ cursor: mainActId || mainActData ? 'pointer' : 'default' }}
+                            >
+                              <TableCell sx={{ fontWeight: 600 }}>1. Asosiy ikkilamchi kod dalolatnomasi</TableCell>
+                              <TableCell
+                                sx={{
+                                  fontFamily: 'monospace',
+                                  fontWeight: 700,
+                                  color: mainActId ? 'primary.main' : 'text.secondary',
+                                  textDecoration: mainActId ? 'underline' : 'none'
+                                }}
+                              >
+                                {mainActId ? `#${mainActId}` : isActEntered ? 'Mavjud emas' : 'Kiritilmagan'}
+                              </TableCell>
+                              <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>
+                                {(mainActData?.amount ?? aktAmount)
+                                  ? `${Number(mainActData?.amount ?? aktAmount).toLocaleString()} so'm`
+                                  : "0 so'm"}
+                              </TableCell>
+                              <TableCell sx={{ textAlign: 'center' }}>{renderStatusMark(mainActStatus)}</TableCell>
+                              <TableCell sx={{ textAlign: 'center' }}>{renderStatusChip(mainActStatus, 'Akt kiritilgan')}</TableCell>
+                            </TableRow>
+
+                            {/* 2. Pul ko'chirish akti (agar pul ko'chirilgan bo'lsa) */}
+                            <TableRow
+                              hover
+                              onClick={() => {
+                                if (transferIds.length > 0) {
+                                  handleOpenActDetail(
+                                    '2. Qoldiq mablag‘ni asosiy hisobga o‘tkazish',
+                                    transferIds[0],
+                                    transferActsData[0]
+                                  );
+                                }
+                              }}
+                              sx={{ cursor: transferIds.length > 0 ? 'pointer' : 'default' }}
+                            >
+                              <TableCell sx={{ fontWeight: 600 }}>2. Qoldiq mablag‘ni asosiy hisobga o‘tkazish</TableCell>
+                              <TableCell sx={{ fontFamily: 'monospace' }}>
+                                {transferIds.length > 0 ? (
+                                  <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                                    {transferIds.map((tId, tIdx) => {
+                                      const tInfo = relatedActs[String(tId)];
+                                      const tStat = String(tInfo?.actStatus || '').toUpperCase();
+                                      const tCancelled = ['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED', 'MISSING'].includes(tStat);
+                                      const tConfirmed = tStat === 'CONFIRMED' || tStat === 'APPROVED';
+                                      return (
+                                        <Chip
+                                          key={tId}
+                                          label={`#${tId} ${tCancelled ? '❌' : tConfirmed ? '✅✅' : tStat ? '✅' : ''}`}
+                                          size="small"
+                                          color={tCancelled ? 'error' : tConfirmed ? 'success' : 'primary'}
+                                          variant="outlined"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleOpenActDetail(
+                                              `2. Pul ko‘chirish akti (${tIdx === 0 ? 'Yechish' : 'Tushirish'})`,
+                                              tId,
+                                              tInfo
+                                            );
+                                          }}
+                                          sx={{ height: 22, fontFamily: 'monospace', fontWeight: 700, cursor: 'pointer' }}
+                                        />
+                                      );
+                                    })}
+                                  </Stack>
+                                ) : ariza.shouldBeMoneyTransfer ? (
+                                  isActEntered ? (
+                                    'Kiritilgan'
+                                  ) : (
+                                    'Kutilmoqda'
+                                  )
+                                ) : (
+                                  'Talab etilmadi'
+                                )}
+                              </TableCell>
+                              <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace' }}>
+                                {transferActsData[0]?.amount !== undefined
+                                  ? `${Number(transferActsData[0].amount).toLocaleString()} so'm`
+                                  : ariza.shouldBeMoneyTransfer
+                                    ? `${aktAmount.toLocaleString()} so'm`
+                                    : '—'}
+                              </TableCell>
+                              <TableCell sx={{ textAlign: 'center' }}>{renderStatusMark(transferAggregatedStatus)}</TableCell>
+                              <TableCell sx={{ textAlign: 'center' }}>{renderStatusChip(transferAggregatedStatus, 'O‘tkazildi')}</TableCell>
+                            </TableRow>
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+                    </Card>
+                  );
+                })()}
               </>
             )}
 
@@ -1582,9 +1813,7 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
               borderColor: 'divider',
               bgcolor: 'background.paper',
               display: 'flex',
-              flexDirection: 'column',
-              minHeight: 650,
-              height: '100%'
+              flexDirection: 'column'
             }}
           >
             {/* PDF Viewer Header */}
@@ -1634,24 +1863,76 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
                   variant="outlined"
                   color="secondary"
                   startIcon={<CollectionsOutlined />}
-                  onClick={() => setImageModalOpen(true)}
+                  onClick={() => (onOpenImageModal ? onOpenImageModal() : setImageModalOpen(true))}
                   sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
                   Rasmlar ({(ariza?.tempPhotos || []).length})
                 </Button>
+
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<AddPhotoAlternateOutlined />}
+                  onClick={() => setPasteImageOpen(true)}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Rasm biriktirish
+                </Button>
               </Stack>
             </Box>
 
-            {/* PDF Viewer Container */}
-            <Box sx={{ flex: 1, minHeight: 520, borderRadius: 2, overflow: 'hidden', border: '1px solid', borderColor: 'divider' }}>
+            {/* PDF Viewer Container (resizable vertically & scrollable) */}
+            <Box
+              sx={{
+                height: pdfContainerHeight,
+                minHeight: 240,
+                display: 'flex',
+                flexDirection: 'column',
+                borderRadius: 2,
+                overflow: 'hidden',
+                border: '1px solid',
+                borderColor: 'divider'
+              }}
+            >
               {isLoadingPdf ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', minHeight: 350 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
                   <CircularProgress size={36} />
                 </Box>
               ) : (
                 <PDFViewer base64String={pdfFileUrl} onFetchPdf={handleFetchPdf} isLoading={isLoadingPdf} />
               )}
             </Box>
+
+            {/* Vertical Drag Handle */}
+            <Tooltip title="Bo'yini sichqoncha bilan cho'zish/kichraytirish" placement="bottom" arrow>
+              <Box
+                onMouseDown={handlePdfResizeStart}
+                sx={{
+                  height: 14,
+                  mt: 0.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'ns-resize',
+                  borderRadius: 1,
+                  '&:hover': {
+                    bgcolor: 'action.hover',
+                    '& > div': { bgcolor: 'primary.main' }
+                  }
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 4,
+                    borderRadius: 2,
+                    bgcolor: 'text.disabled',
+                    transition: 'background-color 0.15s ease'
+                  }}
+                />
+              </Box>
+            </Tooltip>
           </Card>
         </Grid>
       </Grid>
@@ -1775,10 +2056,329 @@ export const ArizaAuditBreakdown: React.FC<ArizaAuditBreakdownProps> = ({
       </Dialog>
 
       {/* 4. ATTACHED IMAGES GALLERY MODAL */}
-      <AttachedImagesModal open={imageModalOpen} onClose={() => setImageModalOpen(false)} ariza={ariza} onPhotosUpdated={onReloadList} />
+      <AttachedImagesModal
+        open={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        ariza={ariza}
+        onPhotosUpdated={(updated) => {
+          if (updated) setSyncedAriza(updated);
+          if (onReloadList) onReloadList();
+        }}
+        onAddImage={() => setPasteImageOpen(true)}
+      />
 
       {/* 5. PASTE / UPLOAD IMAGE DIALOG */}
-      <PasteImageDialog open={pasteImageOpen} setOpen={setPasteImageOpen} ariza={ariza} onUploaded={onReloadList} />
+      <PasteImageDialog
+        open={pasteImageOpen}
+        setOpen={setPasteImageOpen}
+        ariza={ariza}
+        onUploaded={(updated) => {
+          if (updated) setSyncedAriza(updated);
+          if (onReloadList) onReloadList();
+        }}
+      />
+
+      {/* 5.5. QAYTA AKT QILISH MODAL */}
+      {actChangerOpen && (
+        <AktChangerModal
+          ariza={ariza}
+          onClose={() => setActChangerOpen(false)}
+          onOpenPasteImage={() => setPasteImageOpen(true)}
+          onUpdated={(updated) => {
+            if (updated) setSyncedAriza(updated);
+            setActChangerOpen(false);
+            if (onReloadList) onReloadList();
+          }}
+        />
+      )}
+
+      {/* 5.6. ACT DETAIL MODAL (Clicked from Dvaynik table) */}
+      <Dialog open={actDetailOpen} onClose={() => setActDetailOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <ReceiptLongOutlined color="primary" />
+            <Typography variant="h4" sx={{ fontWeight: 800 }}>
+              {selectedActDetail?.title || 'Akt ma‘lumotlari'}
+            </Typography>
+          </Stack>
+          <IconButton size="small" onClick={() => setActDetailOpen(false)}>
+            <Clear fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          {actDetailLoading && !selectedActDetail?.data ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={32} />
+            </Box>
+          ) : (
+            <Stack spacing={1.5}>
+              {actDetailLoading && (
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+                  <CircularProgress size={14} />
+                  <Typography variant="caption">Billingdan yangi ma‘lumotlar yuklanmoqda...</Typography>
+                </Stack>
+              )}
+              <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                <Stack spacing={1}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Akt ID:
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 800 }}>
+                      {selectedActDetail?.actId || selectedActDetail?.data?.id
+                        ? `#${selectedActDetail?.actId || selectedActDetail?.data?.id}`
+                        : '—'}
+                    </Typography>
+                  </Stack>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Holati:
+                    </Typography>
+                    <Chip
+                      label={getActStatusLabel(selectedActDetail?.data?.actStatus, '—')}
+                      size="small"
+                      color={
+                        ['CONFIRMED', 'APPROVED'].includes(String(selectedActDetail?.data?.actStatus || '').toUpperCase())
+                          ? 'success'
+                          : ['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED', 'MISSING'].includes(
+                                String(selectedActDetail?.data?.actStatus || '').toUpperCase()
+                              )
+                            ? 'error'
+                            : 'primary'
+                      }
+                      sx={{ fontWeight: 700 }}
+                    />
+                  </Stack>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Summa:
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 800 }}>
+                      {Number(selectedActDetail?.data?.amount || 0).toLocaleString()} so'm
+                    </Typography>
+                  </Stack>
+                  {selectedActDetail?.data?.amountWithQQS !== undefined && (
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">
+                        QQS bilan / QQS siz:
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                        {Number(selectedActDetail.data.amountWithQQS || 0).toLocaleString()} /{' '}
+                        {Number(selectedActDetail.data.amountWithoutQQS || 0).toLocaleString()} so'm
+                      </Typography>
+                    </Stack>
+                  )}
+                  {(selectedActDetail?.data?.startPeriod || selectedActDetail?.data?.endPeriod) && (
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Davr:
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {selectedActDetail.data.startPeriod || '—'} — {selectedActDetail.data.endPeriod || '—'}
+                      </Typography>
+                    </Stack>
+                  )}
+                  {selectedActDetail?.data?.currentInhabitantCount !== undefined && (
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Yashovchilar soni:
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {selectedActDetail.data.currentInhabitantCount} kishi
+                      </Typography>
+                    </Stack>
+                  )}
+                  {selectedActDetail?.data?.createdAt && (
+                    <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">
+                        Yaratilgan sana:
+                      </Typography>
+                      <Typography variant="body2">{dayjs(selectedActDetail.data.createdAt).format('DD.MM.YYYY HH:mm')}</Typography>
+                    </Stack>
+                  )}
+                  {selectedActDetail?.data?.description && (
+                    <Box sx={{ pt: 0.5 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Izoh:
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {selectedActDetail.data.description}
+                      </Typography>
+                    </Box>
+                  )}
+                  {(selectedActDetail?.data?.cancellationConclusion || selectedActDetail?.data?.warningConclusion || selectedActDetail?.data?.warningMessage) && (
+                    <Alert
+                      severity={selectedActDetail.data.cancellationConclusion ? 'error' : 'warning'}
+                      variant="outlined"
+                      sx={{ mt: 1, borderRadius: 1.5 }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {selectedActDetail.data.cancellationConclusion ||
+                          selectedActDetail.data.warningConclusion ||
+                          selectedActDetail.data.warningMessage}
+                      </Typography>
+                    </Alert>
+                  )}
+                </Stack>
+              </Paper>
+
+              {(selectedActDetail?.actId || selectedActDetail?.data?.id) && (
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<PictureAsPdfOutlined />}
+                  onClick={async () => {
+                    const targetActId = selectedActDetail?.actId || selectedActDetail?.data?.id;
+                    try {
+                      const res = await api.get(`/billing/get-act-file/${targetActId}`);
+                      if (res.data?.file) {
+                        setPdfFileUrl(res.data.file);
+                        setActDetailOpen(false);
+                        toast.success(`#${targetActId} akt PDF fayli ochildi`);
+                      } else {
+                        toast.warn('Ushbu aktga PDF fayl biriktirilmagan');
+                      }
+                    } catch (err: any) {
+                      toast.error(err?.response?.data?.message || 'PDF faylni yuklashda xatolik');
+                    }
+                  }}
+                  sx={{ textTransform: 'none', fontWeight: 700, alignSelf: 'flex-start' }}
+                >
+                  Akt PDF faylini chap/o‘ng oynada ochish
+                </Button>
+              )}
+            </Stack>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 5.7. ABONENT ALL BILLING ACTS MODAL (Clicked from any account number) */}
+      <Dialog open={abonentActsOpen} onClose={() => setAbonentActsOpen(false)} maxWidth="lg" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <ReceiptLongOutlined color="primary" />
+            <Box>
+              <Typography variant="h4" sx={{ fontWeight: 800 }}>
+                Tizimga kiritilgan barcha aktlar
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                {abonentActsTitle || abonentActsLicshet}
+              </Typography>
+            </Box>
+          </Stack>
+          <IconButton size="small" onClick={() => setAbonentActsOpen(false)}>
+            <Clear fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          {abonentActsLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 5 }}>
+              <CircularProgress size={32} />
+            </Box>
+          ) : abonentActsRows.length === 0 ? (
+            <Box sx={{ textAlign: 'center', py: 5, color: 'text.secondary' }}>
+              <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                Ushbu hisob raqami bo‘yicha tizimda aktlar topilmadi
+              </Typography>
+            </Box>
+          ) : (
+            <TableContainer component={Paper} elevation={0} variant="outlined" sx={{ borderRadius: 2, maxHeight: 460 }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700 }}>Akt ID</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Holati</TableCell>
+                    <TableCell sx={{ fontWeight: 700, textAlign: 'right' }}>Summa</TableCell>
+                    <TableCell sx={{ fontWeight: 700, textAlign: 'center', whiteSpace: 'nowrap' }}>Odam soni</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Davr</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Izoh</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Sana</TableCell>
+                    <TableCell sx={{ fontWeight: 700, textAlign: 'center' }}>Fayl</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {abonentActsRows.map((act: any) => {
+                    const s = String(act.actStatus || '').toUpperCase();
+                    const isConf = s === 'CONFIRMED' || s === 'APPROVED';
+                    const isCanc = ['CANCELLED', 'CONFIRMED_CANCELLED', 'WARNED_CANCELLED', 'CANCELED', 'REJECTED'].includes(s);
+                    const isWarn = s === 'WARNED';
+                    const mark = isConf ? '✅✅' : isCanc ? '❌' : '✅';
+                    const inhabitantVal = act.currentInhabitantCount ?? act.inhabitantCnt ?? act.inhabitantCount;
+
+                    const handleViewActPdf = async (e?: React.MouseEvent) => {
+                      if (e) e.stopPropagation();
+                      try {
+                        if (act.fileId) {
+                          const cleanId = String(act.fileId).includes('*')
+                            ? String(act.fileId).split('*').pop()
+                            : String(act.fileId);
+                          const fileRes = await api.get('/billing/get-file/', { params: { file_id: cleanId } });
+                          if (fileRes.data?.file) {
+                            setPdfFileUrl(fileRes.data.file);
+                            setAbonentActsOpen(false);
+                            toast.success(`#${act.id} akt PDF fayli ochildi`);
+                            return;
+                          }
+                        }
+                        const res = await api.get(`/billing/get-act-file/${act.id}`);
+                        if (res.data?.file) {
+                          setPdfFileUrl(res.data.file);
+                          setAbonentActsOpen(false);
+                          toast.success(`#${act.id} akt PDF fayli ochildi`);
+                        } else {
+                          toast.warn('Ushbu aktga PDF fayl biriktirilmagan');
+                        }
+                      } catch (err: any) {
+                        toast.error(err?.response?.data?.message || 'Akt faylini yuklashda xatolik');
+                      }
+                    };
+
+                    return (
+                      <TableRow key={act.id} hover onClick={() => handleViewActPdf()} sx={{ cursor: 'pointer' }}>
+                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700, color: 'primary.main' }}>
+                          #{act.id}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={`${mark} ${getActStatusLabel(act.actStatus)}`}
+                            size="small"
+                            color={isConf ? 'success' : isCanc ? 'error' : isWarn ? 'warning' : 'primary'}
+                            sx={{ height: 22, fontSize: '11px', fontWeight: 700 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>
+                          {Number(act.amount || 0).toLocaleString()} so'm
+                        </TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontFamily: 'monospace', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          {inhabitantVal !== undefined && inhabitantVal !== null ? `${inhabitantVal} kishi` : '—'}
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
+                          {act.startPeriod || '—'} — {act.endPeriod || '—'}
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <Tooltip title={act.description || ''}>
+                            <span>{act.description || '—'}</span>
+                          </Tooltip>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
+                          {act.createdAt ? dayjs(act.createdAt).format('DD.MM.YYYY') : '—'}
+                        </TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>
+                          <Tooltip title="Akt faylini ochish">
+                            <IconButton size="small" color="primary" onClick={handleViewActPdf}>
+                              <PictureAsPdfOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* 6. LOCATION PICKER & MAP DIALOG */}
       <LocationPickerDialog

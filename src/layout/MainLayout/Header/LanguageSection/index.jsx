@@ -98,7 +98,7 @@ const LanguageSection = () => {
         }}
       >
         {({ TransitionProps }) => (
-          <Transitions position={matchesXs ? 'top' : 'top-right'} {...TransitionProps}>
+          <Transitions position={matchesXs ? 'top' : 'top-right'} in={open} {...TransitionProps}>
             <Paper>
               <ClickAwayListener onClickAway={handleClose}>
                 <MainCard border={false} content={false} boxShadow shadow={theme.shadows[16]}>
@@ -109,7 +109,6 @@ const LanguageSection = () => {
                         onClick={(e) => {
                           setLanguage(item.value);
                           handleClose(e);
-                          window.location.reload();
                         }}
                       >
                         <span className={"fi fi-" + item.img} style={{

@@ -420,7 +420,7 @@ function AbonentPetition() {
             }
           }}
         >
-          <Tab value="audit" label="Viloyat tekshiruvi & Hisob-kitob auditi" />
+          <Tab value="audit" label="Tekshirish & Hisob-kitob auditi" />
           <Tab value="dhj" label={t('recalculationDetailPage.tabDhj', 'Davriy Harakatlar (DHJ)')} />
           <Tab value="aktInfo" label={t('recalculationDetailPage.tabInfo', 'Akt Ma‘lumotlari')} />
           <Tab value="calculator" label={t('recalculationDetailPage.tabCalc', 'Kalkulyator')} />

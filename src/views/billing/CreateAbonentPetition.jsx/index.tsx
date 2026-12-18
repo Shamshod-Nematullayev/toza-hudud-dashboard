@@ -105,6 +105,7 @@ function CreateAbonentPetition() {
   const [selectedRowForReject, setSelectedRowForReject] = useState<any>(null);
   const [auditPeriod, setAuditPeriod] = useState<string>(searchParams.get('period') || dayjs().format('YYYY-MM'));
   const [printingId, setPrintingId] = useState<string | null>(null);
+  const [auditHeaderRightEl, setAuditHeaderRightEl] = useState<HTMLDivElement | null>(null);
 
   const handleOpenRejectDialog = (row: any) => {
     setSelectedRowForReject(row);
@@ -140,7 +141,90 @@ function CreateAbonentPetition() {
       const res = await api.get('/arizalar/' + _id);
       const a = res.data?.ariza;
       if (!a) throw new Error('Ariza topilmadi');
-      useStore.getState().setAriza?.(a);
+
+      const storeState = useStore.getState();
+      storeState.setAriza?.(a);
+      if (a.document_type) storeState.setAktType?.(a.document_type);
+      storeState.setDublicateRelation?.(a.dublicateRelation || '');
+      storeState.setMoneyTransferAmount?.(String(a.moneyTransferAmount ?? a.aktSummasi ?? 0));
+      storeState.setShouldBeMoneyTransfer?.(Boolean(a.shouldBeMoneyTransfer));
+
+      // Abonent va mahalla ma'lumotlarini to'liq yuklash (dalolatnoma maydonlari bo'sh chiqmasligi uchun)
+      const fallbackAbonent: any = {
+        id: a.abonentId,
+        accountNumber: a.licshet,
+        fullName: a.fullName || a.fio || '',
+        address: a.address || a.manzil || '',
+        mahallaId: a.mahallaId,
+        house: { inhabitantCnt: a.current_prescribed_cnt }
+      };
+      let fullAbonent: any = null;
+      try {
+        if (a.abonentId) {
+          const abRes = await api.get(`/billing/get-abonent-details/${a.abonentId}`, { headers: { 'hide-error': true } });
+          if (abRes.data) fullAbonent = abRes.data;
+        }
+        if (!fullAbonent && a.licshet) {
+          const abRes = await api.get(`/billing/get-abonent-data-by-licshet/${encodeURIComponent(a.licshet)}`, {
+            headers: { 'hide-error': true }
+          });
+          if (abRes.data?.abonentData) fullAbonent = abRes.data.abonentData;
+        }
+      } catch {
+        // ignore
+      }
+      const mergedAbonent = fullAbonent
+        ? {
+            ...fallbackAbonent,
+            ...fullAbonent,
+            house: { ...fallbackAbonent.house, ...fullAbonent.house }
+          }
+        : fallbackAbonent;
+      storeState.setAbonentData?.(mergedAbonent);
+
+      if (a.ikkilamchi_licshet) {
+        let ab2: any = {
+          id: a.ikkilamchi_abonent_id,
+          accountNumber: a.ikkilamchi_licshet,
+          fullName: a.ikkilamchi_fio || a.ikkilamchi_fullName || '',
+          address: a.ikkilamchi_manzil || ''
+        };
+        try {
+          const ab2Res = a.ikkilamchi_abonent_id
+            ? await api.get(`/billing/get-abonent-details/${a.ikkilamchi_abonent_id}`, { headers: { 'hide-error': true } })
+            : await api.get(`/billing/get-abonent-data-by-licshet/${encodeURIComponent(a.ikkilamchi_licshet)}`, {
+                headers: { 'hide-error': true }
+              });
+          const resolvedAb2 = ab2Res.data?.abonentData || ab2Res.data;
+          if (resolvedAb2?.fullName || resolvedAb2?.accountNumber) {
+            ab2 = { ...ab2, ...resolvedAb2 };
+          }
+        } catch {
+          // ignore
+        }
+        storeState.setAbonentData2?.(ab2);
+      }
+
+      const targetMahallaId = a.mahallaId || mergedAbonent?.mahallaId || mergedAbonent?.house?.mahallaId;
+      if (targetMahallaId) {
+        try {
+          const mfyRes = await api.get(`/billing/get-mfy-by-id/${targetMahallaId}`, { headers: { 'hide-error': true } });
+          if (mfyRes.data?.data) {
+            storeState.setMahalla?.(mfyRes.data.data);
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      // setAbonentData yashovchiSoniInput va recalculationPeriods ni joriy holatga qaytarib qo'ymasligi uchun arizadagi qiymatlarni oxirida o'rnatamiz
+      if (a.next_prescribed_cnt !== undefined && a.next_prescribed_cnt !== null) {
+        storeState.setYashovchiSoniInput?.(String(a.next_prescribed_cnt));
+      }
+      if (Array.isArray(a.recalculationPeriods)) {
+        storeState.setRecalculationPeriods?.(a.recalculationPeriods);
+      }
+
       setShowPrintSection(true);
     } catch (err: any) {
       toast.error(err?.message || 'Xatolik yuz berdi');
@@ -301,25 +385,29 @@ function CreateAbonentPetition() {
           <Tab
             icon={<FactCheckOutlined fontSize="small" />}
             iconPosition="start"
-            label="3. Viloyat tekshiruvi (Tekshirish & Audit)"
+            label="3. Tekshirish & Audit"
             sx={{ textTransform: 'none', fontWeight: activeNavTab === 2 ? 700 : 600, fontSize: '13px', minHeight: 36, cursor: 'pointer' }}
           />
         </Tabs>
 
-        <Chip
-          label={
-            isEditingRecalc
-              ? `Rejim: Qayta hisob-kitobni tahrirlash (№${editingAriza?.document_number || editingAriza?._id?.slice(-6)})`
-              : aktType === 'pul_kuchirish'
-                ? "Rejim: Pul ko'chirish"
-                : aktType
-                  ? `Rejim: ${t(`documentTypes.${aktType}`, aktType)}`
-                  : 'Ariza yaratish'
-          }
-          color={isEditingRecalc ? 'warning' : aktType === 'pul_kuchirish' ? 'secondary' : 'primary'}
-          variant={isEditingRecalc ? 'filled' : 'outlined'}
-          sx={{ fontWeight: 700, fontSize: '11px', height: 26 }}
-        />
+        {activeNavTab === 2 ? (
+          <Box ref={setAuditHeaderRightEl} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }} />
+        ) : (
+          <Chip
+            label={
+              isEditingRecalc
+                ? `Rejim: Qayta hisob-kitobni tahrirlash (№${editingAriza?.document_number || editingAriza?._id?.slice(-6)})`
+                : aktType === 'pul_kuchirish'
+                  ? "Rejim: Pul ko'chirish"
+                  : aktType
+                    ? `Rejim: ${t(`documentTypes.${aktType}`, aktType)}`
+                    : 'Ariza yaratish'
+            }
+            color={isEditingRecalc ? 'warning' : aktType === 'pul_kuchirish' ? 'secondary' : 'primary'}
+            variant={isEditingRecalc ? 'filled' : 'outlined'}
+            sx={{ fontWeight: 700, fontSize: '11px', height: 26 }}
+          />
+        )}
       </Card>
 
       {/* Chop etish va modallar */}
@@ -367,6 +455,7 @@ function CreateAbonentPetition() {
             printingId={printingId}
             onReload={() => {}}
             selectedIdFromUrl={searchParams.get('selectedId')}
+            headerRightTarget={auditHeaderRightEl}
           />
         </Box>
       ) : (

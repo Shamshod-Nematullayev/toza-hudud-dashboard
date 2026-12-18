@@ -1,6 +1,9 @@
+// react
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+
 // material-ui
-import { Typography, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Typography } from '@mui/material';
 
 // project imports
 import NavGroup from './NavGroup';
@@ -12,8 +15,15 @@ import { getCustomizedMenuItems } from 'utils/menuCustomizationHelper';
 // ==============================|| SIDEBAR MENU LIST ||============================== //
 
 const MenuList = () => {
-  const { user, menuSettings } = useCustomizationStore();
+  const { pathname } = useLocation();
+  const { user, menuSettings, customization, setCustomization } = useCustomizationStore();
   const customizedItems = getCustomizedMenuItems(menuItem.items, menuSettings);
+
+  useEffect(() => {
+    if ((pathname === '/' || pathname.startsWith('/dashboard')) && customization.isOpen.length > 0) {
+      setCustomization({ isOpen: [] });
+    }
+  }, [pathname, customization.isOpen.length, setCustomization]);
 
   const navItems = customizedItems.map((item) => {
     switch (item.type) {

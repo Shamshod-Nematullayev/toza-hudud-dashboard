@@ -41,6 +41,7 @@ interface AttachedImagesModalProps {
   ariza?: any;
   photos?: string[];
   onPhotosUpdated?: (updatedAriza: any) => void;
+  onAddImage?: () => void;
 }
 
 interface ImageState {
@@ -54,7 +55,8 @@ const AttachedImagesModal: React.FC<AttachedImagesModalProps> = ({
   onClose,
   ariza: arizaProp,
   photos: photosProp,
-  onPhotosUpdated
+  onPhotosUpdated,
+  onAddImage
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -321,7 +323,7 @@ const AttachedImagesModal: React.FC<AttachedImagesModalProps> = ({
               variant="outlined"
               size="small"
               startIcon={<AddPhotoAlternateOutlined />}
-              onClick={() => setPasteImgModalOpen(true)}
+              onClick={() => (onAddImage ? onAddImage() : setPasteImgModalOpen(true))}
               sx={{ borderRadius: 2 }}
             >
               {t('buttons.add', 'Rasm biriktirish')}
@@ -384,7 +386,7 @@ const AttachedImagesModal: React.FC<AttachedImagesModalProps> = ({
                 variant="contained"
                 color="primary"
                 startIcon={<AddPhotoAlternateOutlined />}
-                onClick={() => setPasteImgModalOpen(true)}
+                onClick={() => (onAddImage ? onAddImage() : setPasteImgModalOpen(true))}
                 sx={{ borderRadius: 2 }}
               >
                 {t('recalculationDetailPage.attachImage', 'Rasm biriktirish')}

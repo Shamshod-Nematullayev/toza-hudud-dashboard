@@ -11,10 +11,10 @@ import useCustomizationStore from 'store/customizationStore';
 // ==============================|| MAIN LOGO ||============================== //
 
 const LogoSection = () => {
-  const { customization, setCustomization } = useCustomizationStore();
+  const { setCustomization } = useCustomizationStore();
 
   return (
-    <ButtonBase disableRipple onClick={() => setCustomization({ id: customization.defaultId })} component={Link} to={config.defaultPath}>
+    <ButtonBase disableRipple onClick={() => setCustomization({ isOpen: [] })} component={Link} to={config.defaultPath}>
       <Logo />
     </ButtonBase>
   );

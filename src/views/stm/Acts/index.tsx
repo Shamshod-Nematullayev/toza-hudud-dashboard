@@ -13,7 +13,7 @@ import {
   Tooltip
 } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { actStatusOptions } from 'store/constant';
@@ -192,6 +192,11 @@ function Acts() {
   }, [page, pageSize, filters, refreshState]);
 
   const refreshRows = () => setRefreshState(!refreshState);
+  const rowSelectionModel = useMemo(
+    () => ({ type: 'include' as const, ids: new Set(selectedRows) }),
+    [selectedRows]
+  );
+
   const handlePaginationChange = (model: GridPaginationModel) => {
     if (model.page !== page) setPage(model.page);
     if (model.pageSize !== pageSize) setPageSize(model.pageSize);
@@ -221,10 +226,14 @@ function Acts() {
         paginationModel={{ page, pageSize }}
         pageSizeOptions={[15, 30, 50, 100]}
         onPaginationModelChange={handlePaginationChange}
-        // @ts-ignore
-        rowSelectionModel={selectedRows}
-        // @ts-ignore
-        onRowSelectionModelChange={(ids) => setSelectedRows(ids)}
+        rowSelectionModel={rowSelectionModel}
+        onRowSelectionModelChange={(model) => {
+          if (model.type === 'exclude') {
+            setSelectedRows(rows.filter((r) => !model.ids.has(r.id)).map((r) => r.id));
+          } else {
+            setSelectedRows(Array.from(model.ids));
+          }
+        }}
         disableColumnSorting
         disableColumnFilter
         getRowClassName={({ row }) => {

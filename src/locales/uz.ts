@@ -404,9 +404,15 @@ const uz = {
     NEW: 'Yangi',
     WARNED: 'Ogohlantirilgan',
     CONFIRMED: 'Tasdiqlangan',
-    CANCELLED: 'Bekor qilindi',
-    CONFIRMED_CANCELLED: 'Tasdiqlangan bekor qilindi',
-    WARNED_CANCELLED: 'Ogohlantirilgan bekor qilindi'
+    APPROVED: 'Tasdiqlangan',
+    ACCEPTED: 'Qabul qilingan',
+    CORRECTED: 'Tuzatilgan',
+    CANCELLED: 'Bekor qilingan',
+    CANCELED: 'Bekor qilingan',
+    CONFIRMED_CANCELLED: 'Tasdiqlangan bekor qilingan',
+    WARNED_CANCELLED: 'Ogohlantirilgan va bekor qilingan',
+    REJECTED: 'Rad etilgan',
+    MISSING: 'Topilmadi'
   },
   invoiceStatus: {
     CREATED: 'Yaratilgan',

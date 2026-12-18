@@ -35,11 +35,15 @@ import { useTranslation } from 'react-i18next';
 
 interface AktChangerModalProps {
   onClose: () => void;
+  ariza?: any;
+  onUpdated?: (updatedAriza: any) => void;
+  onOpenPasteImage?: () => void;
 }
 
-function AktChangerModal({ onClose }: AktChangerModalProps) {
+function AktChangerModal({ onClose, ariza: arizaProp, onUpdated, onOpenPasteImage }: AktChangerModalProps) {
   const { t } = useTranslation();
-  const { ariza, setAriza, setAktFileURL, setPasteImgModalOpen } = useArizaStore();
+  const { ariza: storeAriza, setAriza, setAktFileURL, setPasteImgModalOpen } = useArizaStore();
+  const ariza = arizaProp || storeAriza;
   const { setIsLoading } = useLoaderStore();
   const { recalculationPeriods } = useStore();
 
@@ -99,7 +103,8 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
   const getDataFromCalc = () => {
     let withNDS = 0;
     let withoutNDS = 0;
-    (recalculationPeriods || []).forEach((item: any) => {
+    const periodsSource = recalculationPeriods?.length ? recalculationPeriods : ariza?.recalculationPeriods || [];
+    periodsSource.forEach((item: any) => {
       withNDS += Number(item.withQQSTotal) || 0;
       withoutNDS += Number(item.withoutQQSTotal) || 0;
     });
@@ -165,6 +170,9 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
       ).data;
 
       setAriza(arizaData.ariza);
+      if (onUpdated) {
+        onUpdated(arizaData.ariza);
+      }
 
       if (arizaData.ariza?.aktInfo?.fileId) {
         try {
@@ -460,7 +468,12 @@ function AktChangerModal({ onClose }: AktChangerModalProps) {
           )}
           <Tooltip title={t('recalculationDetailPage.attachImage', 'Rasmlar biriktirish')}>
             <Badge badgeContent={(ariza?.tempPhotos || []).length} color="error">
-              <Button variant="outlined" color="secondary" onClick={() => setPasteImgModalOpen(true)} startIcon={<Image />}>
+              <Button
+                variant="outlined"
+                color="secondary"
+                onClick={() => (onOpenPasteImage ? onOpenPasteImage() : setPasteImgModalOpen(true))}
+                startIcon={<Image />}
+              >
                 {t('recalculationDetailPage.images', 'Rasmlar')}
               </Button>
             </Badge>

@@ -58,12 +58,10 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' && pr
   },
   [theme.breakpoints.down('md')]: {
     marginLeft: '20px',
-    width: `calc(100% - ${drawerWidth}px)`,
     padding: '16px'
   },
   [theme.breakpoints.down('sm')]: {
     marginLeft: '10px',
-    width: `calc(100% - ${drawerWidth}px)`,
     padding: '16px',
     marginRight: '10px'
   }

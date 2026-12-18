@@ -406,9 +406,15 @@ const ru: typeof uz = {
     NEW: 'Новое',
     WARNED: 'Предупреждено',
     CONFIRMED: 'Подтверждено',
+    APPROVED: 'Подтверждено',
+    ACCEPTED: 'Принято',
+    CORRECTED: 'Исправлено',
     CANCELLED: 'Отменено',
+    CANCELED: 'Отменено',
     CONFIRMED_CANCELLED: 'Подтверждено и отменено',
-    WARNED_CANCELLED: 'Предупреждено и отменено'
+    WARNED_CANCELLED: 'Предупреждено и отменено',
+    REJECTED: 'Отклонено',
+    MISSING: 'Не найдено'
   },
   invoiceStatus: {
     CREATED: 'Создан',

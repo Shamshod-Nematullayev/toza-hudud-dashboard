@@ -51,6 +51,7 @@ import PrintSectionMonayTransferAriza from '../MonayTransfer/PrintSectionMonayTr
 import {
   analyzeDhjPeriodsInhabitantChanges,
   buildAutoAsoslantiruvchi,
+  dublicateRelations,
   familyRelations,
   getCleanAsoslantiruvchi,
   useStore as useCreateArizaStore
@@ -73,7 +74,9 @@ import {
   CheckCircleOutlined,
   DoNotDisturbAltOutlined,
   InfoOutlined,
-  PersonAddOutlined
+  PersonAddOutlined,
+  EditOutlined,
+  RestartAlt
 } from '@mui/icons-material';
 import { IconEye } from '@tabler/icons-react';
 
@@ -103,7 +106,10 @@ const DocumentRenderer = ({
   vakil,
   participants,
   actTypeKey,
-  showTable
+  showTable,
+  dublicateRelation,
+  moneyTransferAmount,
+  shouldBeMoneyTransfer
 }: any) => {
   const [photos, setPhotos] = useState<string[]>([]);
   const [dhjRows, setDhjRows] = useState<{ davr: string; yashovchilar_soni: number }[]>([]);
@@ -230,9 +236,9 @@ const DocumentRenderer = ({
           currentPrescribedCnt={abonentData.house.inhabitantCnt}
           nextPrescribedCnt={aniqlanganYashovchiSoni}
           documentType="dvaynik"
-          dublicateRelation={ariza.dublicateRelation}
-          moneyTransferAmount={ariza.moneyTransferAmount}
-          shouldBeMoneyTransfer={ariza.shouldBeMoneyTransfer}
+          dublicateRelation={dublicateRelation || ariza?.dublicateRelation}
+          moneyTransferAmount={moneyTransferAmount ?? ariza?.moneyTransferAmount}
+          shouldBeMoneyTransfer={shouldBeMoneyTransfer ?? ariza?.shouldBeMoneyTransfer}
           useMahalla2026Blank={useMahalla2026Blank}
         />
       );
@@ -252,7 +258,7 @@ const DocumentRenderer = ({
           muzlatiladi={muzlatiladi}
           photos={photos}
           documentType="gps"
-          gpsReason={ariza?.gpsReason || (useStore.getState() as any)?.gpsReason}
+          gpsReason={ariza?.gpsReason || (useCreateArizaStore.getState() as any)?.gpsReason}
           useMahalla2026Blank={useMahalla2026Blank}
         />
       );
@@ -303,9 +309,186 @@ export default function PrintSection({
   const isAdmin = Boolean(user?.roles?.includes('admin'));
 
   const [olderPeriod, setOlderPeriod] = useState<Dayjs>(dayjs());
+  const [dateMode, setDateMode] = useState<'original' | 'today' | 'custom'>('original');
+  const [customPrintDate, setCustomPrintDate] = useState<Dayjs | null>(dayjs());
+  const [fetchedMahalla, setFetchedMahalla] = useState<any>(null);
+  const [fetchedAbonentData, setFetchedAbonentData] = useState<any>(null);
+  const [fetchedAbonentData2, setFetchedAbonentData2] = useState<any>(null);
+  const [dvaynikRel, setDvaynikRel] = useState<string>(ariza?.dublicateRelation || dublicateRelation || '');
   const [comment, setComment] = useState<string>(getCleanAsoslantiruvchi(ariza?.comment));
   const [relation, setRelation] = useState<string>(ariza?.relation || '');
   const [relationFullName, setRelationFullName] = useState<string>(ariza?.relationFullName || '');
+
+  // Asosiy abonent ma'lumoti to'liq bo'lmasa (qayta chop etishda faqat F.I.Sh va licshet uzatilgan bo'lsa), billingdan yuklab olamiz
+  useEffect(() => {
+    if (!show || !ariza) {
+      setFetchedAbonentData(null);
+      return;
+    }
+    const hasDetails = Boolean(
+      abonentData?.streetName || abonentData?.house?.cadastralNumber || abonentData?.citizen?.pnfl || abonentData?.electricityAccountNumber
+    );
+    if (hasDetails) {
+      setFetchedAbonentData(null);
+      return;
+    }
+    setFetchedAbonentData(null);
+    const targetId = abonentData?.id || ariza.abonentId;
+    const targetLicshet = abonentData?.accountNumber || ariza.licshet;
+    if (!targetId && !targetLicshet) return;
+
+    let cancelled = false;
+    const loadAbonent = async () => {
+      try {
+        let resolved: any = null;
+        if (targetId) {
+          const res = await api.get(`/billing/get-abonent-details/${targetId}`, { headers: { 'hide-error': true } });
+          if (res.data) resolved = res.data;
+        }
+        if (!resolved && targetLicshet) {
+          const res = await api.get(`/billing/get-abonent-data-by-licshet/${encodeURIComponent(targetLicshet)}`, {
+            headers: { 'hide-error': true }
+          });
+          if (res.data?.abonentData) resolved = res.data.abonentData;
+        }
+        if (!cancelled && resolved) {
+          setFetchedAbonentData(resolved);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadAbonent();
+    return () => {
+      cancelled = true;
+    };
+  }, [show, ariza, abonentData?.id, abonentData?.accountNumber, abonentData?.streetName, abonentData?.house?.cadastralNumber, abonentData?.citizen?.pnfl, abonentData?.electricityAccountNumber]);
+
+  const effectiveAbonentData = useMemo(() => {
+    const base = fetchedAbonentData
+      ? {
+          ...abonentData,
+          ...fetchedAbonentData,
+          house: { ...abonentData?.house, ...fetchedAbonentData.house }
+        }
+      : abonentData;
+
+    if (base?.fullName) return base;
+    if (!ariza) return base;
+    return {
+      ...base,
+      id: base?.id || ariza.abonentId,
+      accountNumber: base?.accountNumber || ariza.licshet || '',
+      fullName: ariza.fullName || ariza.fio || '',
+      address: base?.address || ariza.address || ariza.manzil || '',
+      house: base?.house || { inhabitantCnt: ariza.current_prescribed_cnt }
+    };
+  }, [abonentData, fetchedAbonentData, ariza]);
+
+  // Mahalla ma'lumoti bo'sh bo'lsa (masalan audit/ro'yxatdan qayta chop etishda), ariza/abonent mahallaId bo'yicha yuklab olamiz
+  useEffect(() => {
+    if (!show || !ariza) return;
+    const unwrappedMahalla = mahalla?.data || mahalla;
+    if (mahalla?.ok !== false && (unwrappedMahalla?.id || unwrappedMahalla?._id || unwrappedMahalla?.mfyRaisi)) {
+      setFetchedMahalla(null);
+      return;
+    }
+    let cancelled = false;
+    const loadMahalla = async () => {
+      try {
+        let mId =
+          ariza.mahallaId ||
+          effectiveAbonentData?.mahallaId ||
+          effectiveAbonentData?.house?.mahallaId;
+        if (!mId && (ariza.abonentId || effectiveAbonentData?.id)) {
+          const abId = ariza.abonentId || effectiveAbonentData?.id;
+          const abRes = await api.get(`/billing/get-abonent-details/${abId}`, { headers: { 'hide-error': true } });
+          mId = abRes.data?.mahallaId || abRes.data?.house?.mahallaId;
+        }
+        if (!mId && (ariza.licshet || effectiveAbonentData?.accountNumber)) {
+          const licshet = ariza.licshet || effectiveAbonentData?.accountNumber;
+          const abRes = await api.get(`/billing/get-abonent-data-by-licshet/${encodeURIComponent(licshet)}`, {
+            headers: { 'hide-error': true }
+          });
+          mId = abRes.data?.abonentData?.mahallaId || abRes.data?.abonentData?.house?.mahallaId;
+        }
+        if (mId) {
+          const mfyRes = await api.get(`/billing/get-mfy-by-id/${mId}`, { headers: { 'hide-error': true } });
+          if (!cancelled && mfyRes.data?.data) {
+            setFetchedMahalla(mfyRes.data.data);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadMahalla();
+    return () => {
+      cancelled = true;
+    };
+  }, [show, ariza, mahalla, effectiveAbonentData?.mahallaId, effectiveAbonentData?.house?.mahallaId, effectiveAbonentData?.id, effectiveAbonentData?.accountNumber]);
+
+  const effectiveMahalla = useMemo(() => {
+    const unwrapped = mahalla?.data || mahalla;
+    if (mahalla?.ok !== false && (unwrapped?.id || unwrapped?._id || unwrapped?.mfyRaisi)) {
+      return mahalla;
+    }
+    return fetchedMahalla || mahalla;
+  }, [mahalla, fetchedMahalla]);
+
+  // Dvaynik ikkilamchi abonent ma'lumoti bo'sh bo'lsa (qayta chop etishda), billingdan yuklab olamiz
+  useEffect(() => {
+    if (!show || !ariza || (documentType || ariza?.document_type) !== 'dvaynik') return;
+    if (abonentData2?.fullName) {
+      setFetchedAbonentData2(null);
+      return;
+    }
+    if (!ariza.ikkilamchi_abonent_id && !ariza.ikkilamchi_licshet) return;
+    let cancelled = false;
+    const loadAbonent2 = async () => {
+      try {
+        const res = ariza.ikkilamchi_abonent_id
+          ? await api.get(`/billing/get-abonent-details/${ariza.ikkilamchi_abonent_id}`, { headers: { 'hide-error': true } })
+          : await api.get(`/billing/get-abonent-data-by-licshet/${encodeURIComponent(ariza.ikkilamchi_licshet)}`, {
+              headers: { 'hide-error': true }
+            });
+        const resolved = res.data?.abonentData || res.data;
+        if (!cancelled && resolved) {
+          setFetchedAbonentData2(resolved);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadAbonent2();
+    return () => {
+      cancelled = true;
+    };
+  }, [show, ariza, documentType, abonentData2?.fullName]);
+
+  const effectiveAbonentData2 = useMemo(() => {
+    if (abonentData2?.fullName) return abonentData2;
+    if (fetchedAbonentData2?.fullName) return fetchedAbonentData2;
+    if (!ariza) return abonentData2;
+    return {
+      ...abonentData2,
+      id: abonentData2?.id || ariza.ikkilamchi_abonent_id,
+      accountNumber: abonentData2?.accountNumber || ariza.ikkilamchi_licshet || '',
+      fullName: ariza.ikkilamchi_fio || ariza.ikkilamchi_fullName || '',
+      address: abonentData2?.address || ariza.ikkilamchi_manzil || ''
+    };
+  }, [abonentData2, fetchedAbonentData2, ariza]);
+
+  const effectivePrintDate = useMemo(() => {
+    if (dateMode === 'today') return new Date();
+    if (dateMode === 'custom' && customPrintDate?.isValid()) return customPrintDate.toDate();
+    return ariza?.sana ? new Date(ariza.sana) : new Date();
+  }, [dateMode, customPrintDate, ariza?.sana]);
+
+  const effectiveArizaForPrint = useMemo(() => {
+    if (!ariza) return ariza;
+    return { ...ariza, sana: effectivePrintDate.toISOString() };
+  }, [ariza, effectivePrintDate]);
 
   // Amaldagi hujjat turi
   const effectiveDocType = documentType || ariza?.document_type;
@@ -518,7 +701,8 @@ export default function PrintSection({
     setRelation(rel);
     setRelationFullName(ariza?.relationFullName || '');
     setShowVakil(Boolean(rel));
-  }, [ariza?._id, ariza?.comment, ariza?.relation, ariza?.relationFullName]);
+    setDvaynikRel(ariza?.dublicateRelation || dublicateRelation || '');
+  }, [ariza?._id, ariza?.comment, ariza?.relation, ariza?.relationFullName, ariza?.dublicateRelation, dublicateRelation]);
 
   const ishtirokchilarDisabled = !hasDalolatnoma;
 
@@ -665,11 +849,32 @@ export default function PrintSection({
   }, [selectedActType, getActTypeRestriction, ishtirokchilarDisabled, actTypes, ariza, effectiveDocType]);
 
   const [showPreview, setShowPreview] = useState(false);
+  const [isManualEdit, setIsManualEdit] = useState(false);
+  const [hasManualEdits, setHasManualEdits] = useState(false);
+  const [previewResetKey, setPreviewResetKey] = useState(0);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
 
   const printFunction = useReactToPrint({
     ...reactToPrintDefaultOptions,
     documentTitle: ariza?.document_number,
     contentRef: componentRef
+  });
+
+  const printPreviewFunction = useReactToPrint({
+    ...reactToPrintDefaultOptions,
+    pageStyle: `${reactToPrintDefaultOptions.pageStyle}
+      @media print {
+        .preview-print-root .page {
+          padding: 0 !important;
+          box-shadow: none !important;
+          border-radius: 0 !important;
+          min-height: auto !important;
+          max-width: none !important;
+          outline: none !important;
+        }
+      }`,
+    documentTitle: ariza?.document_number,
+    contentRef: previewContainerRef
   });
 
   const vakilData = useMemo(
@@ -687,8 +892,8 @@ export default function PrintSection({
       actType: selectedActType,
       company,
       user,
-      abonentData: vakilData?.fullName?.trim() ? { ...abonentData, fullName: vakilData.fullName } : abonentData,
-      mahalla,
+      abonentData: vakilData?.fullName?.trim() ? { ...effectiveAbonentData, fullName: vakilData.fullName } : effectiveAbonentData,
+      mahalla: effectiveMahalla,
       mahalla2,
       excludedIds: excludedParticipantIds,
       creatorName: ariza?.creatorName,
@@ -698,9 +903,9 @@ export default function PrintSection({
     selectedActType,
     company,
     user,
-    abonentData,
+    effectiveAbonentData,
     vakilData,
-    mahalla,
+    effectiveMahalla,
     mahalla2,
     excludedParticipantIds,
     ariza?.creatorName,
@@ -726,6 +931,10 @@ export default function PrintSection({
           relation,
           relationFullName
         };
+        if (effectiveDocType === 'dvaynik') {
+          payload.dublicateRelation = dvaynikRel;
+          ariza.dublicateRelation = dvaynikRel;
+        }
 
         if (selectedActType) {
           payload.actTypeId = selectedActType._id;
@@ -753,6 +962,23 @@ export default function PrintSection({
     printFunction();
   };
 
+  const handlePrintFromPreview = () => {
+    saveArizaDetails();
+    printPreviewFunction();
+  };
+
+  const handleClosePreview = () => {
+    setShowPreview(false);
+    setIsManualEdit(false);
+    setHasManualEdits(false);
+    setPreviewResetKey((k) => k + 1);
+  };
+
+  const handleResetPreviewEdits = () => {
+    setHasManualEdits(false);
+    setPreviewResetKey((k) => k + 1);
+  };
+
   const handleClose = () => {
     setShowPrintSection(false);
     if (
@@ -768,7 +994,7 @@ export default function PrintSection({
   const documentTitle = ariza?.document_type ? `Dalolatnoma ${ariza.document_type}` : 'Dalolatnoma';
 
   // Dvoynik rejimi uchun propertylar
-  const dvaynikRelationProp = ariza?.dublicateRelation !== undefined ? ariza.dublicateRelation : dublicateRelation;
+  const dvaynikRelationProp = dvaynikRel || ariza?.dublicateRelation || dublicateRelation || '';
   const dvaynikTransferAmountProp = ariza?.moneyTransferAmount !== undefined ? ariza.moneyTransferAmount : moneyTransferAmount;
   const dvaynikShouldTransferProp = ariza?.shouldBeMoneyTransfer !== undefined ? ariza.shouldBeMoneyTransfer : shouldBeMoneyTransfer;
 
@@ -988,7 +1214,7 @@ export default function PrintSection({
       {/* Oldindan ko'rish modal oynasi */}
       <DraggableDialog
         open={showPreview}
-        onClose={() => setShowPreview(false)}
+        onClose={handleClosePreview}
         title={`${documentTitle} — Oldindan ko'rish`}
         sx={{ '& .MuiDialog-paper': { width: '90%', maxWidth: '880px', borderRadius: '12px' } }}
       >
@@ -1000,6 +1226,12 @@ export default function PrintSection({
             bgcolor: theme.palette.mode === 'dark' ? '#111928' : '#eef2f6'
           }}
         >
+          {isManualEdit && (
+            <Alert severity="info" sx={{ mb: 2, borderRadius: '10px' }}>
+              Qo‘lda tahrirlash rejimi yoqilgan — hujjatdagi istalgan matnni bosib tahrirlashingiz mumkin. O‘zgarishlar faqat shu chop etish uchun
+              qo‘llaniladi.
+            </Alert>
+          )}
           <Box
             sx={{
               display: 'flex',
@@ -1016,36 +1248,75 @@ export default function PrintSection({
                 p: '40px',
                 borderRadius: '4px',
                 boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
-                boxSizing: 'border-box'
+                boxSizing: 'border-box',
+                ...(isManualEdit ? { outline: '2px dashed #ed6c02', outlineOffset: '4px' } : {})
               }
             }}
           >
-            <DocumentRenderer
-              ariza={ariza}
-              abonentData={abonentData}
-              abonentData2={abonentData2}
-              mahalla={mahalla}
-              mahalla2={mahalla2}
-              aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
-              recalculationPeriods={recalculationPeriods}
-              muzlatiladi={muzlatiladi}
-              asoslantiruvchi={comment}
-              olderPeriod={olderPeriod}
-              setOlderPeriod={setOlderPeriod}
-              vakil={vakilData}
-              dublicateRelation={dvaynikRelationProp}
-              moneyTransferAmount={dvaynikTransferAmountProp}
-              shouldBeMoneyTransfer={dvaynikShouldTransferProp}
-              participants={resolvedParticipants}
-              actTypeKey={selectedActType?.key}
-              showTable={showActTable}
-            />
+            <Box
+              ref={previewContainerRef}
+              className="preview-print-root"
+              contentEditable={isManualEdit}
+              suppressContentEditableWarning
+              onInput={() => setHasManualEdits(true)}
+              sx={{
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 3,
+                outline: 'none',
+                cursor: isManualEdit ? 'text' : 'default'
+              }}
+            >
+              <DocumentRenderer
+                key={previewResetKey}
+                ariza={effectiveArizaForPrint}
+                abonentData={effectiveAbonentData}
+                abonentData2={effectiveAbonentData2}
+                mahalla={effectiveMahalla}
+                mahalla2={mahalla2}
+                aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
+                recalculationPeriods={recalculationPeriods}
+                muzlatiladi={muzlatiladi}
+                asoslantiruvchi={comment}
+                olderPeriod={olderPeriod}
+                setOlderPeriod={setOlderPeriod}
+                vakil={vakilData}
+                dublicateRelation={dvaynikRelationProp}
+                moneyTransferAmount={dvaynikTransferAmountProp}
+                shouldBeMoneyTransfer={dvaynikShouldTransferProp}
+                participants={resolvedParticipants}
+                actTypeKey={selectedActType?.key}
+                showTable={showActTable}
+              />
+            </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: '16px 24px' }}>
-          <Button variant="contained" onClick={handlePrint} startIcon={<PrintOutlined />}>
-            Chop etish
-          </Button>
+        <DialogActions sx={{ p: '16px 24px', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Button
+              variant={isManualEdit ? 'contained' : 'outlined'}
+              color={isManualEdit ? 'warning' : 'primary'}
+              onClick={() => setIsManualEdit((prev) => !prev)}
+              startIcon={<EditOutlined />}
+            >
+              {isManualEdit ? 'Tahrirlashni yakunlash' : 'Matnni qo‘lda tahrirlash'}
+            </Button>
+            {(isManualEdit || hasManualEdits) && (
+              <Button variant="text" color="inherit" size="small" onClick={handleResetPreviewEdits} startIcon={<RestartAlt />}>
+                Asl holiga qaytarish
+              </Button>
+            )}
+          </Stack>
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" color="inherit" onClick={handleClosePreview}>
+              Yopish
+            </Button>
+            <Button variant="contained" onClick={handlePrintFromPreview} startIcon={<PrintOutlined />}>
+              Chop etish
+            </Button>
+          </Stack>
         </DialogActions>
       </DraggableDialog>
 
@@ -1084,7 +1355,7 @@ export default function PrintSection({
                 Hujjat №: {ariza?.document_number || '—'}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                Abonent: <b>{abonentData?.fullName}</b> ({abonentData?.accountNumber})
+                Abonent: <b>{effectiveAbonentData?.fullName}</b> ({effectiveAbonentData?.accountNumber})
               </Typography>
             </Box>
           </Box>
@@ -1550,6 +1821,104 @@ export default function PrintSection({
           </Collapse>
         </Box>
 
+        {/* Dvaynik qarindoshlik aloqasi (Qayta chop etishda ko'rish / tanlash uchun) */}
+        {effectiveDocType === 'dvaynik' && (
+          <Box
+            sx={{
+              p: 1.5,
+              borderRadius: '12px',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper'
+            }}
+          >
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+            >
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                  Qarindoshlik aloqasi (Dvaynik)
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Asosiy ({effectiveAbonentData?.fullName || '—'}) va ikkilamchi ({effectiveAbonentData2?.fullName || '—'}) abonent o‘rtasidagi aloqa
+                </Typography>
+              </Box>
+              <FormControl size="small" sx={{ minWidth: 220 }}>
+                <InputLabel>Qarindoshlik darajasi</InputLabel>
+                <Select
+                  label="Qarindoshlik darajasi"
+                  value={dvaynikRel}
+                  onChange={(e) => setDvaynikRel(e.target.value)}
+                >
+                  <MenuItem value="">Ko‘rsatilmagan</MenuItem>
+                  {dublicateRelations.map((r) => (
+                    <MenuItem key={r} value={r}>
+                      {r}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
+          </Box>
+        )}
+
+        {/* Dalolatnoma sanasini tanlash (Avvalgi / Hozirgi / Boshqa sana) */}
+        <Box
+          sx={{
+            p: 1.5,
+            borderRadius: '12px',
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'background.paper'
+          }}
+        >
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', flexWrap: 'wrap' }}
+          >
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                Dalolatnoma sanasi
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Qaysi sana bilan chop etilsin? ({dayjs(effectivePrintDate).format('DD.MM.YYYY')})
+              </Typography>
+            </Box>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                value={dateMode}
+                onChange={(_, val) => {
+                  if (val) setDateMode(val);
+                }}
+              >
+                <ToggleButton value="original" sx={{ textTransform: 'none', fontWeight: 600, px: 1.5 }}>
+                  Avvalgi sana {ariza?.sana ? `(${dayjs(ariza.sana).format('DD.MM.YY')})` : ''}
+                </ToggleButton>
+                <ToggleButton value="today" sx={{ textTransform: 'none', fontWeight: 600, px: 1.5 }}>
+                  Hozirgi sana ({dayjs().format('DD.MM.YY')})
+                </ToggleButton>
+                <ToggleButton value="custom" sx={{ textTransform: 'none', fontWeight: 600, px: 1.5 }}>
+                  Boshqa sana
+                </ToggleButton>
+              </ToggleButtonGroup>
+
+              {dateMode === 'custom' && (
+                <DatePicker
+                  format="DD.MM.YYYY"
+                  value={customPrintDate}
+                  onChange={(val) => setCustomPrintDate(val)}
+                  slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
+                />
+              )}
+            </Stack>
+          </Stack>
+        </Box>
+
         {/* Asoslantiruvchi izoh */}
         <TextField
           fullWidth
@@ -1595,10 +1964,10 @@ export default function PrintSection({
       <Box sx={{ display: 'none' }}>
         <div ref={componentRef} className="print-only">
           <DocumentRenderer
-            ariza={ariza}
-            abonentData={abonentData}
-            abonentData2={abonentData2}
-            mahalla={mahalla}
+            ariza={effectiveArizaForPrint}
+            abonentData={effectiveAbonentData}
+            abonentData2={effectiveAbonentData2}
+            mahalla={effectiveMahalla}
             mahalla2={mahalla2}
             aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
             recalculationPeriods={recalculationPeriods}

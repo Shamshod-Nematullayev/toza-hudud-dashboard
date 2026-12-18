@@ -27,7 +27,8 @@ const NavItem = ({ item, level }) => {
   const { customization, setCustomization } = useCustomizationStore();
   const matchesSM = useMediaQuery(theme.breakpoints.down('lg'));
 
-  const isSelected = customization.isOpen.findIndex((id) => id === item?.id) > -1;
+  const isDashboard = pathname === '/' || pathname.startsWith('/dashboard');
+  const isSelected = !isDashboard && customization.isOpen.findIndex((id) => id === item?.id) > -1;
 
   const Icon = item.icon;
   const itemIcon = item?.icon ? (

@@ -126,12 +126,28 @@ const PdfViewer = ({ base64String, onFetchPdf, isLoading = false }: PdfViewerPro
       sx={{
         width: '100%',
         height: '100%',
+        minHeight: 0,
         border: '1px solid',
         borderColor: 'divider',
         borderRadius: 2,
         overflow: 'hidden',
         display: 'flex',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        '& .rpv-core__viewer': {
+          flex: 1,
+          minHeight: 0,
+          height: '100%'
+        },
+        '& .rpv-default-layout__container': {
+          height: '100%',
+          minHeight: 0
+        },
+        '& .rpv-default-layout__main': {
+          minHeight: 0
+        },
+        '& .rpv-core__inner-pages': {
+          overflow: 'auto !important'
+        }
       }}
     >
       <Viewer fileUrl={base64String} plugins={[defaultLayoutPluginInstance]} />
