@@ -52,9 +52,9 @@ const reportItems: IReportItem[] = [
   },
   {
     id: 'electricity-daily-control',
-    name: 'Elektr hisoblagich kiritish nazorati (tajriba)',
+    name: 'Kunlik maxsus topshiriq bajarish reja hisoboti (tajriba)',
     description:
-      "Har kuni kamida 5 ta elektr kodi kiritish topshirig'i: 20:00 da natija, mas'ul xodim qarori va qoniqarsizlarni yig'ilishga chaqirish",
+      "Har kuni belgilangan tur (elektr, telefon yoki umumiy) va me'yor bo'yicha maxsus topshiriq rejasi: oraliq hisobotlar, muddat natijasi va yig'ilishga chaqirish",
     category: 'data',
     categoryLabel: 'Nazoratchilar',
     path: 'report-electricity-control',

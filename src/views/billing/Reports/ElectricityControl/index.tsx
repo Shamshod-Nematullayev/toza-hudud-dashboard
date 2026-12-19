@@ -24,6 +24,8 @@ import {
   TableHead,
   TableRow,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
   alpha,
@@ -34,6 +36,8 @@ import {
   Add as AddIcon,
   ArrowBack,
   BoltOutlined,
+  LayersOutlined,
+  PhoneAndroidOutlined,
   RefreshOutlined as RefreshIcon,
   SaveOutlined as SaveIcon,
   SendOutlined as SendIcon,
@@ -50,6 +54,13 @@ import TelegramGroupSelect, { ICompanyTelegramGroup } from '../components/Telegr
 
 type Category = 'alo' | 'yaxshi' | 'qoniqarli' | 'yomon' | 'tolik';
 type Decision = 'pending' | 'yes' | 'later' | 'no' | 'none_needed';
+type TaskType = 'electricity' | 'phone' | 'mixed';
+
+interface IThresholds {
+  alo: number;
+  yaxshi: number;
+  qoniqarli: number;
+}
 
 interface IResultRow {
   inspectorId: number;
@@ -96,6 +107,8 @@ interface ICandidate {
 
 interface ISettings {
   enabled: boolean;
+  taskType: TaskType;
+  thresholds: IThresholds;
   responsibleAdminId: string | null;
   deadlineTime: string;
   defaultMeetingTime: string;
@@ -115,11 +128,17 @@ interface IPermissions {
 interface IResponse {
   settings: ISettings;
   permissions: IPermissions;
-  thresholds: { alo: number; yaxshi: number; qoniqarli: number };
+  thresholds: IThresholds;
   candidates: ICandidate[];
   live: IResultRow[];
   runs: IRun[];
 }
+
+const TASK_TYPE_META: Record<TaskType, { label: string; unit: string }> = {
+  electricity: { label: 'Elektr (ETK)', unit: 'elektr hisoblagich kodi' },
+  phone: { label: 'Telefon raqam', unit: 'telefon raqami' },
+  mixed: { label: 'Umumiy (Elektr + Telefon)', unit: 'maxsus topshiriq' }
+};
 
 const CATEGORY_META: Record<Category, { label: string; color: 'primary' | 'success' | 'info' | 'warning' | 'error' }> = {
   alo: { label: "A'lo", color: 'success' },
@@ -159,7 +178,7 @@ function ResultsTable({ rows }: { rows: IResultRow[] }) {
   if (!rows.length) {
     return (
       <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic', py: 2 }}>
-        Elektr hisoblagich bo‘yicha maxsus topshiriq biriktirilgan nazoratchi topilmadi.
+        Tanlangan tur bo‘yicha maxsus topshiriq biriktirilgan nazoratchi topilmadi.
       </Typography>
     );
   }
@@ -261,27 +280,35 @@ export default function ElectricityControl() {
     }
   };
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.get('/control-workflows/electricity');
       if (res.data?.ok) {
         setData(res.data.data);
-        setSettings(res.data.data.settings);
+        if (!silent) {
+          setSettings(res.data.data.settings);
+        }
         setCompanyGroups(res.data.companyGroups || []);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Ma’lumotlarni yuklashda xatolik');
+      if (!silent) {
+        toast.error(err?.response?.data?.message || 'Ma’lumotlarni yuklashda xatolik');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchData();
     fetchBlocked();
-    const interval = setInterval(fetchBlocked, 30000);
-    return () => clearInterval(interval);
+    const blockedInterval = setInterval(fetchBlocked, 30000);
+    const liveInterval = setInterval(() => fetchData(true), 25000);
+    return () => {
+      clearInterval(blockedInterval);
+      clearInterval(liveInterval);
+    };
   }, []);
 
   const selectedCandidate = useMemo(
@@ -296,6 +323,10 @@ export default function ElectricityControl() {
   }, [data]);
 
   const update = (patch: Partial<ISettings>) => setSettings((prev) => (prev ? { ...prev, ...patch } : prev));
+  const updateThreshold = (key: keyof IThresholds, raw: string) => {
+    const val = Math.max(0, parseInt(raw || '0', 10) || 0);
+    setSettings((prev) => (prev ? { ...prev, thresholds: { ...prev.thresholds, [key]: val } } : prev));
+  };
 
   const perms: IPermissions = data?.permissions || {
     isAdmin: false,
@@ -329,7 +360,10 @@ export default function ElectricityControl() {
   const handleSendProgress = async () => {
     setSendingProgress(true);
     try {
-      const res = await api.post('/control-workflows/electricity/progress-now');
+      const res = await api.post('/control-workflows/electricity/progress-now', {
+        taskType: settings?.taskType,
+        thresholds: settings?.thresholds
+      });
       toast.success(res.data?.message || 'Yuborildi');
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Yuborishda xatolik');
@@ -348,10 +382,17 @@ export default function ElectricityControl() {
       toast.warning('Mas’ul xodimning Telegrami ulanmagan');
       return;
     }
+    const { qoniqarli, yaxshi, alo } = settings.thresholds;
+    if (qoniqarli < 1 || yaxshi < qoniqarli || alo < yaxshi) {
+      toast.warning('Toifa chegaralari: 1 ≤ Qoniqarli ≤ Yaxshi ≤ A’lo ko‘rinishida bo‘lishi kerak');
+      return;
+    }
     setSaving(true);
     try {
       const res = await api.put('/control-workflows/electricity', {
         enabled: settings.enabled,
+        taskType: settings.taskType,
+        thresholds: settings.thresholds,
         responsibleAdminId: settings.responsibleAdminId,
         deadlineTime: settings.deadlineTime,
         defaultMeetingTime: settings.defaultMeetingTime,
@@ -371,7 +412,10 @@ export default function ElectricityControl() {
     if (!window.confirm('Bugungi natija hozir guruhga e’lon qilinadi va mas’ul xodimga savol yuboriladi. Davom etasizmi?')) return;
     setRunningNow(true);
     try {
-      const res = await api.post('/control-workflows/electricity/run-now');
+      const res = await api.post('/control-workflows/electricity/run-now', {
+        taskType: settings?.taskType,
+        thresholds: settings?.thresholds
+      });
       toast.success(res.data?.message || 'Yuborildi');
       fetchData();
     } catch (err: any) {
@@ -434,19 +478,20 @@ export default function ElectricityControl() {
           <Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Typography variant="h3" sx={{ fontWeight: 700 }}>
-                Elektr hisoblagich kiritish nazorati
+                Kunlik maxsus topshiriq bajarish reja hisoboti
               </Typography>
               <Chip size="small" label="Tajriba" color="secondary" sx={{ fontWeight: 700 }} />
             </Stack>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-              Har kuni kamida {data?.thresholds.qoniqarli ?? 10} ta elektr hisoblagich kodi kiritish topshirig‘i — nazorat workflow
+              Har kuni kamida {settings?.thresholds.qoniqarli ?? data?.thresholds.qoniqarli ?? 10} ta{' '}
+              {TASK_TYPE_META[settings?.taskType ?? 'electricity'].unit} kiritish rejasi — nazorat workflow
             </Typography>
           </Box>
         </Stack>
         <Button
           variant="outlined"
           color="inherit"
-          onClick={fetchData}
+          onClick={() => fetchData(false)}
           disabled={loading}
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <RefreshIcon />}
           sx={{ textTransform: 'none', fontWeight: 600 }}
@@ -505,6 +550,38 @@ export default function ElectricityControl() {
                     Mas’ul xodim biriktirilmaguncha nazoratni yoqib bo‘lmaydi.
                   </Alert>
                 )}
+
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.75 }}>
+                    Topshiriq turi
+                  </Typography>
+                  <ToggleButtonGroup
+                    exclusive
+                    fullWidth
+                    size="small"
+                    value={settings.taskType}
+                    disabled={!perms.canEdit}
+                    onChange={(_, val: TaskType | null) => {
+                      if (val) update({ taskType: val });
+                    }}
+                  >
+                    <ToggleButton value="electricity" sx={{ textTransform: 'none', fontWeight: 600, gap: 0.5 }}>
+                      <BoltOutlined fontSize="small" />
+                      Elektr (ETK)
+                    </ToggleButton>
+                    <ToggleButton value="phone" sx={{ textTransform: 'none', fontWeight: 600, gap: 0.5 }}>
+                      <PhoneAndroidOutlined fontSize="small" />
+                      Telefon
+                    </ToggleButton>
+                    <ToggleButton value="mixed" sx={{ textTransform: 'none', fontWeight: 600, gap: 0.5 }}>
+                      <LayersOutlined fontSize="small" />
+                      Umumiy
+                    </ToggleButton>
+                  </ToggleButtonGroup>
+                  <FormHelperText>
+                    Telefon va umumiy rejimda «Tekshirilmoqda» holatidagi topshiriqlar ham kunlik bajarilgan hisobiga qo‘shiladi.
+                  </FormHelperText>
+                </Box>
 
                 <FormControl fullWidth size="small" sx={{ mb: 2 }}>
                   <InputLabel id="responsible-label">Mas’ul xodim *</InputLabel>
@@ -658,13 +735,45 @@ export default function ElectricityControl() {
                 <Divider sx={{ my: 2 }} />
 
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                  Toifalar (bugun kiritilgan ETK kodlari soni):
+                  Kunlik reja va toifa chegaralari (saqlangandan keyin darhol hisoblanadi):
                 </Typography>
+                <Stack direction="row" spacing={1.25} sx={{ mb: 1.5 }}>
+                  <TextField
+                    type="number"
+                    size="small"
+                    label="Qoniqarli (min)"
+                    disabled={!perms.canEdit}
+                    value={settings.thresholds.qoniqarli}
+                    onChange={(e) => updateThreshold('qoniqarli', e.target.value)}
+                    slotProps={{ htmlInput: { min: 1, max: 10000 } }}
+                    fullWidth
+                  />
+                  <TextField
+                    type="number"
+                    size="small"
+                    label="Yaxshi"
+                    disabled={!perms.canEdit}
+                    value={settings.thresholds.yaxshi}
+                    onChange={(e) => updateThreshold('yaxshi', e.target.value)}
+                    slotProps={{ htmlInput: { min: 1, max: 10000 } }}
+                    fullWidth
+                  />
+                  <TextField
+                    type="number"
+                    size="small"
+                    label="A'lo"
+                    disabled={!perms.canEdit}
+                    value={settings.thresholds.alo}
+                    onChange={(e) => updateThreshold('alo', e.target.value)}
+                    slotProps={{ htmlInput: { min: 1, max: 10000 } }}
+                    fullWidth
+                  />
+                </Stack>
                 <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
-                  <Chip size="small" color="success" label={`A'lo: ${data.thresholds.alo}+`} />
-                  <Chip size="small" color="info" label={`Yaxshi: ${data.thresholds.yaxshi}+`} />
-                  <Chip size="small" color="warning" label={`Qoniqarli: ${data.thresholds.qoniqarli}+`} />
-                  <Chip size="small" color="error" label={`Yomon: ${data.thresholds.qoniqarli} tadan kam`} />
+                  <Chip size="small" color="success" label={`A'lo: ${settings.thresholds.alo}+`} />
+                  <Chip size="small" color="info" label={`Yaxshi: ${settings.thresholds.yaxshi}+`} />
+                  <Chip size="small" color="warning" label={`Qoniqarli: ${settings.thresholds.qoniqarli}+`} />
+                  <Chip size="small" color="error" label={`Yomon: ${settings.thresholds.qoniqarli} tadan kam`} />
                   <Chip size="small" variant="outlined" color="success" label="Qolgan topshirig‘i yo‘q — To‘liq bajarilgan (alohida)" />
                 </Stack>
 
