@@ -1,5 +1,5 @@
 // useServerDataGrid.ts
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { GridPaginationModel, GridSortModel, DataGridProps, GridSortDirection } from '@mui/x-data-grid';
 
 // ... FetchParams va FetchResult tiplari (avvalgi kodingizdagi kabi) ...
@@ -9,6 +9,7 @@ export interface FetchParams {
   sortField?: string;
   sortDirection?: GridSortDirection;
   filters?: Record<string, any>;
+  signal?: AbortSignal;
 }
 
 export interface FetchResult<T> {
@@ -55,7 +56,7 @@ export function useServerDataGrid<T>(
       sortModel,
       onSortModelChange: (model) => {
         // Yangi saralash qo'llanilganda sahifani 0 ga qaytarish
-        setPaginationModel((prev) => ({ ...prev, page: 0 }));
+        setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
         setSortModel(model);
       }
     }),
@@ -65,42 +66,63 @@ export function useServerDataGrid<T>(
   // ... (useEffect logikasi yuqoridagi koddan olinadi) ...
   const stableSortKey = useMemo(() => JSON.stringify(sortModel), [sortModel]);
   const stableFiltersKey = useMemo(() => JSON.stringify(filters), [filters]);
-
-  // Filtr o'zgarganda sahifani 0 ga qaytarish (eski sahifada bo'sh qolib ketmasligi uchun)
-  useEffect(() => {
-    setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
-  }, [stableFiltersKey]);
+  const prevFiltersKeyRef = useRef(stableFiltersKey);
+  const fetchDataRef = useRef(fetchData);
+  fetchDataRef.current = fetchData;
 
   useEffect(() => {
-    // ... avvalgi useEffect logikasi ...
+    // Filtr o'zgarganda sahifani 0 ga qaytarish va eski sahifa bilan ortiqcha so'rov yubormaslik (atomik page-reset)
+    if (prevFiltersKeyRef.current !== stableFiltersKey) {
+      prevFiltersKeyRef.current = stableFiltersKey;
+      if (paginationModel.page !== 0) {
+        setPaginationModel((prev) => (prev.page === 0 ? prev : { ...prev, page: 0 }));
+        return;
+      }
+    }
+
+    const controller = new AbortController();
+
     const load = async () => {
       setLoading(true);
       try {
         const currentSort = sortModel[0];
-        const res = await fetchData({
+        const res = await fetchDataRef.current({
           page: paginationModel.page + 1,
           limit: paginationModel.pageSize,
           sortField: currentSort?.field,
           sortDirection: currentSort?.sort as 'asc' | 'desc' | undefined,
-          filters
+          filters,
+          signal: controller.signal
         });
 
+        if (controller.signal.aborted) return;
+
         setRows(
-          res.data.map((r, idx) => (({
-            ...r,
-            id: (r as any)._id ?? (r as any).id ?? `${paginationModel.page * paginationModel.pageSize + idx + 1}`
-          }) as T))
+          res.data.map(
+            (r, idx) =>
+              ({
+                ...r,
+                id: (r as any)._id ?? (r as any).id ?? `${paginationModel.page * paginationModel.pageSize + idx + 1}`
+              }) as T
+          )
         );
         setRowCount(res.meta.total);
-      } catch (err) {
+      } catch (err: any) {
+        if (controller.signal.aborted || err?.name === 'AbortError' || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+          return;
+        }
         console.error('DataGrid fetch error:', err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
     load();
 
-    // Cleanup ishlari...
+    return () => {
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paginationModel.page, paginationModel.pageSize, stableSortKey, stableFiltersKey]);
 

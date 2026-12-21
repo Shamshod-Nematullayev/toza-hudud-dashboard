@@ -34,11 +34,13 @@ import {
   IconBellOff
 } from '@tabler/icons-react';
 import useCustomizationStore from 'store/customizationStore';
+import { useTranslation } from 'react-i18next';
 import Transitions from 'ui-component/extended/Transitions';
 import { useInspectorVerificationsStore, IVerificationSettings } from './useInspectorVerificationsStore';
 import { InspectorNotificationSettingsDialog } from './InspectorNotificationSettingsDialog';
 
 export const InspectorSubmissionsSection: React.FC = () => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const navigate = useNavigate();
   const { user } = useCustomizationStore();
@@ -106,8 +108,8 @@ export const InspectorSubmissionsSection: React.FC = () => {
   }> = [
     {
       id: 'shaxsniTasdiqlash',
-      title: 'Shaxsni tasdiqlash',
-      subtitle: 'Pasport va JSHSHIR ma’lumotlari',
+      title: t('inspectorSubmissions.categories.shaxsniTasdiqlash.title'),
+      subtitle: t('inspectorSubmissions.categories.shaxsniTasdiqlash.subtitle'),
       count: counts.shaxsniTasdiqlash,
       path: '/billing/shaxsni-tasdiqlash',
       icon: <IconUserCheck size={20} />,
@@ -116,8 +118,8 @@ export const InspectorSubmissionsSection: React.FC = () => {
     },
     {
       id: 'elektrKodi',
-      title: 'Elektr kodi (ETK)',
-      subtitle: 'HET hisob raqamlarini tasdiqlash',
+      title: t('inspectorSubmissions.categories.elektrKodi.title'),
+      subtitle: t('inspectorSubmissions.categories.elektrKodi.subtitle'),
       count: counts.elektrKodi,
       path: '/billing/elektr-kodi',
       icon: <IconBolt size={20} />,
@@ -126,8 +128,8 @@ export const InspectorSubmissionsSection: React.FC = () => {
     },
     {
       id: 'xatlovOdamSoni',
-      title: 'Yashovchilar soni xatlov',
-      subtitle: 'Xonadondagi odam soni xatlovi',
+      title: t('inspectorSubmissions.categories.xatlovOdamSoni.title'),
+      subtitle: t('inspectorSubmissions.categories.xatlovOdamSoni.subtitle'),
       count: counts.xatlovOdamSoni,
       path: '/billing/xatlovOdamSoni',
       icon: <IconUsers size={20} />,
@@ -136,8 +138,8 @@ export const InspectorSubmissionsSection: React.FC = () => {
     },
     {
       id: 'yangiAbonent',
-      title: 'Yangi abonent ochish',
-      subtitle: 'Yangi abonent ochish so’rovlari',
+      title: t('inspectorSubmissions.categories.yangiAbonent.title'),
+      subtitle: t('inspectorSubmissions.categories.yangiAbonent.subtitle'),
       count: counts.yangiAbonent,
       path: '/billing/pendingNewAbonents',
       icon: <IconUserPlus size={20} />,
@@ -149,19 +151,19 @@ export const InspectorSubmissionsSection: React.FC = () => {
   const getPriorityLabel = (priority: string) => {
     switch (priority) {
       case 'high':
-        return { label: 'O‘ta muhim', color: 'error' as const };
+        return { label: t('inspectorSubmissions.priority.high'), color: 'error' as const };
       case 'medium':
-        return { label: 'O‘rtacha', color: 'warning' as const };
+        return { label: t('inspectorSubmissions.priority.medium'), color: 'warning' as const };
       case 'low':
       default:
-        return { label: 'Odatiy', color: 'primary' as const };
+        return { label: t('inspectorSubmissions.priority.low'), color: 'primary' as const };
     }
   };
 
   return (
     <>
       <ButtonBase sx={{ borderRadius: '12px' }} ref={anchorRef} onClick={handleToggle}>
-        <Tooltip title="Nazoratchilar kiritgan ma'lumotlar">
+        <Tooltip title={t('inspectorSubmissions.tooltip')}>
           <Badge color={badgeColor} variant="standard" badgeContent={counts.total} max={99}>
             <Avatar
               variant="rounded"
@@ -227,21 +229,21 @@ export const InspectorSubmissionsSection: React.FC = () => {
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                       <Box>
                         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                          Nazoratchilar so'rovlari
+                          {t('inspectorSubmissions.title')}
                         </Typography>
                         <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                          Tasdiqlash kutilayotgan ma'lumotlar
+                          {t('inspectorSubmissions.subtitle')}
                         </Typography>
                       </Box>
 
                       <Stack direction="row" spacing={0.8} sx={{ alignItems: 'center' }}>
-                        <Chip label={`${counts.total} ta`} size="small" color={badgeColor} sx={{ fontWeight: 700 }} />
-                        <Tooltip title="Yangilash">
+                        <Chip label={t('inspectorSubmissions.countSuffix', { count: counts.total })} size="small" color={badgeColor} sx={{ fontWeight: 700 }} />
+                        <Tooltip title={t('inspectorSubmissions.refresh')}>
                           <IconButton size="small" onClick={() => fetchCounts()} sx={{ p: 0.5 }}>
                             <IconRefresh size={16} />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Sozlamalar (Priority va Mute)">
+                        <Tooltip title={t('inspectorSubmissions.settingsTooltip')}>
                           <IconButton
                             size="small"
                             onClick={() => {
@@ -303,7 +305,7 @@ export const InspectorSubmissionsSection: React.FC = () => {
                                   {item.title}
                                 </Typography>
                                 {isMuted && (
-                                  <Tooltip title="Ovoz o'chirilgan">
+                                  <Tooltip title={t('inspectorSubmissions.mutedTooltip')}>
                                     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
                                       <IconBellOff size={13} color={isDark ? '#64748b' : '#94a3b8'} />
                                     </Box>
@@ -344,7 +346,7 @@ export const InspectorSubmissionsSection: React.FC = () => {
                   {/* Footer */}
                   <CardActions sx={{ p: 1.2, bgcolor: isDark ? 'background.default' : '#f8fafc', justifyContent: 'space-between', px: 2 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                      Avto-yangilanish faol
+                      {t('inspectorSubmissions.autoRefreshActive')}
                     </Typography>
                     <Button
                       size="small"
@@ -355,7 +357,7 @@ export const InspectorSubmissionsSection: React.FC = () => {
                       }}
                       sx={{ textTransform: 'none', fontSize: '0.75rem', fontWeight: 700 }}
                     >
-                      Sozlash
+                      {t('inspectorSubmissions.configure')}
                     </Button>
                   </CardActions>
                 </Box>

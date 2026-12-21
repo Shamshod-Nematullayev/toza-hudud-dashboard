@@ -4,8 +4,10 @@ import { CircularProgress, Box, Typography } from '@mui/material';
 import { toast } from 'react-toastify';
 import { createCallWarningsService } from 'services/caller.service';
 import api from 'utils/api';
+import { useTranslation } from 'react-i18next';
 
 const CallerStart = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const callerService = createCallWarningsService(api);
 
@@ -21,23 +23,23 @@ const CallerStart = () => {
           navigate(`/caller/warnings/${nextId}`, { replace: true });
         } else {
           // Navbatda hech kim yo'q bo'lsa
-          toast.info("Hozircha faol qo'ng'iroqlar mavjud emas.");
+          toast.info(t('callerWorkspace.noActiveCalls'));
           navigate('/');
         }
       } catch (error) {
         console.error('Ishni boshlashda xatolik:', error);
-        toast.error('Navbatni olishda muammo yuz berdi.');
+        toast.error(t('callerWorkspace.queueLoadError'));
         navigate('/');
       }
     };
 
     startWorkflow();
-  }, [navigate]);
+  }, [navigate, t]);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '80vh' }}>
       <CircularProgress />
-      <Typography sx={{ mt: 2 }}>Navbatdagi abonent yuklanmoqda, To‘ram...</Typography>
+      <Typography sx={{ mt: 2 }}>{t('callerWorkspace.loadingNext')}</Typography>
     </Box>
   );
 };

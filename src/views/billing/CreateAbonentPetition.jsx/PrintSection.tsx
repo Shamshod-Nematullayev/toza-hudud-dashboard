@@ -185,13 +185,18 @@ const DocumentRenderer = ({
   }, [ariza.photos]);
 
   useEffect(() => {
-    if (recalculationPeriods?.length) {
-      const latest = [...recalculationPeriods].sort((a, b) => dayjs(b.startDate).valueOf() - dayjs(a.startDate).valueOf())[0];
-      if (latest?.startDate) setOlderPeriod(dayjs(latest.startDate));
-    } else {
-      setOlderPeriod(dayjs());
+    if (effectivePeriods.length) {
+      const latest = [...effectivePeriods].sort(
+        (a, b) => dayjs(b.startDate || b.from).valueOf() - dayjs(a.startDate || a.from).valueOf()
+      )[0];
+      const rawDate = latest?.startDate || latest?.from;
+      if (rawDate && dayjs(rawDate).isValid()) {
+        setOlderPeriod(dayjs(rawDate));
+        return;
+      }
     }
-  }, [recalculationPeriods, setOlderPeriod]);
+    setOlderPeriod(ariza?.sana && dayjs(ariza.sana).isValid() ? dayjs(ariza.sana) : dayjs());
+  }, [effectivePeriods, ariza?.sana, setOlderPeriod]);
 
   const cleanAsoslantiruvchi = getCleanAsoslantiruvchi(asoslantiruvchi);
   const docType = ariza?.document_type;
@@ -207,7 +212,7 @@ const DocumentRenderer = ({
     vakil,
     asoslantiruvchi: cleanAsoslantiruvchi,
     participants,
-    recalculationPeriods: recalculationPeriods || ariza?.recalculationPeriods,
+    recalculationPeriods: effectivePeriods,
     showTable
   };
 
@@ -484,6 +489,30 @@ export default function PrintSection({
     if (dateMode === 'custom' && customPrintDate?.isValid()) return customPrintDate.toDate();
     return ariza?.sana ? new Date(ariza.sana) : new Date();
   }, [dateMode, customPrintDate, ariza?.sana]);
+
+  const minPrintDate = useMemo(() => {
+    const periods = recalculationPeriods?.length ? recalculationPeriods : ariza?.recalculationPeriods || [];
+    let maxStart: Dayjs | null = null;
+    for (const p of periods) {
+      const raw = p?.startDate || p?.from;
+      if (!raw) continue;
+      const d = dayjs(raw);
+      if (d.isValid() && (!maxStart || d.isAfter(maxStart, 'day'))) {
+        maxStart = d;
+      }
+    }
+    return maxStart;
+  }, [recalculationPeriods, ariza?.recalculationPeriods]);
+
+  const isPrintDateBeforePeriod = Boolean(
+    minPrintDate && dayjs(effectivePrintDate).isValid() && dayjs(effectivePrintDate).isBefore(minPrintDate, 'day')
+  );
+
+  useEffect(() => {
+    if (!show) return;
+    setDateMode('original');
+    setCustomPrintDate(ariza?.sana && dayjs(ariza.sana).isValid() ? dayjs(ariza.sana) : dayjs());
+  }, [show, ariza?._id, ariza?.sana]);
 
   const effectiveArizaForPrint = useMemo(() => {
     if (!ariza) return ariza;
@@ -1910,6 +1939,7 @@ export default function PrintSection({
               {dateMode === 'custom' && (
                 <DatePicker
                   format="DD.MM.YYYY"
+                  minDate={minPrintDate || undefined}
                   value={customPrintDate}
                   onChange={(val) => setCustomPrintDate(val)}
                   slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
@@ -1917,6 +1947,12 @@ export default function PrintSection({
               )}
             </Stack>
           </Stack>
+          {isPrintDateBeforePeriod && minPrintDate && (
+            <Alert severity="warning" sx={{ mt: 1, py: 0.25 }}>
+              Diqqat: Dalolatnoma sanasi ({dayjs(effectivePrintDate).format('DD.MM.YYYY')}) qayta hisob davri boshlanish sanasidan (
+              {minPrintDate.format('DD.MM.YYYY')}) oldin!
+            </Alert>
+          )}
         </Box>
 
         {/* Asoslantiruvchi izoh */}

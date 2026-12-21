@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { DataGrid, GridToolbarContainer, useGridApiRef } from '@mui/x-data-grid';
-import { FormControl, IconButton, InputLabel, MenuItem, Select, Toolbar, Tooltip } from '@mui/material';
+import { Chip, FormControl, IconButton, InputLabel, MenuItem, Select, Toolbar, Tooltip, useMediaQuery, useTheme } from '@mui/material';
 import FilterListOutlinedIcon from '@mui/icons-material/FilterListOutlined';
 
 import useOdamSoniXatlovStore from './odamSoniXatlovStore'; // Store importi
 import api from 'utils/api';
 import XatlovActionsToolbar from './XatlovActionsToolbar';
 import { lotinga } from 'helpers/lotinKiril';
+import MobileDataCardList from 'ui-component/MobileDataCardList';
 
 function XatlovTable() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const apiRef = useGridApiRef();
   const [mahallaOptions, setMahallaOptions] = useState([]);
   const [statusOptions, setStatusOptions] = useState(['yangi', 'xujjat yaratilgan']);
@@ -128,43 +131,74 @@ function XatlovTable() {
   ];
 
   return (
-    <div style={{ height: '80vh', width: '100%' }}>
-      <Toolbar>
+    <div style={{ height: isMobile ? 'auto' : '80vh', width: '100%' }}>
+      <Toolbar sx={{ flexWrap: 'wrap', gap: 1, px: { xs: 0.5, sm: 2 } }}>
         <XatlovActionsToolbar />
-        <Tooltip title="Filtrlash paneli">
-          <IconButton onClick={() => apiRef.current?.showFilterPanel()} color="primary">
-            <FilterListOutlinedIcon />
-          </IconButton>
-        </Tooltip>
+        {!isMobile && (
+          <Tooltip title="Filtrlash paneli">
+            <IconButton onClick={() => apiRef.current?.showFilterPanel()} color="primary">
+              <FilterListOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+        )}
       </Toolbar>
-      <DataGrid
-        rows={rows}
-        columns={columns}
-        rowCount={total}
-        loading={ui.loading}
-        paginationMode="server"
-        filterMode="server"
-        sortingMode="server"
-        paginationModel={{
-          page: pagination.page - 1,
-          pageSize: pagination.limit
-        }}
-        onPaginationModelChange={(model) => {
-          updatePagination({
-            page: model.page + 1,
-            limit: model.pageSize
-          });
-        }}
-        onFilterModelChange={handleChangeFilterModel}
-        apiRef={apiRef}
-        sx={{
-          '& .MuiDataGrid-filterFormOperatorInput': { display: 'none' },
-          border: 'none',
-          backgroundColor: 'background.paper'
-        }}
-        disableColumnMenu
-        disableColumnSorting
-      />
+      {isMobile ? (
+        <MobileDataCardList
+          rows={rows}
+          loading={ui.loading}
+          renderTitle={(row: any) => row.fio || '-'}
+          renderSubtitle={(row: any) => `№ ${row.id ?? '-'} • ${row.accountNumber || '-'}`}
+          renderBadge={(row: any) => (
+            <Chip
+              label={row.status || '-'}
+              size="small"
+              color={row.status === 'yangi' ? 'warning' : 'success'}
+              sx={{ fontWeight: 600 }}
+            />
+          )}
+          getFields={(row: any) => [
+            { label: 'Joriy soni', value: row.currentInhabitantCount ?? '-' },
+            { label: 'Aniqlandi', value: row.YASHOVCHILAR ?? '-' },
+            { label: 'Manzil', value: row.mahallaId?.mahallaName || '-', fullWidth: true }
+          ]}
+          pagination={{
+            page: Math.max(0, pagination.page - 1),
+            pageSize: pagination.limit,
+            total,
+            onPageChange: (newPage) => updatePagination({ page: newPage + 1 }),
+            onPageSizeChange: (newSize) => updatePagination({ page: 1, limit: newSize })
+          }}
+        />
+      ) : (
+        <DataGrid
+          rows={rows}
+          columns={columns}
+          rowCount={total}
+          loading={ui.loading}
+          paginationMode="server"
+          filterMode="server"
+          sortingMode="server"
+          paginationModel={{
+            page: pagination.page - 1,
+            pageSize: pagination.limit
+          }}
+          onPaginationModelChange={(model) => {
+            updatePagination({
+              page: model.page + 1,
+              limit: model.pageSize
+            });
+          }}
+          onFilterModelChange={handleChangeFilterModel}
+          apiRef={apiRef}
+          sx={{
+            '& .MuiDataGrid-filterFormOperatorInput': { display: 'none' },
+            border: 'none',
+            backgroundColor: 'background.paper'
+          }}
+          disableColumnMenu
+          disableColumnSorting
+        />
+      )}
     </div>
   );
 }

@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { InsightsOutlined, DashboardOutlined } from '@mui/icons-material';
+import { useTranslation } from 'react-i18next';
 import useCustomizationStore from 'store/customizationStore';
 
 const DashboardModeSwitcher = () => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,20 +66,20 @@ const DashboardModeSwitcher = () => {
           }
         }}
       >
-        <Tooltip title="Butun GreenZone ekotizimini nazorat qilish paneli" arrow>
+        <Tooltip title={t('header.productIntelligenceTooltip')} arrow>
           <ToggleButton value="product-intelligence" aria-label="product intelligence">
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <InsightsOutlined sx={{ fontSize: 18 }} />
-              <span>Product Intelligence</span>
+              <span>{t('header.productIntelligence')}</span>
             </Box>
           </ToggleButton>
         </Tooltip>
 
-        <Tooltip title="Tashkilot boshqaruv paneli" arrow>
+        <Tooltip title={t('header.myDashboardTooltip')} arrow>
           <ToggleButton value="my-dashboard" aria-label="my dashboard">
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <DashboardOutlined sx={{ fontSize: 18 }} />
-              <span>My Dashboard</span>
+              <span>{t('header.myDashboard')}</span>
             </Box>
           </ToggleButton>
         </Tooltip>

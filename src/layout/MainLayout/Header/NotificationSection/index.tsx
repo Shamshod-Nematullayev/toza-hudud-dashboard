@@ -20,6 +20,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 
 // third-party
 import PerfectScrollbar from 'react-perfect-scrollbar';
+import { useTranslation } from 'react-i18next';
 
 // project imports
 import MainCard from 'ui-component/cards/MainCard';
@@ -33,26 +34,25 @@ import useNotificationStore from './useNotificationStore';
 import { INotification } from './useNotificationStore';
 import { socket } from 'utils/socket';
 
-// notification status options
-const status = [
-  {
-    value: 'all',
-    label: 'Hamma bildirishnomalar'
-  },
-  {
-    value: 'new',
-    label: 'Yangi'
-  },
-  {
-    value: 'read',
-    label: "O'qilganlar"
-  }
-];
-
 // ==============================|| NOTIFICATION ||============================== //
 
 const NotificationSection = () => {
   const theme = useTheme();
+  const { t } = useTranslation();
+  const status = [
+    {
+      value: 'all',
+      label: t('notifications.all')
+    },
+    {
+      value: 'new',
+      label: t('notifications.new')
+    },
+    {
+      value: 'read',
+      label: t('notifications.read')
+    }
+  ];
   const { notifications, getNotifications, filterStatus, setFilterStatus, addNotification, markAllAsRead } = useNotificationStore();
   const matchesXs = useMediaQuery(theme.breakpoints.down('md'));
   const [open, setOpen] = useState(false);
@@ -161,7 +161,7 @@ const NotificationSection = () => {
                       <Grid container sx={{ alignItems: 'center', justifyContent: 'space-between', pt: 2, px: 2 }}>
                         <Grid>
                           <Stack direction="row" spacing={2}>
-                            <Typography variant="subtitle1">O'qilmagan</Typography>
+                            <Typography variant="subtitle1">{t('notifications.unread')}</Typography>
                             <Chip
                               size="small"
                               label={'0' + notifications.filter((n) => n.status === 'new').length}
@@ -210,7 +210,7 @@ const NotificationSection = () => {
                   <Divider />
                   <CardActions sx={{ p: 1.25, justifyContent: 'center' }}>
                     <Button size="small" disableElevation onClick={markAllAsRead}>
-                      Hammasini o'qildi
+                      {t('notifications.markAllAsRead')}
                     </Button>
                   </CardActions>
                 </MainCard>

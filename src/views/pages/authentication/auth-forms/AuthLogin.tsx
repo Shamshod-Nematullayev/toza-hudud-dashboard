@@ -25,6 +25,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import api from 'utils/api';
+import { refreshSocketAuth } from 'utils/socket';
 import Cookies from 'js-cookie';
 import useCustomizationStore from 'store/customizationStore';
 
@@ -49,6 +50,7 @@ const AuthLogin = ({ ...others }) => {
       if (data.ok) {
         Cookies.set('accessToken', data.accessToken);
         Cookies.set('refreshToken', data.refreshToken);
+        refreshSocketAuth(data.accessToken);
         localStorage.setItem('abonentsPrefix', data.abonentsPrefix);
         if (data.customization) {
           applyServerCustomization(data.customization);

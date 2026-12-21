@@ -27,6 +27,7 @@ import Typography from '@mui/material/Typography';
 // project imports
 import MainCard from 'ui-component/cards/MainCard';
 import Transitions from 'ui-component/extended/Transitions';
+import { refreshSocketAuth } from 'utils/socket';
 
 // third-party
 import { useTranslation } from 'react-i18next';
@@ -58,6 +59,7 @@ const ProfileSection = () => {
   const handleLogout = async () => {
     Cookies.remove('accessToken');
     Cookies.remove('refreshToken');
+    refreshSocketAuth(null);
     ['user', 'targetCompanyId', 'abonentsPrefix', 'fullName', 'avatar', 'company'].forEach((key) => {
       localStorage.removeItem(key);
     });
@@ -179,12 +181,12 @@ const ProfileSection = () => {
                   <Box sx={{ p: 2, pb: 0 }}>
                     <Stack>
                       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                        <Typography variant="h4">Assalomu alaykum, {user?.fullName}</Typography>
+                        <Typography variant="h4">{t('profile.greeting', { name: user?.fullName || '' })}</Typography>
                         <Typography component="span" variant="h4" sx={{ fontWeight: 400 }}>
                           {}
                         </Typography>
                       </Stack>
-                      <Typography variant="subtitle2">Project Admin</Typography>
+                      <Typography variant="subtitle2">{t('profile.projectAdmin')}</Typography>
                     </Stack>
                   </Box>
                   <Box sx={{ p: 2, pt: 0 }}>

@@ -229,3 +229,9 @@ export interface ElectricityBalanceResponse {
   meterDate?: string;
   source: 'click';
 }
+
+export interface ElectricMapping {
+  _id: string;
+  accountNumber: string;
+  electricAccountNumber: string;
+}

@@ -22,7 +22,8 @@ import {
   IAbonentPetition,
   PermamentsResponse,
   MvdAddress,
-  ElectricityBalanceResponse
+  ElectricityBalanceResponse,
+  ElectricMapping
 } from '../types';
 import { toast } from 'react-toastify';
 import { IAriza } from 'types/models';
@@ -151,6 +152,7 @@ const initialState: IAbonentPageDataStore = {
   editDialogOpenState: false,
   residentPhoto: null,
   cadastrAbonent: undefined,
+  cadastrAbonentError: null,
   abonentDetailsHetLoading: false,
   abonentDetailsCadastrLoading: false,
   abonentSupplementaryRefreshNonce: 0,
@@ -186,7 +188,8 @@ const initialState: IAbonentPageDataStore = {
   tozaMakonHistory: [],
   tozaMakonHistoryLoading: false,
   openTozaMakonHistoryDialogState: false,
-  verifyIdentityLoading: false
+  verifyIdentityLoading: false,
+  boundElectricAccounts: []
 };
 
 interface IAbonentPageDataStore {
@@ -241,6 +244,7 @@ interface IAbonentPageDataStore {
   openEditElectricAccountState: boolean;
   hetAbonent: HETSuccessResponse | undefined;
   cadastrAbonent: CadastrDetais | undefined;
+  cadastrAbonentError: IntegrationError | null;
   abonentDetailsHetLoading: boolean;
   abonentDetailsCadastrLoading: boolean;
   abonentSupplementaryRefreshNonce: number;
@@ -253,6 +257,7 @@ interface IAbonentPageDataStore {
   tozaMakonHistoryLoading: boolean;
   openTozaMakonHistoryDialogState: boolean;
   verifyIdentityLoading: boolean;
+  boundElectricAccounts: ElectricMapping[];
 }
 
 export interface IAbonentPageActionsStore {
@@ -336,6 +341,7 @@ export interface IAbonentPageActionsStore {
   setOpenEditElectricAccountState: (open: boolean) => void;
   getHetAbonent: (params: { personalAccount: string; coato: string }) => Promise<HetAbonentResponse>;
   getElectricityBalance: (params: { account: string; coato?: string }) => Promise<ElectricityBalanceResponse>;
+  getBoundElectricAccounts: (accountNumber: string) => Promise<void>;
 
   setHetAbonent: (hetAbonent: HETSuccessResponse | undefined) => void;
 
@@ -691,6 +697,22 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
   getElectricityBalance: async (params) => {
     return (await api.get('/abonents/electricity-balance', { params })).data;
   },
+  getBoundElectricAccounts: async (accountNumber) => {
+    if (!accountNumber) {
+      set({ boundElectricAccounts: [] });
+      return;
+    }
+    try {
+      const { data } = await api.get<ElectricMapping[]>('/abonents/electric-map', {
+        params: { accountNumber }
+      });
+      const current = get().abonentDetails ?? get().abonentPreview;
+      if (current?.accountNumber !== accountNumber) return;
+      set({ boundElectricAccounts: Array.isArray(data) ? data : [] });
+    } catch (error) {
+      console.error('Failed to fetch bound electric accounts', error);
+    }
+  },
   updateElectricity: async (params) => {
     const details = get().abonentDetails;
     if (!details) return;
@@ -707,10 +729,25 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
     set((s) => ({ abonentSupplementaryRefreshNonce: s.abonentSupplementaryRefreshNonce + 1 }));
   },
   fetchCadastrAbonent: async (cadastralNumber) => {
-    const { data } = await api.get('/abonents/cadastr-details', { params: { cadastralNumber } });
-    const details = get().abonentDetails ?? get().abonentPreview;
-    if (!details || details.house?.cadastralNumber !== cadastralNumber) return;
-    set({ cadastrAbonent: data });
+    set({ abonentDetailsCadastrLoading: true, cadastrAbonentError: null });
+    try {
+      const { data } = await api.get('/abonents/cadastr-details', {
+        params: { cadastralNumber },
+        headers: { 'hide-error': true }
+      });
+      const details = get().abonentDetails ?? get().abonentPreview;
+      if (!details || details.house?.cadastralNumber !== cadastralNumber) return;
+      set({ cadastrAbonent: data, cadastrAbonentError: null });
+    } catch (error) {
+      const details = get().abonentDetails ?? get().abonentPreview;
+      if (!details || details.house?.cadastralNumber !== cadastralNumber) return;
+      set({ cadastrAbonent: undefined, cadastrAbonentError: toIntegrationError(error) });
+    } finally {
+      const details = get().abonentDetails ?? get().abonentPreview;
+      if (details?.house?.cadastralNumber === cadastralNumber) {
+        set({ abonentDetailsCadastrLoading: false });
+      }
+    }
   },
   fetchBlockReport: async (residentId: number) => {
     const { data } = await api.get('/abonents/het-warning-report/' + residentId);

@@ -1046,6 +1046,123 @@ const uz = {
     allowedFormats: 'PNG, JPG, JPEG, WEBP (maksimal 15 MB)',
     confirmDeleteImageTitle: 'Rasmni o‘chirish',
     confirmDeleteImageDesc: 'Haqiqatan ham ushbu biriktirilgan rasmni arizadan o‘chirmoqchimisiz? Bu amalni ortga qaytarib bo‘lmaydi.'
+  },
+  profile: {
+    greeting: 'Assalomu alaykum, {{name}}',
+    projectAdmin: 'Project Admin'
+  },
+  header: {
+    productIntelligence: 'Product Intelligence',
+    productIntelligenceTooltip: 'Butun GreenZone ekotizimini nazorat qilish paneli',
+    myDashboard: 'My Dashboard',
+    myDashboardTooltip: 'Tashkilot boshqaruv paneli'
+  },
+  notifications: {
+    all: 'Hamma bildirishnomalar',
+    new: 'Yangi',
+    read: "O'qilganlar",
+    unread: "O'qilmagan",
+    markAllAsRead: "Hammasini o'qildi"
+  },
+  inspectorSubmissions: {
+    tooltip: "Nazoratchilar kiritgan ma'lumotlar",
+    title: "Nazoratchilar so'rovlari",
+    subtitle: "Tasdiqlash kutilayotgan ma'lumotlar",
+    countSuffix: '{{count}} ta',
+    refresh: 'Yangilash',
+    settingsTooltip: 'Sozlamalar (Priority va Mute)',
+    mutedTooltip: "Ovoz o'chirilgan",
+    autoRefreshActive: 'Avto-yangilanish faol',
+    configure: 'Sozlash',
+    categories: {
+      shaxsniTasdiqlash: {
+        title: 'Shaxsni tasdiqlash',
+        subtitle: 'Pasport va JSHSHIR ma’lumotlari'
+      },
+      elektrKodi: {
+        title: 'Elektr kodi (ETK)',
+        subtitle: 'HET hisob raqamlarini tasdiqlash'
+      },
+      xatlovOdamSoni: {
+        title: 'Yashovchilar soni xatlov',
+        subtitle: 'Xonadondagi odam soni xatlovi'
+      },
+      yangiAbonent: {
+        title: 'Yangi abonent ochish',
+        subtitle: 'Yangi abonent ochish so’rovlari'
+      }
+    },
+    priority: {
+      label: 'Muhimlik:',
+      high: 'O‘ta muhim',
+      medium: 'O‘rtacha',
+      low: 'Odatiy'
+    },
+    dialog: {
+      title: 'Bildirishnoma sozlamalari',
+      subtitle: 'Muhimlik darajasi va tovushni sozlash',
+      globalSoundTitle: 'Umumiy bildirishnoma tovushi',
+      globalSoundOn: 'Yangi so‘rov kelganda ovoz yangraydi',
+      globalSoundOff: 'Barcha ovozli xabarlar o‘chirilgan',
+      sectionTitle: "Bo'limlar bo'yicha muhimlik va mute holati:",
+      muteTooltip: 'Tovush o‘chirilgan (Mute)',
+      unmuteTooltip: 'Tovush yoqilgan',
+      resetToDefault: 'Standartga qaytarish',
+      cancel: 'Bekor qilish',
+      save: 'Saqlash',
+      savedToast: 'Bildirishnoma sozlamalari saqlandi',
+      resetToast: 'Standart sozlamalarga qaytarildi'
+    }
+  },
+  callerWorkspace: {
+    noActiveCalls: "Hozircha faol qo'ng'iroqlar mavjud emas.",
+    queueLoadError: 'Navbatni olishda muammo yuz berdi.',
+    loadingNext: 'Navbatdagi abonent yuklanmoqda...',
+    unknownError: "Noma'lum xatolik",
+    allCallsCompleted: "Barcha qo'ng'iroqlar yakunlandi!",
+    noDataFound: "Ma'lumot topilmadi.",
+    stats: {
+      todayTotal: 'Bugun jami',
+      successful: 'Muvaffaqiyatli',
+      unanswered: "Bog'lanib bo'lmadi",
+      wrongNumber: "Noto'g'ri raqam"
+    },
+    labels: {
+      accountNumber: 'HISOB RAQAM',
+      birthYear: "Tug'ilgan yili",
+      phone: 'Tel',
+      address: 'Manzil',
+      mfy: 'MFY',
+      street: "ko'chasi",
+      house: 'uy',
+      debtor: 'Qarzdor',
+      debt: 'Qarz',
+      yearEnd: 'Yil oxiri',
+      peopleSuffix: 'kishi',
+      members: "A'zolar",
+      tariff: 'Tarif'
+    },
+    actions: {
+      warned: 'Ogohlantirildi',
+      busyLater: 'Band / Keyinroq',
+      wrongNumber: "Noto'g'ri raqam"
+    },
+    noteLabel: "Qo'shimcha izoh (ixtiyoriy)",
+    notePlaceholder: 'Mijoz nima dedi?...',
+    tabs: {
+      polite: 'Muloyim',
+      demand: 'Talab',
+      warning: 'Xatar'
+    },
+    scripts: {
+      polite:
+        "Assalomu alaykum, {{fullName}}! Siz bilan maishiy chiqindilarni olib chiqib ketish xizmatidan bog'lanyapmiz. Monitoring natijasida hisobingizda {{debt}} so'm qarzdorlik borligi aniqlandi. To'lovni yaqin orada amalga oshirish imkoningiz bormi?",
+      demand:
+        "Assalomu alaykum, {{fullName}}. Sizga maishiy chiqindi xizmatidan mavjud {{debt}} so'm qarzdorlik bo'yicha avval ham eslatma berilgan edi. Agarda bugun kun yakuniga qadar to'lov amalga oshirilmasa, qarzdorlik majburiy tartibda undirish uchun tegishli organlarga yuboriladi.",
+      warning:
+        "Assalomu alaykum, {{fullName}} siz bo'lasizmi? Sizning maishiy chiqindi to'lovlaridan {{debt}} so'm qarzdorligingiz mavjud. Agarda 5 ish kuni ichida ushbu qarzdorlik bartaraf etilmasa, amaldagi qonunchilikka asosan elektr energiyasi yetkazib berishga cheklov qo'yilishi haqida rasman ogohlantiramiz."
+    },
+    callHistory: "Qo'ng'iroqlar tarixi"
   }
 };
 

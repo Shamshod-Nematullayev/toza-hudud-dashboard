@@ -57,7 +57,7 @@ function OdamSoni({
   const bosqichlar: IBosqich[] | undefined = ariza?.bosqichlar?.length ? ariza.bosqichlar : undefined;
 
   const periods: any[] = useMemo(() => {
-    return (recalculationPeriods || ariza?.recalculationPeriods || []).filter(Boolean);
+    return (recalculationPeriods?.length ? recalculationPeriods : ariza?.recalculationPeriods || []).filter(Boolean);
   }, [recalculationPeriods, ariza?.recalculationPeriods]);
 
   // Yashovchi kamayishi (chiqib ketganlar) guruhlari

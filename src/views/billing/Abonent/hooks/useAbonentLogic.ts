@@ -61,7 +61,13 @@ export function useAbonentDetailsSupplementaryData() {
   const setHetAbonent = useAbonentStore((s) => s.setHetAbonent);
   const fetchCadastrAbonent = useAbonentStore((s) => s.fetchCadastrAbonent);
   const fetchBlockReport = useAbonentStore((s) => s.fetchBlockReport);
-  const { getSimilarAbonentsByElectricity, getSimilarAbonentsByCadastr, getSimilarAbonentsByPinfl, getAbonentDebitorStatus } = useAbonentStore();
+  const {
+    getSimilarAbonentsByElectricity,
+    getSimilarAbonentsByCadastr,
+    getSimilarAbonentsByPinfl,
+    getAbonentDebitorStatus,
+    getBoundElectricAccounts
+  } = useAbonentStore();
   useEffect(() => {
     if (Number.isNaN(residentId)) return;
 
@@ -69,9 +75,11 @@ export function useAbonentDetailsSupplementaryData() {
       useAbonentStore.setState({
         hetAbonent: undefined,
         cadastrAbonent: undefined,
+        cadastrAbonentError: null,
         blockReport: undefined,
         similarAbonentsByCadastr: [],
         similarAbonentsByPinfl: [],
+        boundElectricAccounts: [],
         abonentDetailsHetLoading: false,
         abonentDetailsCadastrLoading: false
       });
@@ -107,13 +115,17 @@ export function useAbonentDetailsSupplementaryData() {
     }
 
     if (cadastralNumber) {
-      useAbonentStore.setState({ abonentDetailsCadastrLoading: true });
       void fetchCadastrAbonent(cadastralNumber).finally(() => {
         if (!cancelled) useAbonentStore.setState({ abonentDetailsCadastrLoading: false });
       });
       void getSimilarAbonentsByCadastr(cadastralNumber);
     } else {
-      useAbonentStore.setState({ cadastrAbonent: undefined, abonentDetailsCadastrLoading: false, similarAbonentsByCadastr: [] });
+      useAbonentStore.setState({
+        cadastrAbonent: undefined,
+        cadastrAbonentError: null,
+        abonentDetailsCadastrLoading: false,
+        similarAbonentsByCadastr: []
+      });
     }
 
     if (pnfl && pnfl.trim().length >= 14) {
@@ -124,6 +136,11 @@ export function useAbonentDetailsSupplementaryData() {
 
     void fetchBlockReport(residentId);
     void getAbonentDebitorStatus(residentId);
+    if (abonentDetails.accountNumber) {
+      void getBoundElectricAccounts(abonentDetails.accountNumber);
+    } else {
+      useAbonentStore.setState({ boundElectricAccounts: [] });
+    }
 
     return () => {
       cancelled = true;
@@ -131,6 +148,7 @@ export function useAbonentDetailsSupplementaryData() {
   }, [
     residentId,
     abonentDetails?.id,
+    abonentDetails?.accountNumber,
     abonentDetails?.electricityCoato,
     abonentDetails?.electricityAccountNumber,
     abonentDetails?.house?.cadastralNumber,
@@ -139,6 +157,7 @@ export function useAbonentDetailsSupplementaryData() {
     getHetAbonent,
     setHetAbonent,
     fetchCadastrAbonent,
-    fetchBlockReport
+    fetchBlockReport,
+    getBoundElectricAccounts
   ]);
 }

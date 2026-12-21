@@ -1,5 +1,5 @@
 import { Button, Grid, LinearProgress, TextField } from '@mui/material';
-import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import MahallaSelection from 'ui-component/MahallaSelection';
 import StreetSelection from 'ui-component/StreetSelection';
@@ -7,6 +7,7 @@ import { lotinga } from 'helpers/lotinKiril';
 import { useSearchAbonent } from './hooks/useSearchAbonent';
 
 function SearchAbonentForm({ onClose, accountNumberInputRef }: { onClose: () => void; accountNumberInputRef: any }) {
+  const { t } = useTranslation();
   const [abonentId, setAbonentId] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [contractNumber, setContractNumber] = useState('');

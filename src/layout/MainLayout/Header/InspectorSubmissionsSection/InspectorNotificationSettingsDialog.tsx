@@ -35,6 +35,7 @@ import {
   VerificationPriority
 } from './useInspectorVerificationsStore';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -54,6 +55,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
   open,
   onClose
 }) => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
@@ -64,38 +66,38 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
     () => [
       {
         key: 'shaxsniTasdiqlash',
-        title: 'Shaxsni tasdiqlash',
-        subtitle: 'Pasport va JSHSHIR ma’lumotlari',
+        title: t('inspectorSubmissions.categories.shaxsniTasdiqlash.title'),
+        subtitle: t('inspectorSubmissions.categories.shaxsniTasdiqlash.subtitle'),
         icon: <IconUserCheck size={20} />,
         color: theme.palette.primary.main,
         bgColor: alpha(theme.palette.primary.main, isDark ? 0.2 : 0.1)
       },
       {
         key: 'elektrKodi',
-        title: 'Elektr kodi (ETK)',
-        subtitle: 'HET hisob raqamlarini tasdiqlash',
+        title: t('inspectorSubmissions.categories.elektrKodi.title'),
+        subtitle: t('inspectorSubmissions.categories.elektrKodi.subtitle'),
         icon: <IconBolt size={20} />,
         color: theme.palette.warning.main,
         bgColor: alpha(theme.palette.warning.main, isDark ? 0.2 : 0.1)
       },
       {
         key: 'xatlovOdamSoni',
-        title: 'Yashovchilar soni xatlov',
-        subtitle: 'Xonadondagi odam soni xatlovi',
+        title: t('inspectorSubmissions.categories.xatlovOdamSoni.title'),
+        subtitle: t('inspectorSubmissions.categories.xatlovOdamSoni.subtitle'),
         icon: <IconUsers size={20} />,
         color: theme.palette.secondary?.main || '#7c3aed',
         bgColor: alpha(theme.palette.secondary?.main || '#7c3aed', isDark ? 0.2 : 0.1)
       },
       {
         key: 'yangiAbonent',
-        title: 'Yangi abonent ochish',
-        subtitle: 'Yangi abonent ochish so’rovlari',
+        title: t('inspectorSubmissions.categories.yangiAbonent.title'),
+        subtitle: t('inspectorSubmissions.categories.yangiAbonent.subtitle'),
         icon: <IconUserPlus size={20} />,
         color: theme.palette.success.main,
         bgColor: alpha(theme.palette.success.main, isDark ? 0.2 : 0.1)
       }
     ],
-    [theme, isDark]
+    [theme, isDark, t]
   );
 
   useEffect(() => {
@@ -140,13 +142,13 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
 
   const handleSave = () => {
     updateSettings(localSettings);
-    toast.success('Bildirishnoma sozlamalari saqlandi');
+    toast.success(t('inspectorSubmissions.dialog.savedToast'));
     onClose();
   };
 
   const handleReset = () => {
     resetSettings();
-    toast.info('Standart sozlamalarga qaytarildi');
+    toast.info(t('inspectorSubmissions.dialog.resetToast'));
     onClose();
   };
 
@@ -219,7 +221,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   textOverflow: 'ellipsis'
                 }}
               >
-                Bildirishnoma sozlamalari
+                {t('inspectorSubmissions.dialog.title')}
               </Typography>
               <Typography
                 variant="caption"
@@ -232,7 +234,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   textOverflow: 'ellipsis'
                 }}
               >
-                Muhimlik darajasi va tovushni sozlash
+                {t('inspectorSubmissions.dialog.subtitle')}
               </Typography>
             </Box>
           </Stack>
@@ -274,12 +276,12 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
               </Box>
               <Box>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                  Umumiy bildirishnoma tovushi
+                  {t('inspectorSubmissions.dialog.globalSoundTitle')}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                   {localSettings.soundEnabled
-                    ? 'Yangi so‘rov kelganda ovoz yangraydi'
-                    : 'Barcha ovozli xabarlar o‘chirilgan'}
+                    ? t('inspectorSubmissions.dialog.globalSoundOn')
+                    : t('inspectorSubmissions.dialog.globalSoundOff')}
                 </Typography>
               </Box>
             </Stack>
@@ -293,7 +295,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
         </Paper>
 
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: 'text.secondary' }}>
-          Bo'limlar bo'yicha muhimlik va mute holati:
+          {t('inspectorSubmissions.dialog.sectionTitle')}
         </Typography>
 
         {/* Har bir bo'lim uchun sozlama */}
@@ -368,7 +370,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   </Stack>
 
                   {/* Mute tugmasi */}
-                  <Tooltip title={isMuted ? 'Tovush o‘chirilgan (Mute)' : 'Tovush yoqilgan'}>
+                  <Tooltip title={isMuted ? t('inspectorSubmissions.dialog.muteTooltip') : t('inspectorSubmissions.dialog.unmuteTooltip')}>
                     <IconButton
                       size="small"
                       onClick={() => handleMuteToggle(cat.key)}
@@ -399,11 +401,11 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   }}
                 >
                   <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', mr: 0.5 }}>
-                    Muhimlik:
+                    {t('inspectorSubmissions.priority.label')}
                   </Typography>
 
                   <Chip
-                    label="Odatiy"
+                    label={t('inspectorSubmissions.priority.low')}
                     size="small"
                     variant={catSetting.priority === 'low' ? 'filled' : 'outlined'}
                     color={catSetting.priority === 'low' ? 'primary' : 'default'}
@@ -418,7 +420,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   />
 
                   <Chip
-                    label="O'rtacha"
+                    label={t('inspectorSubmissions.priority.medium')}
                     size="small"
                     variant={catSetting.priority === 'medium' ? 'filled' : 'outlined'}
                     color={catSetting.priority === 'medium' ? 'warning' : 'default'}
@@ -433,7 +435,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
                   />
 
                   <Chip
-                    label="O'ta muhim"
+                    label={t('inspectorSubmissions.priority.high')}
                     size="small"
                     variant={catSetting.priority === 'high' ? 'filled' : 'outlined'}
                     color={catSetting.priority === 'high' ? 'error' : 'default'}
@@ -477,7 +479,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
             justifyContent: { xs: 'center', sm: 'flex-start' }
           }}
         >
-          Standartga qaytarish
+          {t('inspectorSubmissions.dialog.resetToDefault')}
         </Button>
 
         <Stack
@@ -498,7 +500,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
               px: 2
             }}
           >
-            Bekor qilish
+            {t('inspectorSubmissions.dialog.cancel')}
           </Button>
           <Button
             variant="contained"
@@ -512,7 +514,7 @@ export const InspectorNotificationSettingsDialog: React.FC<SettingsDialogProps> 
               px: 2.5
             }}
           >
-            Saqlash
+            {t('inspectorSubmissions.dialog.save')}
           </Button>
         </Stack>
       </DialogActions>

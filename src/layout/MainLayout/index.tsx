@@ -52,18 +52,22 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' && pr
           duration: theme.transitions.duration.leavingScreen
         }
   ),
+  minWidth: 0,
   [theme.breakpoints.up('md')]: {
     marginLeft: open ? 0 : -(drawerWidth - 20),
     width: `calc(100% - ${drawerWidth}px)`
   },
   [theme.breakpoints.down('md')]: {
-    marginLeft: '20px',
+    marginLeft: '16px',
+    marginRight: '16px',
+    width: '100%',
+    maxWidth: '100%',
     padding: '16px'
   },
   [theme.breakpoints.down('sm')]: {
-    marginLeft: '10px',
-    padding: '16px',
-    marginRight: '10px'
+    marginLeft: '8px',
+    marginRight: '8px',
+    padding: '12px'
   }
 }));
 

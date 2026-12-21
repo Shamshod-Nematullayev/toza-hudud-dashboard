@@ -1,14 +1,17 @@
 import { DataGrid } from '@mui/x-data-grid';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import api from 'utils/api';
-import { Card } from '@mui/material';
+import { Card, CircularProgress, IconButton, Tooltip, useMediaQuery, useTheme } from '@mui/material';
+import { ArrowForward, Cancel, MoveToInboxOutlined, PrintOutlined } from '@mui/icons-material';
+import { Link } from 'react-router-dom';
 import ToolBar from '../ToolBar';
 import useStore from '../useStore';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { getColumns } from './columns';
+import { getColumns, renderActStatusChip, renderStatusChip } from './columns';
 import RejectPetitionDialog from '../RejectPetitionDialog';
 import { isMahallaBlockedForPetition, BLOCKED_MAHALLA_PETITION_MESSAGE } from 'store/constant';
+import MobileDataCardList from 'ui-component/MobileDataCardList';
 
 interface DataTableProps {
   onOpenMobileFilter?: () => void;
@@ -17,11 +20,14 @@ interface DataTableProps {
 
 function DataTable({ onOpenMobileFilter, showMobileFilterButton }: DataTableProps) {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const {
     rows,
     pageNum,
     limit,
     total,
+    isLoading,
     setRows,
     setTotal,
     setPageNum,
@@ -183,39 +189,111 @@ function DataTable({ onOpenMobileFilter, showMobileFilterButton }: DataTableProp
     >
       <ToolBar onOpenMobileFilter={onOpenMobileFilter} showMobileFilterButton={showMobileFilterButton} />
 
-      <DataGrid
-        columns={columns}
-        paginationMode="server"
-        filterMode="server"
-        disableColumnSorting
-        disableColumnMenu
-        rows={rows}
-        rowCount={total}
-        paginationModel={{ page: Math.max(0, pageNum - 1), pageSize: limit }}
-        pageSizeOptions={[10, 25, 50, 100]}
-        onPaginationModelChange={(newModel) => {
-          setPageNum(newModel.page + 1);
-          setLimit(newModel.pageSize);
-        }}
-        sx={{
-          height: 'calc(100vh - 275px)',
-          minHeight: 480,
-          border: 'none',
-          '& .MuiDataGrid-columnHeaders': {
-            backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'background.default' : 'grey.50'),
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            fontWeight: 600
-          },
-          '& .MuiDataGrid-cell': {
-            borderBottom: '1px solid',
-            borderColor: 'divider'
-          },
-          '& .MuiDataGrid-row:hover': {
-            backgroundColor: 'action.hover'
-          }
-        }}
-      />
+      {isMobile ? (
+        <MobileDataCardList
+          rows={rows}
+          loading={isLoading}
+          emptyMessage={t('messages.noData', "Ma'lumot topilmadi")}
+          renderTitle={(row: any) => row.documentType || '-'}
+          renderSubtitle={(row: any) => `№ ${row.documentNumber || '-'} • ${row.accountNumber || '-'}`}
+          renderBadge={(row: any) => renderStatusChip(row.status)}
+          getFields={(row: any) => [
+            {
+              label: t('tableHeaders.actAmount'),
+              value: row.aktSummasi ? Number(row.aktSummasi).toLocaleString('uz-UZ') + ' so‘m' : '0 so‘m'
+            },
+            {
+              label: t('tableHeaders.actStatus'),
+              value: renderActStatusChip(row.actStatus)
+            },
+            ...(row.fio ? [{ label: 'F.I.O.', value: row.fio, fullWidth: true }] : [])
+          ]}
+          renderActions={(row: any) => {
+            const isPrintingThis = printingId === row._id;
+            const isCancelDisabled = row.status === 'tasdiqlangan' || row.status === 'bekor qilindi';
+            const isAcceptDisabled = row.status !== 'yangi';
+            const isBlocked = isMahallaBlockedForPetition(row.mahallaId);
+
+            return (
+              <>
+                <Tooltip title={t('tableActions.accept', 'Qabul qilish')}>
+                  <span>
+                    <IconButton size="small" color="primary" onClick={() => handleMoveToInbox(row._id)} disabled={isAcceptDisabled}>
+                      <MoveToInboxOutlined fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title={t('tableActions.cancel', 'Bekor qilish')}>
+                  <span>
+                    <IconButton size="small" color="error" onClick={() => handleOpenRejectDialog(row)} disabled={isCancelDisabled}>
+                      <Cancel fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title={isBlocked ? BLOCKED_MAHALLA_PETITION_MESSAGE : t('tableActions.print', 'Chop etish')}>
+                  <span>
+                    <IconButton size="small" color="info" disabled={isBlocked || isPrintingThis} onClick={() => handlePrint(row._id)}>
+                      {isPrintingThis ? <CircularProgress size={16} /> : <PrintOutlined fontSize="small" />}
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title={t('tableActions.next', 'Aktga o‘tish')}>
+                  <Link to={`/billing/recalculation/${row._id}`}>
+                    <IconButton size="small" color="secondary">
+                      <ArrowForward fontSize="small" />
+                    </IconButton>
+                  </Link>
+                </Tooltip>
+              </>
+            );
+          }}
+          pagination={{
+            page: Math.max(0, pageNum - 1),
+            pageSize: limit,
+            total,
+            pageSizeOptions: [10, 25, 50, 100],
+            onPageChange: (newPage) => setPageNum(newPage + 1),
+            onPageSizeChange: (newSize) => {
+              setLimit(newSize);
+              setPageNum(1);
+            }
+          }}
+        />
+      ) : (
+        <DataGrid
+          columns={columns}
+          paginationMode="server"
+          filterMode="server"
+          disableColumnSorting
+          disableColumnMenu
+          rows={rows}
+          rowCount={total}
+          paginationModel={{ page: Math.max(0, pageNum - 1), pageSize: limit }}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPaginationModelChange={(newModel) => {
+            setPageNum(newModel.page + 1);
+            setLimit(newModel.pageSize);
+          }}
+          sx={{
+            height: 'calc(100vh - 275px)',
+            minHeight: 480,
+            border: 'none',
+            '& .MuiDataGrid-columnHeaders': {
+              backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'background.default' : 'grey.50'),
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              fontWeight: 600
+            },
+            '& .MuiDataGrid-cell': {
+              borderBottom: '1px solid',
+              borderColor: 'divider'
+            },
+            '& .MuiDataGrid-row:hover': {
+              backgroundColor: 'action.hover'
+            }
+          }}
+        />
+      )}
 
       <RejectPetitionDialog
         open={rejectDialogOpen}

@@ -5,6 +5,7 @@ import { useAbonentLogic } from '../hooks/useAbonentLogic';
 import {
   Alert,
   Box,
+  Button,
   Card,
   CircularProgress,
   Grid,
@@ -16,10 +17,11 @@ import {
   useMediaQuery,
   useTheme
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { CompactKeyValue } from 'ui-component/cards/AbonentCardView';
 import { t } from 'i18next';
 import { NameHistory } from '../NameHistoryCard';
-import { SaveAlt } from '@mui/icons-material';
+import { Refresh as RefreshIcon, SaveAlt } from '@mui/icons-material';
 import { formatPhoneNumber } from 'views/tools/formatters';
 import AbonentLocationCard from '../AbonentLocationCard';
 
@@ -34,10 +36,12 @@ function AbonentDetails() {
     balancePredicts,
     hetAbonent,
     cadastrAbonent,
+    cadastrAbonentError,
     abonentDetailsHetLoading,
     abonentDetailsCadastrLoading,
     detailsHistory,
-    updatePhone
+    updatePhone,
+    fetchCadastrAbonent
   } = useAbonentStore();
   const { periodEndYear, residentId } = useAbonentLogic();
   // TozaMakon javobi kelguncha qidiruvda topilgan (GreenZone) ma'lumotni ko'rsatamiz
@@ -52,6 +56,11 @@ function AbonentDetails() {
 
   const handleClickImportPhone = () => {
     updatePhone(displayPhone);
+  };
+  const cadastralNumber = displayDetails?.house?.cadastralNumber;
+  const handleRefreshCadastr = () => {
+    if (!cadastralNumber || abonentDetailsCadastrLoading) return;
+    void fetchCadastrAbonent(cadastralNumber);
   };
   const isLoading = !abonentDetails;
   const isNameHistoryLoading = !displayDetails;
@@ -147,11 +156,44 @@ function AbonentDetails() {
         {/* 4. Cadastr Card */}
         <Grid size={{ xs: 12, md: 4 }}>
           <Card sx={{ p: 2, boxShadow: '2', height: '100%', minHeight: isMobile ? 'auto' : 300 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              {t('cadastrAbonent')}
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Typography variant="h6">{t('cadastrAbonent')}</Typography>
+              <Tooltip title="Yangilash">
+                <span>
+                  <IconButton
+                    size="small"
+                    color={cadastrAbonentError ? 'error' : 'primary'}
+                    onClick={handleRefreshCadastr}
+                    disabled={!cadastralNumber || isLoading || abonentDetailsCadastrLoading}
+                  >
+                    {abonentDetailsCadastrLoading ? <CircularProgress size={18} color="inherit" /> : <RefreshIcon fontSize="small" />}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </Box>
             {isLoading || abonentDetailsCadastrLoading ? (
               renderSkeletonRows(5)
+            ) : cadastrAbonentError ? (
+              <Box sx={{ py: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
+                <Alert
+                  severity="error"
+                  variant="outlined"
+                  sx={{
+                    width: '100%',
+                    bgcolor: alpha(theme.palette.error.main, theme.palette.mode === 'dark' ? 0.15 : 0.06)
+                  }}
+                >
+                  <Typography variant="body2" color="error.main" sx={{ fontWeight: 500, wordBreak: 'break-word' }}>
+                    {cadastrAbonentError.message}
+                    {cadastrAbonentError.code && !cadastrAbonentError.message.includes(cadastrAbonentError.code)
+                      ? ` [${cadastrAbonentError.code}]`
+                      : ''}
+                  </Typography>
+                </Alert>
+                <Button size="small" variant="outlined" color="error" onClick={handleRefreshCadastr} startIcon={<RefreshIcon />}>
+                  Qayta urinish
+                </Button>
+              </Box>
             ) : (
               <CompactKeyValue
                 divider

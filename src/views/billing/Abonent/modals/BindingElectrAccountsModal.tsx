@@ -54,6 +54,11 @@ function BindingElectrAccountsModal({ open, onClose, accountNumber }: Props) {
         params: { accountNumber }
       });
       setBoundElectrAccounts(data);
+      const { abonentDetails, abonentPreview } = useAbonentStore.getState();
+      const currentAccount = abonentDetails?.accountNumber ?? abonentPreview?.accountNumber;
+      if (currentAccount === accountNumber) {
+        useAbonentStore.setState({ boundElectricAccounts: Array.isArray(data) ? data : [] });
+      }
     } catch (error) {
       console.error('Failed to fetch electric accounts mapping', error);
     } finally {

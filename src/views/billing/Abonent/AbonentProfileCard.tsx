@@ -129,6 +129,32 @@ const formatBirthDate = (date?: string) => {
   return date && d.isValid() ? d.format('DD.MM.YYYY') : '—';
 };
 
+const BoundElectricAccountsList = ({
+  accounts,
+  coato
+}: {
+  accounts: { _id: string; electricAccountNumber: string }[];
+  coato?: string;
+}) => (
+  <Stack spacing={0.75} sx={{ width: '100%' }}>
+    {accounts.map((acc) => (
+      <Box key={acc._id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {acc.electricAccountNumber}
+        </Typography>
+        <IconButton
+          size="small"
+          onClick={() => navigator.clipboard.writeText(acc.electricAccountNumber)}
+          sx={{ p: 0.25, opacity: 0.8 }}
+        >
+          <ContentCopy sx={{ fontSize: 15 }} color="primary" />
+        </IconButton>
+        <ElectricityBalanceBadge accountNumber={acc.electricAccountNumber} coato={coato} />
+      </Box>
+    ))}
+  </Stack>
+);
+
 interface IdentityVerifyButtonProps {
   identified?: boolean;
   loading: boolean;
@@ -189,7 +215,8 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
     similarAbonentsByCadastr,
     similarAbonentsByPinfl,
     getResidentCadastrs,
-    abonentDebitorStatus
+    abonentDebitorStatus,
+    boundElectricAccounts
   } = useAbonentStore();
   const { setIsLoading } = useLoaderStore();
 
@@ -478,6 +505,13 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                   }
                   isSkeleton={isLoading}
                 />
+                {!isLoading && boundElectricAccounts.length > 0 && (
+                  <InfoRow
+                    icon="🔌"
+                    label="Қўшимча электр"
+                    value={<BoundElectricAccountsList accounts={boundElectricAccounts} coato={data?.electricityCoato} />}
+                  />
+                )}
               </Stack>
             </CardContent>
           </Card>
@@ -761,6 +795,13 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                     }
                     isSkeleton={isLoading}
                   />
+                  {!isLoading && boundElectricAccounts.length > 0 && (
+                    <InfoRow
+                      icon={EnergyIcon}
+                      label="Қўшимча электр"
+                      value={<BoundElectricAccountsList accounts={boundElectricAccounts} coato={data?.electricityCoato} />}
+                    />
+                  )}
                   <InfoRow icon={NoteIcon} label="Изоҳ" value={data?.description || ''} isSkeleton={isLoading} />
                 </Stack>
               </Grid>

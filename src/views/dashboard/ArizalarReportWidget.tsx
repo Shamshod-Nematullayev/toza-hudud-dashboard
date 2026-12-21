@@ -227,7 +227,7 @@ export default function ArizalarReportWidget() {
               <DescriptionOutlined sx={{ fontSize: 24 }} />
             </Box>
             <Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, color: '#1a237e' }}>
+              <Typography variant="h3" sx={{ fontWeight: 800, color: 'text.primary' }}>
                 {t('dashboard.arizalarMonthlyReportTitle', 'Arizalar Oylik Hisoboti')}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.2 }}>

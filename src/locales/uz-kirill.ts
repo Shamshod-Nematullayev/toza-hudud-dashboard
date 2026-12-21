@@ -1044,6 +1044,123 @@ const uzKirill: typeof uz = {
     allowedFormats: 'PNG, JPG, JPEG, WEBP (максимал 15 МБ)',
     confirmDeleteImageTitle: 'Расмни ўчириш',
     confirmDeleteImageDesc: 'Ҳақиқатан ҳам ушбу бириктирилган расмни аризадан ўчирмоқчимисиз?'
+  },
+  profile: {
+    greeting: 'Ассалому алайкум, {{name}}',
+    projectAdmin: 'Project Admin'
+  },
+  header: {
+    productIntelligence: 'Product Intelligence',
+    productIntelligenceTooltip: 'Бутун GreenZone экотизимини назорат қилиш панели',
+    myDashboard: 'My Dashboard',
+    myDashboardTooltip: 'Ташкилот бошқарув панели'
+  },
+  notifications: {
+    all: 'Ҳамма билдиришномалар',
+    new: 'Янги',
+    read: 'Ўқилганлар',
+    unread: 'Ўқилмаган',
+    markAllAsRead: 'Ҳаммасини ўқилди'
+  },
+  inspectorSubmissions: {
+    tooltip: 'Назоратчилар киритган маълумотлар',
+    title: 'Назоратчилар сўровлари',
+    subtitle: 'Тасдиқлаш кутилаётган маълумотлар',
+    countSuffix: '{{count}} та',
+    refresh: 'Янгилаш',
+    settingsTooltip: 'Созламалар (Priority ва Mute)',
+    mutedTooltip: 'Овоз ўчирилган',
+    autoRefreshActive: 'Авто-янгиланиш фаол',
+    configure: 'Созлаш',
+    categories: {
+      shaxsniTasdiqlash: {
+        title: 'Шахсни тасдиқлаш',
+        subtitle: 'Паспорт ва ЖШШИР маълумотлари'
+      },
+      elektrKodi: {
+        title: 'Электр коди (ЕТК)',
+        subtitle: 'ҲЭТ ҳисоб рақамларини тасдиқлаш'
+      },
+      xatlovOdamSoni: {
+        title: 'Яшовчилар сони хатлов',
+        subtitle: 'Хонадондаги одам сони хатлови'
+      },
+      yangiAbonent: {
+        title: 'Янги абонент очиш',
+        subtitle: 'Янги абонент очиш сўровлари'
+      }
+    },
+    priority: {
+      label: 'Муҳимлик:',
+      high: 'Ўта муҳим',
+      medium: 'Ўртача',
+      low: 'Одатий'
+    },
+    dialog: {
+      title: 'Билдиришнома созламалари',
+      subtitle: 'Муҳимлик даражаси ва товушни созлаш',
+      globalSoundTitle: 'Умумий билдиришнома товуши',
+      globalSoundOn: 'Янги сўров келганда овоз янграйди',
+      globalSoundOff: 'Барча овозли хабарлар ўчирилган',
+      sectionTitle: 'Бўлимлар бўйича муҳимлик ва mute ҳолати:',
+      muteTooltip: 'Товуш ўчирилган (Mute)',
+      unmuteTooltip: 'Товуш ёқилган',
+      resetToDefault: 'Стандартга қайтариш',
+      cancel: 'Бекор қилиш',
+      save: 'Сақлаш',
+      savedToast: 'Билдиришнома созламалари сақланди',
+      resetToast: 'Стандарт созламаларга қайтарилди'
+    }
+  },
+  callerWorkspace: {
+    noActiveCalls: 'Ҳозирча фаол қўнғироқлар мавжуд эмас.',
+    queueLoadError: 'Навбатни олишда муаммо юз берди.',
+    loadingNext: 'Навбатдаги абонент юкланмоқда...',
+    unknownError: 'Номаълум хатолик',
+    allCallsCompleted: 'Барча қўнғироқлар якунланди!',
+    noDataFound: 'Маълумот топилмади.',
+    stats: {
+      todayTotal: 'Бугун жами',
+      successful: 'Муваффақиятли',
+      unanswered: 'Боғланиб бўлмади',
+      wrongNumber: 'Нотўғри рақам'
+    },
+    labels: {
+      accountNumber: 'ҲИСОБ РАҚАМ',
+      birthYear: 'Туғилган йили',
+      phone: 'Тел',
+      address: 'Манзил',
+      mfy: 'МФЙ',
+      street: 'кўчаси',
+      house: 'уй',
+      debtor: 'Қарздор',
+      debt: 'Қарз',
+      yearEnd: 'Йил охири',
+      peopleSuffix: 'киши',
+      members: 'Аъзолар',
+      tariff: 'Тариф'
+    },
+    actions: {
+      warned: 'Огоҳлантирилди',
+      busyLater: 'Банд / Кейинроқ',
+      wrongNumber: 'Нотўғри рақам'
+    },
+    noteLabel: 'Қўшимча изоҳ (ихтиёрий)',
+    notePlaceholder: 'Мижоз нима деди?...',
+    tabs: {
+      polite: 'Мулойим',
+      demand: 'Талаб',
+      warning: 'Хатар'
+    },
+    scripts: {
+      polite:
+        'Ассалому алайкум, {{fullName}}! Сиз билан маиший чиқиндиларни олиб чиқиб кетиш хизматидан боғланяпмиз. Мониторинг натижасида ҳисобингизда {{debt}} сўм қарздорлик борлиги аниқланди. Тўловни яқин орада амалга ошириш имконингиз борми?',
+      demand:
+        'Ассалому алайкум, {{fullName}}. Сизга маиший чиқинди хизматидан мавжуд {{debt}} сўм қарздорлик бўйича аввал ҳам эслатма берилган эди. Агарда бугун кун якунига қадар тўлов амалга оширилмаса, қарздорлик мажбурий тартибда ундириш учун тегишли органларга юборилади.',
+      warning:
+        'Ассалому алайкум, {{fullName}} сиз бўласизми? Сизнинг маиший чиқинди тўловларидан {{debt}} сўм қарздорлигингиз мавжуд. Агарда 5 иш куни ичида ушбу қарздорлик бартараф этилмаса, амалдаги қонунчиликка асосан электр энергияси етказиб беришга чеклов қўйилиши ҳақида расман огоҳлантирамиз.'
+    },
+    callHistory: 'Қўнғироқлар тарихи'
   }
 };
 

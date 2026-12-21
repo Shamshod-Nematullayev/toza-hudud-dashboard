@@ -35,12 +35,11 @@ import { CallResult, createCallWarningsService, ICallStats, ICallWarning } from 
 import api from 'utils/api';
 import { isFuturePeriod, useAbonentStore } from '../Abonent/hooks/abonentStore';
 import { toast } from 'react-toastify';
-import { t } from 'i18next';
-import useCustomizationStore from 'store/customizationStore';
-import { kirillga } from 'helpers/lotinKiril';
+import { useTranslation } from 'react-i18next';
 import { useGetUnansweredList } from './hooks/useGetUnansweredList';
 
 export const CallerWorkspace: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -61,7 +60,6 @@ export const CallerWorkspace: React.FC = () => {
     getCitizensDetails,
     setResidentPhoto
   } = useAbonentStore();
-  const { language } = useCustomizationStore();
   const [todayStats, setTodayStats] = useState<ICallStats>({
     summary: {
       completed: 0,
@@ -74,10 +72,14 @@ export const CallerWorkspace: React.FC = () => {
   });
 
   // Skriptlar ro'yxati
+  const scriptParams = {
+    fullName: abonentDetails?.fullName || '',
+    debt: abonentDetails?.balance?.kSaldo?.toLocaleString() || '0'
+  };
   const SCRIPTS = {
-    POLITE: `Assalomu alaykum, ${abonentDetails?.fullName}! Siz bilan maishiy chiqindilarni olib chiqib ketish xizmatidan bog'lanyapmiz. Monitoring natijasida hisobingizda ${abonentDetails?.balance.kSaldo.toLocaleString()} so'm qarzdorlik borligi aniqlandi. To'lovni yaqin orada amalga oshirish imkoningiz bormi?`,
-    DEMAND: `Assalomu alaykum, ${abonentDetails?.fullName}. Sizga maishiy chiqindi xizmatidan mavjud ${abonentDetails?.balance.kSaldo.toLocaleString()} so'm qarzdorlik bo'yicha avval ham eslatma berilgan edi. Agarda bugun kun yakuniga qadar to'lov amalga oshirilmasa, qarzdorlik majburiy tartibda undirish uchun tegishli organlarga yuboriladi.`,
-    WARNING: `Assalomu alaykum, ${abonentDetails?.fullName} siz bo'lasizmi? Sizning maishiy chiqindi to'lovlaridan ${abonentDetails?.balance.kSaldo.toLocaleString()} so'm qarzdorligingiz mutable. Agarda 5 ish kuni ichida ushbu qarzdorlik bartaraf etilmasa, amaldagi qonunchilikka asosan elektr energiyasi yetkazib berishga cheklov qo'yilishi haqida rasman ogohlantiramiz.`
+    POLITE: t('callerWorkspace.scripts.polite', scriptParams),
+    DEMAND: t('callerWorkspace.scripts.demand', scriptParams),
+    WARNING: t('callerWorkspace.scripts.warning', scriptParams)
   };
 
   const updateAbonentInfo = async (residentId: number) => {
@@ -141,7 +143,7 @@ export const CallerWorkspace: React.FC = () => {
           await handleGoNext();
         } else {
           console.error("Ma'lumot olishda xato:", error);
-          toast.error(errorMsg || "Noma'lum xatolik");
+          toast.error(errorMsg || t('callerWorkspace.unknownError'));
         }
       } finally {
         setLoading(false);
@@ -167,7 +169,7 @@ export const CallerWorkspace: React.FC = () => {
         setNote('');
         navigate(`/caller/warnings/${nextId}`);
       } else {
-        toast.success(next.message || "Barcha qo'ng'iroqlar yakunlandi, To'ram!", { autoClose: false });
+        toast.success(next.message || t('callerWorkspace.allCallsCompleted'), { autoClose: false });
         navigate('/');
       }
     } catch (error) {
@@ -213,7 +215,7 @@ export const CallerWorkspace: React.FC = () => {
         <CircularProgress />
       </Backdrop>
     );
-  if (!data) return <Typography>Ma'lumot topilmadi.</Typography>;
+  if (!data) return <Typography>{t('callerWorkspace.noDataFound')}</Typography>;
 
   return (
     <Box sx={{ p: 2, bgcolor: 'background.default', transition: '0.3s' }}>
@@ -221,20 +223,20 @@ export const CallerWorkspace: React.FC = () => {
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
           {
-            label: 'Bugun jami',
+            label: t('callerWorkspace.stats.todayTotal'),
             val: todayStats.summary.completed + todayStats.summary.rejected + todayStats.summary.unanswered,
             color: 'primary.main',
             bg: 'primary.light'
           },
-          { label: 'Muvaffaqiyatli', val: todayStats.summary.completed, color: 'success.dark', bg: 'success.light' },
+          { label: t('callerWorkspace.stats.successful'), val: todayStats.summary.completed, color: 'success.dark', bg: 'success.light' },
           {
-            label: "Bog'lanib bo'lmadi",
+            label: t('callerWorkspace.stats.unanswered'),
             val: todayStats.summary.unanswered,
             color: 'warning.dark',
             bg: 'warning.light',
             onClick: handleClickUnansweredStat
           },
-          { label: "Noto'g'ri raqam", val: todayStats.summary.rejected, color: 'error.main', bg: 'error.light' }
+          { label: t('callerWorkspace.stats.wrongNumber'), val: todayStats.summary.rejected, color: 'error.main', bg: 'error.light' }
         ].map((stat) => (
           <Grid size={{ xs: 6, md: 3 }} key={stat.label}>
             <Paper
@@ -308,7 +310,7 @@ export const CallerWorkspace: React.FC = () => {
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Box>
                       <Typography variant="caption" color="secondary" sx={{ fontWeight: 'bold', letterSpacing: 1 }}>
-                        ID: #{abonentDetails?.id} — HISOB RAQAM:{' '}
+                        ID: #{abonentDetails?.id} — {t('callerWorkspace.labels.accountNumber')}:{' '}
                         <Typography
                           sx={{ fontSize: '1.2rem', display: 'inline', color: 'text.primary', fontWeight: 'bold', textDecoration: 'underline' }}
                         >
@@ -321,21 +323,21 @@ export const CallerWorkspace: React.FC = () => {
                       </Typography>
 
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                        <b>Tug'ilgan yili:</b> {dayjs(abonentDetails?.citizen?.birthDate).get('year')} | <b>Tel:</b> {abonentDetails?.phone}
+                        <b>{t('callerWorkspace.labels.birthYear')}:</b> {dayjs(abonentDetails?.citizen?.birthDate).get('year')} | <b>{t('callerWorkspace.labels.phone')}:</b> {abonentDetails?.phone}
                       </Typography>
 
                       <Typography variant="body2" sx={{ color: 'text.primary', mt: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <strong>Manzil:</strong>{' '}
+                        <strong>{t('callerWorkspace.labels.address')}:</strong>{' '}
                         {[
-                          abonentDetails?.mahallaName + ' MFY',
-                          abonentDetails?.streetName + " ko'chasi",
-                          abonentDetails?.house?.homeNumber + ' uy'
+                          `${abonentDetails?.mahallaName} ${t('callerWorkspace.labels.mfy')}`,
+                          `${abonentDetails?.streetName} ${t('callerWorkspace.labels.street')}`,
+                          `${abonentDetails?.house?.homeNumber} ${t('callerWorkspace.labels.house')}`
                         ].join(', ')}
                       </Typography>
                     </Box>
 
                     {(abonentDetails?.balance?.kSaldo || 0) > 0 && (
-                      <Chip label="Qarzdor" color="error" variant="filled" sx={{ fontWeight: 'bold' }} />
+                      <Chip label={t('callerWorkspace.labels.debtor')} color="error" variant="filled" sx={{ fontWeight: 'bold' }} />
                     )}
                   </Box>
                 </Box>
@@ -348,7 +350,7 @@ export const CallerWorkspace: React.FC = () => {
                       {abonentDetails?.balance.kSaldo.toLocaleString()}
                     </Typography>
                     <Typography variant="caption" sx={{ fontSize: '0.7rem', textTransform: 'uppercase' }}>
-                      Qarz
+                      {t('callerWorkspace.labels.debt')}
                     </Typography>
                   </Alert>
                 </Grid>
@@ -358,17 +360,17 @@ export const CallerWorkspace: React.FC = () => {
                       {balanceYearEnd.toLocaleString()}
                     </Typography>
                     <Typography variant="caption" sx={{ fontSize: '0.7rem', textTransform: 'uppercase' }}>
-                      Yil oxiri
+                      {t('callerWorkspace.labels.yearEnd')}
                     </Typography>
                   </Alert>
                 </Grid>
                 <Grid size={{ xs: 6, sm: 3 }}>
                   <Alert severity="info" icon={false} sx={{ py: 0.5, textAlign: 'center', border: '1px solid' }}>
                     <Typography variant="h3" sx={{ lineHeight: 1.2 }}>
-                      {abonentDetails?.house.inhabitantCnt} kishi
+                      {abonentDetails?.house.inhabitantCnt} {t('callerWorkspace.labels.peopleSuffix')}
                     </Typography>
                     <Typography variant="caption" sx={{ fontSize: '0.7rem', textTransform: 'uppercase' }}>
-                      A'zolar
+                      {t('callerWorkspace.labels.members')}
                     </Typography>
                   </Alert>
                 </Grid>
@@ -378,7 +380,7 @@ export const CallerWorkspace: React.FC = () => {
                       {abonentDetails?.balance.rate}
                     </Typography>
                     <Typography variant="caption" sx={{ fontSize: '0.7rem', textTransform: 'uppercase' }}>
-                      Tarif
+                      {t('callerWorkspace.labels.tariff')}
                     </Typography>
                   </Alert>
                 </Grid>
@@ -396,7 +398,7 @@ export const CallerWorkspace: React.FC = () => {
                 onClick={() => handleAction('warned')}
                 disabled={submitting}
               >
-                Ogohlantirildi
+                {t('callerWorkspace.actions.warned')}
               </Button>
               <Button
                 fullWidth
@@ -407,7 +409,7 @@ export const CallerWorkspace: React.FC = () => {
                 onClick={() => handleAction('unanswered')}
                 disabled={submitting}
               >
-                Band / Keyinroq
+                {t('callerWorkspace.actions.busyLater')}
               </Button>
               <Button
                 fullWidth
@@ -418,7 +420,7 @@ export const CallerWorkspace: React.FC = () => {
                 onClick={() => handleAction('wrongNumber')}
                 disabled={submitting}
               >
-                Noto'g'ri raqam
+                {t('callerWorkspace.actions.wrongNumber')}
               </Button>
             </Stack>
 
@@ -427,8 +429,8 @@ export const CallerWorkspace: React.FC = () => {
               multiline
               rows={2}
               margin="normal"
-              label="Qo'shimcha izoh (ixtiyoriy)"
-              placeholder="Mijoz nima dedi?..."
+              label={t('callerWorkspace.noteLabel')}
+              placeholder={t('callerWorkspace.notePlaceholder')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               sx={{ mt: 3 }}
@@ -442,20 +444,14 @@ export const CallerWorkspace: React.FC = () => {
             {/* Skriptlar Tabi */}
             <Paper sx={{ p: 1 }}>
               <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} variant="fullWidth">
-                <Tab label="Muloyim" sx={{ fontSize: '1rem' }} />
-                <Tab label="Talab" sx={{ fontSize: '1rem' }} />
-                <Tab label="Xatar" sx={{ fontSize: '1rem' }} />
+                <Tab label={t('callerWorkspace.tabs.polite')} sx={{ fontSize: '1rem' }} />
+                <Tab label={t('callerWorkspace.tabs.demand')} sx={{ fontSize: '1rem' }} />
+                <Tab label={t('callerWorkspace.tabs.warning')} sx={{ fontSize: '1rem' }} />
               </Tabs>
               <Box sx={{ p: 2, minHeight: '80px' }}>
                 <Typography variant="body1" color="text.primary" sx={{ fontStyle: 'italic', fontSize: '1.9rem' }}>
                   "{' '}
-                  {language !== 'uz'
-                    ? kirillga(activeTab === 0 ? SCRIPTS.POLITE : activeTab === 1 ? SCRIPTS.DEMAND : SCRIPTS.WARNING)
-                    : activeTab === 0
-                      ? SCRIPTS.POLITE
-                      : activeTab === 1
-                        ? SCRIPTS.DEMAND
-                        : SCRIPTS.WARNING}
+                  {activeTab === 0 ? SCRIPTS.POLITE : activeTab === 1 ? SCRIPTS.DEMAND : SCRIPTS.WARNING}
                   "
                 </Typography>
               </Box>
@@ -464,7 +460,7 @@ export const CallerWorkspace: React.FC = () => {
             {/* Tarix paneli */}
             <Paper sx={{ p: 2 }}>
               <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 'bold' }}>
-                Qo'ng'iroqlar tarixi
+                {t('callerWorkspace.callHistory')}
               </Typography>
               <List dense sx={{ maxHeight: '180px', overflowY: 'auto' }}>
                 {data.calls.map((item, index) => (

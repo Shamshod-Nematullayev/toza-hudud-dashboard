@@ -12,7 +12,7 @@ interface ColumnsProps {
   printingId: string | null;
 }
 
-const renderStatusChip = (status: string) => {
+export const renderStatusChip = (status: string) => {
   if (!status) return null;
 
   let color: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' = 'default';
@@ -54,7 +54,7 @@ const renderStatusChip = (status: string) => {
   return <Chip label={label} color={color} size="small" variant="filled" sx={{ fontWeight: 500 }} />;
 };
 
-const renderActStatusChip = (actStatus: string) => {
+export const renderActStatusChip = (actStatus: string) => {
   if (!actStatus) return <span>-</span>;
 
   let color: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' = 'default';

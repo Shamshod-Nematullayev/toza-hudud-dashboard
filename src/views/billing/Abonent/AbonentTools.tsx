@@ -375,7 +375,8 @@ function AbonentTools() {
             p: 1,
             bgcolor: 'background.paper',
             borderRadius: '16px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid',
+            borderColor: 'divider',
             alignItems: 'center',
             marginBottom: 1,
             justifyContent: 'space-between',
@@ -388,14 +389,14 @@ function AbonentTools() {
             sx={{
               flexShrink: 0,
               '& .MuiButton-root': {
-                borderColor: '#cbd5e1',
+                borderColor: 'divider',
                 color: 'text.primary',
                 bgcolor: 'background.default',
                 whiteSpace: 'nowrap',
                 '&:hover': {
-                  bgcolor: '#f1f5f9',
-                  borderColor: '#94a3b8',
-                  color: '#475569'
+                  bgcolor: 'action.hover',
+                  borderColor: 'text.secondary',
+                  color: 'text.primary'
                 }
               }
             }}

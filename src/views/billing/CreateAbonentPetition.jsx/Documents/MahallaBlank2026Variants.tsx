@@ -222,7 +222,7 @@ export function OdamSoniBlank2026({
   const stages = buildOdamSoniStages({
     currentCnt: current,
     nextCnt: next,
-    recalculationPeriods: recalculationPeriods || ariza?.recalculationPeriods,
+    recalculationPeriods: recalculationPeriods?.length ? recalculationPeriods : ariza?.recalculationPeriods,
     bosqichlar,
     dhjSegments,
     olderPeriod

@@ -23,6 +23,7 @@ import {
   Typography,
   useTheme
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Link, useNavigate } from 'react-router-dom';
 import useCustomizationStore from 'store/customizationStore';
 import { IconBolt, IconChartBar, IconRefresh, IconShieldCheck, IconUsers } from '@tabler/icons-react';
@@ -503,7 +504,7 @@ const Dashboard = () => {
           }}
         >
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 1 }}>
-            <Typography variant="h3" sx={{ fontWeight: 800, color: '#1a237e' }}>
+            <Typography variant="h3" sx={{ fontWeight: 800, color: 'text.primary' }}>
               {t('dashboard.systemControl', 'Tizim Nazorati')} <IconChartBar size="1.5rem" style={{ verticalAlign: 'middle' }} />
             </Typography>
 
@@ -527,9 +528,9 @@ const Dashboard = () => {
                     onClick={() => fetchStatsData(true)}
                     disabled={isLoading || isStatsRefreshing}
                     sx={{
-                      color: '#1a237e',
-                      bgcolor: 'rgba(26, 35, 126, 0.06)',
-                      '&:hover': { bgcolor: 'rgba(26, 35, 126, 0.14)' },
+                      color: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800',
+                      bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.16 : 0.08),
+                      '&:hover': { bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.24 : 0.16) },
                       '@keyframes spin': {
                         '0%': { transform: 'rotate(0deg)' },
                         '100%': { transform: 'rotate(360deg)' }
@@ -588,7 +589,7 @@ const Dashboard = () => {
           <Box>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
               <Box>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#1a237e' }}>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary' }}>
                   {t('dashboard.debitorsStatus', 'Debitorlar holati')}
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -621,8 +622,9 @@ const Dashboard = () => {
                   sx={{
                     p: 1.35,
                     borderRadius: '12px',
-                    bgcolor: 'rgba(26, 35, 126, 0.05)',
-                    border: '1px solid rgba(26, 35, 126, 0.16)',
+                    bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06),
+                    border: '1px solid',
+                    borderColor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.35 : 0.22),
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between'
@@ -630,8 +632,8 @@ const Dashboard = () => {
                 >
                   <Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#1a237e' }} />
-                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1a237e' }}>
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800' }} />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800' }}>
                         {t('dashboard.populationDebtTitle', 'Jami aholi debitorligi')}
                       </Typography>
                     </Stack>
@@ -640,10 +642,10 @@ const Dashboard = () => {
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#1a237e' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800' }}>
                       {fmt(populationDebtCount)} {t('dashboard.countUnit', 'ta')}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#1a237e', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ color: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800', fontWeight: 600 }}>
                       {fmtMoney(populationDebtSum)}
                     </Typography>
                   </Box>
@@ -801,11 +803,11 @@ const Dashboard = () => {
                 textTransform: 'none',
                 fontWeight: 700,
                 borderRadius: '8px',
-                borderColor: 'rgba(26, 35, 126, 0.25)',
-                color: '#1a237e',
+                borderColor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.45 : 0.3),
+                color: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800',
                 '&:hover': {
-                  borderColor: '#1a237e',
-                  bgcolor: 'rgba(26, 35, 126, 0.04)'
+                  borderColor: theme.palette.mode === 'dark' ? 'primary.200' : 'primary.800',
+                  bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06)
                 }
               }}
             >
@@ -845,7 +847,7 @@ const Dashboard = () => {
         >
           <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
             <Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, color: '#1a237e' }}>
+              <Typography variant="h3" sx={{ fontWeight: 800, color: 'text.primary' }}>
                 {t('dashboard.multiplyInhabitantsTitle', "Yashovchilar sonini ko'paytirish (Xatlov)")}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1060,7 +1062,7 @@ const Dashboard = () => {
         >
           <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 2 }}>
             <Box>
-              <Typography variant="h3" sx={{ fontWeight: 800, color: '#1a237e' }}>
+              <Typography variant="h3" sx={{ fontWeight: 800, color: 'text.primary' }}>
                 {t('dashboard.identityRequestsTitle', "Shaxsni tasdiqlash so'rovlari")}
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1292,7 +1294,7 @@ const Dashboard = () => {
       {isProductAdmin && (
         <Grid size={{ xs: 12 }}>
           <Card sx={{ p: 3, borderRadius: '20px', border: '1px solid rgba(0,0,0,0.05)', boxShadow: '0 10px 40px -10px rgba(0,0,0,0.1)' }}>
-            <Typography variant="h3" sx={{ mb: 3, fontWeight: 800, color: '#1a237e' }}>
+            <Typography variant="h3" sx={{ mb: 3, fontWeight: 800, color: 'text.primary' }}>
               {t('dashboard.debtorsByCompanyTitle', 'Qarzdorlar statistikasi (Tashkilotlar kesimida)')}
             </Typography>
             {debitorLoading ? (

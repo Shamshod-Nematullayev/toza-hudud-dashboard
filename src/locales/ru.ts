@@ -1039,6 +1039,123 @@ const ru: typeof uz = {
     allowedFormats: 'PNG, JPG, JPEG, WEBP (макс. 15 МБ)',
     confirmDeleteImageTitle: 'Удаление изображения',
     confirmDeleteImageDesc: 'Вы уверены, что хотите удалить это изображение из заявления?'
+  },
+  profile: {
+    greeting: 'Здравствуйте, {{name}}',
+    projectAdmin: 'Администратор проекта'
+  },
+  header: {
+    productIntelligence: 'Product Intelligence',
+    productIntelligenceTooltip: 'Панель мониторинга всей экосистемы GreenZone',
+    myDashboard: 'My Dashboard',
+    myDashboardTooltip: 'Панель управления организацией'
+  },
+  notifications: {
+    all: 'Все уведомления',
+    new: 'Новые',
+    read: 'Прочитанные',
+    unread: 'Непрочитанные',
+    markAllAsRead: 'Отметить все как прочитанные'
+  },
+  inspectorSubmissions: {
+    tooltip: 'Данные, внесенные контролёрами',
+    title: 'Запросы контролёров',
+    subtitle: 'Данные, ожидающие подтверждения',
+    countSuffix: '{{count}} шт.',
+    refresh: 'Обновить',
+    settingsTooltip: 'Настройки (Приоритет и Звук)',
+    mutedTooltip: 'Звук отключён',
+    autoRefreshActive: 'Автообновление активно',
+    configure: 'Настроить',
+    categories: {
+      shaxsniTasdiqlash: {
+        title: 'Подтверждение личности',
+        subtitle: 'Паспортные данные и ПИНФЛ'
+      },
+      elektrKodi: {
+        title: 'Код электросети (ЭТК)',
+        subtitle: 'Подтверждение лицевых счетов РЭС'
+      },
+      xatlovOdamSoni: {
+        title: 'Перепись жильцов',
+        subtitle: 'Перепись количества проживающих'
+      },
+      yangiAbonent: {
+        title: 'Открытие нового абонента',
+        subtitle: 'Запросы на открытие нового абонента'
+      }
+    },
+    priority: {
+      label: 'Приоритет:',
+      high: 'Очень важно',
+      medium: 'Средний',
+      low: 'Обычный'
+    },
+    dialog: {
+      title: 'Настройки уведомлений',
+      subtitle: 'Настройка важности и звука',
+      globalSoundTitle: 'Общий звук уведомлений',
+      globalSoundOn: 'Звук воспроизводится при новом запросе',
+      globalSoundOff: 'Все звуковые уведомления отключены',
+      sectionTitle: 'Важность и отключение звука по разделам:',
+      muteTooltip: 'Звук отключён (Mute)',
+      unmuteTooltip: 'Звук включён',
+      resetToDefault: 'Сбросить по умолчанию',
+      cancel: 'Отмена',
+      save: 'Сохранить',
+      savedToast: 'Настройки уведомлений сохранены',
+      resetToast: 'Восстановлены настройки по умолчанию'
+    }
+  },
+  callerWorkspace: {
+    noActiveCalls: 'Активных звонков пока нет.',
+    queueLoadError: 'Произошла ошибка при получении очереди.',
+    loadingNext: 'Загрузка следующего абонента...',
+    unknownError: 'Неизвестная ошибка',
+    allCallsCompleted: 'Все звонки завершены!',
+    noDataFound: 'Данные не найдены.',
+    stats: {
+      todayTotal: 'Всего сегодня',
+      successful: 'Успешно',
+      unanswered: 'Не удалось связаться',
+      wrongNumber: 'Неверный номер'
+    },
+    labels: {
+      accountNumber: 'ЛИЦЕВОЙ СЧЁТ',
+      birthYear: 'Год рождения',
+      phone: 'Тел.',
+      address: 'Адрес',
+      mfy: 'МСГ',
+      street: 'ул.',
+      house: 'д.',
+      debtor: 'Должник',
+      debt: 'Долг',
+      yearEnd: 'Конец года',
+      peopleSuffix: 'чел.',
+      members: 'Жильцы',
+      tariff: 'Тариф'
+    },
+    actions: {
+      warned: 'Предупреждён',
+      busyLater: 'Занято / Позже',
+      wrongNumber: 'Неверный номер'
+    },
+    noteLabel: 'Дополнительный комментарий (необязательно)',
+    notePlaceholder: 'Что сказал клиент?...',
+    tabs: {
+      polite: 'Вежливо',
+      demand: 'Требование',
+      warning: 'Предупреждение'
+    },
+    scripts: {
+      polite:
+        'Здравствуйте, {{fullName}}! Мы звоним из службы вывоза бытовых отходов. По результатам мониторинга на вашем счёте числится задолженность {{debt}} сум. Сможете ли вы оплатить её в ближайшее время?',
+      demand:
+        'Здравствуйте, {{fullName}}. Вам ранее уже направлялось напоминание о задолженности {{debt}} сум за услуги вывоза бытовых отходов. Если оплата не будет произведена до конца сегодняшнего дня, задолженность будет передана в соответствующие органы для принудительного взыскания.',
+      warning:
+        'Здравствуйте, {{fullName}}, это вы? У вас имеется задолженность {{debt}} сум за услуги вывоза бытовых отходов. Официально предупреждаем, что если данная задолженность не будет погашена в течение 5 рабочих дней, в соответствии с действующим законодательством подача электроэнергии будет ограничена.'
+    },
+    callHistory: 'История звонков'
   }
 };
 

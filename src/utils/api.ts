@@ -3,6 +3,7 @@ import Cookies from 'js-cookie';
 import { SERVER_URL } from 'store/constant';
 import { toast } from 'react-toastify';
 import useCustomizationStore from 'store/customizationStore';
+import { refreshSocketAuth } from 'utils/socket';
 
 interface RetryConfig extends AxiosRequestConfig {
   _retry?: boolean;
@@ -80,6 +81,7 @@ api.interceptors.response.use(
       try {
         const { data } = await axios.post(SERVER_URL + '/auth/refresh-token', {}, { withCredentials: true });
         Cookies.set('accessToken', data.accessToken);
+        refreshSocketAuth(data.accessToken);
 
         api.defaults.headers.common.Authorization = 'Bearer ' + data.accessToken;
 
@@ -91,6 +93,7 @@ api.interceptors.response.use(
         processQueue(err);
 
         Cookies.remove('accessToken');
+        refreshSocketAuth(null);
 
         toast.error('Session expired. Please login again.');
         useCustomizationStore.getState().logOut();
