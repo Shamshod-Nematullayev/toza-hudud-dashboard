@@ -104,6 +104,7 @@ const uzKirill: typeof uz = {
     abonentRadius: 'Қамров радиуслари',
     scheduleOverrides: 'График ўзгаришлари',
     gpsConclusions: 'GPS хулосалар',
+    smartGpsDailyReport: 'SmartGPS кунлик ҳисобот',
     mahallas: 'Маҳаллалар',
     'sms-warnings': 'SMS огоҳлантиришлар',
     caller: 'Телефончи',

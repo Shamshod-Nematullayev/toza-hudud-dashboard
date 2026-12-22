@@ -1,4 +1,12 @@
-import { BuildCircleOutlined, FactCheckOutlined, MapOutlined, NoteAddOutlined, PlaceOutlined, RadarOutlined } from '@mui/icons-material';
+import {
+  AssessmentOutlined,
+  BuildCircleOutlined,
+  FactCheckOutlined,
+  MapOutlined,
+  NoteAddOutlined,
+  PlaceOutlined,
+  RadarOutlined
+} from '@mui/icons-material';
 import { MenuItem } from 'menu-items';
 //contans
 const icons = {
@@ -7,7 +15,8 @@ const icons = {
   PlaceOutlined,
   RadarOutlined,
   BuildCircleOutlined,
-  FactCheckOutlined
+  FactCheckOutlined,
+  AssessmentOutlined
 };
 // ==============================|| EMPLOYEERS MENU ITEMS ||============================== //
 
@@ -25,6 +34,15 @@ const gpsMonitoring: MenuItem = {
       type: 'item',
       url: '/gpsMonitoring/gpsConclusions',
       icon: icons.FactCheckOutlined,
+      breadcrumbs: false,
+      allowedRoles: ['admin', 'gps', 'rahbar', 'product_admin']
+    },
+    {
+      id: 'smartGpsDailyReport',
+      title: 'smartGpsDailyReport',
+      type: 'item',
+      url: '/gpsMonitoring/smartGpsDailyReport',
+      icon: icons.AssessmentOutlined,
       breadcrumbs: false,
       allowedRoles: ['admin', 'gps', 'rahbar', 'product_admin']
     },

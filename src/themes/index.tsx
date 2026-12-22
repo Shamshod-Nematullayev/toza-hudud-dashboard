@@ -9,9 +9,9 @@ import componentStyleOverrides from './compStyleOverride';
 import themePalette from './palette';
 import themeTypography from './typography';
 
-export interface ThemeColors extends Theme['colors'] {
+export type ThemeColors = Theme['colors'] & {
   [key: string]: string;
-}
+};
 
 export interface ThemeCustomization {
   borderRadius?: number;

@@ -55,6 +55,7 @@ import AbonentsMap from 'views/gpsMonitoring/AbonentsMap';
 import AbonentRadiusPage from 'views/gpsMonitoring/AbonentRadiusPage';
 import ScheduleOverridesPage from 'views/gpsMonitoring/ScheduleOverridesPage';
 import GpsConclusionsPage from 'views/gpsMonitoring/GpsConclusionsPage';
+import SmartGpsDailyReportPage from 'views/gpsMonitoring/SmartGpsDailyReportPage';
 import Tasks from 'views/employeers/Tasks';
 import GroupTasksPage from 'views/employeers/GroupTasks';
 import Abonent from 'views/billing/Abonent/Abonent';
@@ -509,6 +510,10 @@ const MainRoutes: MainRoutesProps = {
         {
           path: 'gpsConclusions',
           element: <GpsConclusionsPage />
+        },
+        {
+          path: 'smartGpsDailyReport',
+          element: <SmartGpsDailyReportPage />
         }
       ]
     },

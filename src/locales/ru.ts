@@ -104,6 +104,7 @@ const ru: typeof uz = {
     abonentRadius: 'Радиусы охвата',
     scheduleOverrides: 'Изменения в графике',
     gpsConclusions: 'GPS заключения',
+    smartGpsDailyReport: 'Суточный отчёт SmartGPS',
     mahallas: 'Махалли',
     'sms-warnings': 'SMS предупреждения',
     caller: 'Оператор',

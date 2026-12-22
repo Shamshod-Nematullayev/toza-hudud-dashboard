@@ -102,6 +102,7 @@ const uz = {
     abonentRadius: 'Qamrov radiuslari',
     scheduleOverrides: "Grafik o'zgarishlari",
     gpsConclusions: 'GPS xulosalar',
+    smartGpsDailyReport: 'SmartGPS kunlik hisobot',
     mahallas: 'Mahallalar',
     'sms-warnings': 'SMS ogohlantirishlar',
     caller: 'Telefonchi',
