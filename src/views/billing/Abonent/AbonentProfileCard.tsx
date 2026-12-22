@@ -50,6 +50,7 @@ import { formatPhoneNumber } from 'views/tools/formatters';
 import { Link } from 'react-router-dom';
 import { STATUS_CFG, PHONE_CFG, HET_ACCOUNT_CFG } from '../Debitors/types';
 import { ElectricityBalanceBadge } from './ElectricityBalanceBadge';
+import { SmsHistoryButton } from './SmsHistoryButton';
 
 interface Data extends AbonentDetails {
   photo?: string;
@@ -457,6 +458,7 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                           sx={{ height: 20, fontSize: '0.7rem' }}
                         />
                       )}
+                      {data?.id && <SmsHistoryButton residentId={data.id} sms={abonentDebitorStatus?.sms} />}
                     </Box>
                   }
                   labelColor={data && !data.phone ? 'error.main' : undefined}
@@ -742,6 +744,7 @@ const AbonentProfileCard = ({ data }: { data: Data | null }) => {
                             sx={{ height: 20, fontSize: '0.7rem' }}
                           />
                         )}
+                        {data?.id && <SmsHistoryButton residentId={data.id} sms={abonentDebitorStatus?.sms} />}
                       </Box>
                     }
                     labelColor={data && !data.phone ? 'error.main' : undefined}

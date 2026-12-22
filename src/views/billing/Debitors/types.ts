@@ -63,6 +63,17 @@ export interface DebitorStats {
   };
 }
 
+export interface DebitorSmsInfo {
+  status?: string;
+  attemptCount?: number;
+  lastAttemptAt?: string | null;
+  lastDeliveredAt?: string | null;
+  lastHistoryCheckAt?: string | null;
+  lastProviderStatus?: string | null;
+  verifiedUntil?: string | null;
+  lastErrorMessage?: string | null;
+}
+
 export interface Debitor {
   _id: string;
   accountNumberEtk: string;
@@ -76,6 +87,8 @@ export interface Debitor {
   primaryPhone: string | null;
   phoneStatus: PhoneStatus;
   primaryPhoneSource: string | null;
+  phoneVerifiedAt?: string | null;
+  sms?: DebitorSmsInfo | null;
   companyId: number;
   __v: 0;
   createdAt: string;
