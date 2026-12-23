@@ -52,16 +52,16 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error: AxiosError) => {
-    const originalRequest = error.config as RetryConfig;
+    const originalRequest = error.config as RetryConfig | undefined;
 
     if (error.response?.status === 403) {
       toast.error("Sizning ushbu amaliyotni bajarish uchun huquqingiz yo'q");
     }
 
     // Online Mahalla yoki tashqi integratsiya 401 xatosi bo'lsa, Greenzone sessiyasini buzmaslik
-    const isOnlineMahallaReq = originalRequest.url?.includes('/online-mahalla') || originalRequest.headers?.['skip-auth-redirect'];
+    const isOnlineMahallaReq = originalRequest?.url?.includes('/online-mahalla') || originalRequest?.headers?.['skip-auth-redirect'];
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isOnlineMahallaReq) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isOnlineMahallaReq) {
       originalRequest._retry = true;
 
       if (isRefreshing) {
@@ -80,7 +80,10 @@ api.interceptors.response.use(
 
       try {
         const { data } = await axios.post(SERVER_URL + '/auth/refresh-token', {}, { withCredentials: true });
-        Cookies.set('accessToken', data.accessToken);
+        Cookies.set('accessToken', data.accessToken, {
+          sameSite: 'lax',
+          secure: window.location.protocol === 'https:'
+        });
         refreshSocketAuth(data.accessToken);
 
         api.defaults.headers.common.Authorization = 'Bearer ' + data.accessToken;

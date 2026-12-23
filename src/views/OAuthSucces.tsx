@@ -1,30 +1,47 @@
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import Cookies from 'js-cookie';
+import { SERVER_URL } from 'store/constant';
 
 export default function OAuthSuccess() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('accessToken');
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    if (!token) {
-      setStatus('error');
-      return;
-    }
+    const exchangeSession = async () => {
+      try {
+        const { data } = await axios.post(
+          `${SERVER_URL}/auth/refresh-token`,
+          {},
+          { withCredentials: true }
+        );
+        if (!active) return;
 
-    // Tokenni saqlaymiz
-    Cookies.set('accessToken', token);
+        if (!data?.accessToken) {
+          setStatus('error');
+          return;
+        }
 
-    // URL'dan tokenni olib tashlaymiz (security + clean URL)
-    window.history.replaceState({}, document.title, '/oauth-success');
+        Cookies.set('accessToken', data.accessToken);
+        setStatus('success');
 
-    setStatus('success');
+        timer = setTimeout(() => {
+          window.location.href = '/';
+        }, 1500);
+      } catch {
+        if (!active) return;
+        setStatus('error');
+      }
+    };
 
-    // 1.5 sekunddan keyin bosh sahifaga o'tadi
-    setTimeout(() => {
-      window.location.href = '/';
-    }, 1500);
+    exchangeSession();
+
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   return (

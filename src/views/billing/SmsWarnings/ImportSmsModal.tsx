@@ -16,6 +16,12 @@ interface Props {
 function ImportSmsModal({ open, mode = 'individual', onClose, onSave }: Props) {
   const [excelFile, setExcelFile] = React.useState<File | null>(null);
 
+  React.useEffect(() => {
+    if (!open) {
+      setExcelFile(null);
+    }
+  }, [open]);
+
   const handleSubmit = () => {
     if (!excelFile) return toast.error('Iltimos, Excel faylini tanlang!');
     onSave(excelFile);
@@ -53,8 +59,8 @@ function ImportSmsModal({ open, mode = 'individual', onClose, onSave }: Props) {
         <Box sx={{ mb: 2 }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {isOrg
-              ? "Tashkilot qarzdorlar ro'yxatini Excel fayli ko'rinishida yuklang. Faylda accountNumber, organizationId, phone va debtAmount bo'lishi lozim (Maksimal 1000 ta)."
-              : "Aholi qarzdorlar ro'yxatini Excel fayli ko'rinishida yuklang. Faylda accountNumber, residentId, phone va debtAmount bo'lishi lozim (Maksimal 1000 ta)."}
+              ? "Tashkilot qarzdorlar ro'yxatini Excel fayli ko'rinishida yuklang. Faylda accountNumber, organizationId, phone va debtAmount bo'lishi lozim (ixtiyoriy: phoneForConnect). Telefon raqamni 901234567 yoki 998901234567 formatida yozish mumkin (Maksimal 1000 ta)."
+              : "Aholi qarzdorlar ro'yxatini Excel fayli ko'rinishida yuklang. Faylda accountNumber, residentId, phone va debtAmount bo'lishi lozim (ixtiyoriy: phoneForConnect). Telefon raqamni 901234567 yoki 998901234567 formatida yozish mumkin (Maksimal 1000 ta)."}
           </Typography>
           <Button
             size="small"

@@ -186,7 +186,14 @@ function SmsWarnings() {
       const { data } = await api.post(endpoint, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      toast.success(data.message || 'SMS yuborish muvaffaqiyatli yakunlandi!');
+      const resultStats = data?.stats;
+      if (resultStats && resultStats.sent === 0 && (resultStats.failed > 0 || resultStats.skipped > 0)) {
+        toast.error(data.message || 'SMS yuborishda xatolik yuz berdi', { autoClose: 10000 });
+      } else if (resultStats && (resultStats.failed > 0 || resultStats.skipped > 0)) {
+        toast.warning(data.message || 'SMS yuborish qisman yakunlandi', { autoClose: 8000 });
+      } else {
+        toast.success(data.message || 'SMS yuborish muvaffaqiyatli yakunlandi!');
+      }
       refreshData();
       if (activeTab === 'ORGANIZATION_DEBT') {
         fetchJobProgress();
