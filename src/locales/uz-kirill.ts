@@ -128,7 +128,11 @@ const uzKirill: typeof uz = {
     drivers: 'Ҳайдовчилар',
     dispatchTelegram: 'Telegram',
     'Guruh topshiriqlari (TG)': 'Гуруҳ топшириқлари (TG)',
-    'Aktlar pachkasi': 'Актлар пачкаси'
+    'Aktlar pachkasi': 'Актлар пачкаси',
+    courtWorkspace: 'Суд билан ишлаш',
+    targetAssignments: 'Далолатнома топшириқлари',
+    courtSessions: 'Суд сессиялари (Янги)',
+    postalDispatches: 'Умумий почта реестри'
   },
   priority: {
     '1': 'Паст',

@@ -66,6 +66,7 @@ interface CompanyProfileData {
   murojaatTelegramIds?: string[];
   requireLocationForGpsActs?: boolean;
   notifySpecialTaskStatus?: boolean;
+  requireDebtVerificationForCourt?: boolean;
   smartGpsLogin?: string;
   smartGpsPassword?: string;
   smartGpsBaseUrl?: string;
@@ -134,6 +135,7 @@ export default function CompanyProfile() {
           murojaatTelegramIds: data.company.murojaatTelegramIds || [],
           requireLocationForGpsActs: !!data.company.requireLocationForGpsActs,
           notifySpecialTaskStatus: !!data.company.notifySpecialTaskStatus,
+          requireDebtVerificationForCourt: !!data.company.requireDebtVerificationForCourt,
           smartGpsLogin: data.company.smartGpsLogin || '',
           smartGpsPassword: '',
           smartGpsBaseUrl: data.company.smartGpsBaseUrl || ''
@@ -542,6 +544,30 @@ export default function CompanyProfile() {
                       />
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 6 }}>
                         Yoqilsa, botda nazoratchi elektr kodi yoki telefon raqami kiritganda ushbu abonent maxsus topshiriqda bor yoki yo'qligi eslatiladi, hamda tasdiqlash xabarlarida ko'rsatiladi.
+                      </Typography>
+                    </Paper>
+                  </Grid>
+
+                  {/* Sudga chiqarishda qarzdorlikni dalolatnoma bilan tekshirish */}
+                  <Grid size={{ xs: 12 }}>
+                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '12px' }}>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={!!form.requireDebtVerificationForCourt}
+                            onChange={(e) => setForm({ ...form, requireDebtVerificationForCourt: e.target.checked })}
+                          />
+                        }
+                        label={
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Sudga chiqarishdan oldin qarzdorlik haqqoniyligini dalolatnoma orqali tekshirish
+                          </Typography>
+                        }
+                      />
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 6 }}>
+                        {
+                          "Yoqilsa, sud sessiyalarida aholi nazoratchisi tomonidan qarzdorlik haqqoniyligi bo'yicha imzolangan dalolatnoma talab etiladi. O'chirilsa, tekshiruv bosqichisiz to'g'ridan-to'g'ri sudga tayyorlash mumkin."
+                        }
                       </Typography>
                     </Paper>
                   </Grid>

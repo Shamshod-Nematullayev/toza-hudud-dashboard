@@ -62,7 +62,7 @@ const billing: MenuItem = {
   id: 'workspace',
   title: 'workspace',
   type: 'group',
-  allowedRoles: ['admin', 'billing', 'stm', 'rahbar', 'product_admin'],
+  allowedRoles: ['admin', 'billing', 'stm', 'yurist', 'rahbar', 'product_admin'],
   children: [
     {
       id: 'dataIntelligence',
@@ -259,8 +259,17 @@ const billing: MenuItem = {
       title: 'Yurist',
       type: 'collapse',
       icon: icons.BookIcon,
-      allowedRoles: [ROLES.ADMIN, ROLES.YURIST],
+      allowedRoles: [ROLES.ADMIN, ROLES.YURIST, ROLES.BILLING, ROLES.RAHBAR, ROLES.PRODUCT_ADMIN],
       children: [
+        {
+          id: 'courtWorkspace',
+          title: 'courtWorkspace',
+          type: 'item',
+          url: '/yurist/court-workspace',
+          icon: icons.GavelIcon,
+          breadcrumbs: false,
+          allowedRoles: [ROLES.ADMIN, ROLES.YURIST, ROLES.BILLING, ROLES.RAHBAR, ROLES.PRODUCT_ADMIN]
+        },
         {
           id: 'qarzdorAbonentlar',
           title: 'Qarzdor abonentlar',

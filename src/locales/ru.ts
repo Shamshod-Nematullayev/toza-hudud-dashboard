@@ -128,7 +128,11 @@ const ru: typeof uz = {
     drivers: 'Водители',
     dispatchTelegram: 'Telegram',
     'Guruh topshiriqlari (TG)': 'Групповые задачи (TG)',
-    'Aktlar pachkasi': 'Пачка актов'
+    'Aktlar pachkasi': 'Пачка актов',
+    courtWorkspace: 'Работа с судом',
+    targetAssignments: 'Задания по актам (Target)',
+    courtSessions: 'Судебные сессии (Новые)',
+    postalDispatches: 'Реестр почтовых отправлений'
   },
   priority: {
     '1': 'Низкий',

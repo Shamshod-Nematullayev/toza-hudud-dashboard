@@ -126,7 +126,11 @@ const uz = {
     drivers: 'Haydovchilar',
     dispatchTelegram: 'Telegram',
     'Guruh topshiriqlari (TG)': 'Guruh topshiriqlari (TG)',
-    'Aktlar pachkasi': 'Aktlar pachkasi'
+    'Aktlar pachkasi': 'Aktlar pachkasi',
+    courtWorkspace: 'Sud bilan ishlash',
+    targetAssignments: 'Dalolatnoma topshiriqlari',
+    courtSessions: 'Sud sessiyalari (Yangi)',
+    postalDispatches: 'Umumiy pochta reestri'
   },
   priority: {
     '1': 'Past',

@@ -87,15 +87,9 @@ import TelegramPage from 'views/dispatcher/Telegram';
 // dashboard routing
 const DashboardDefault = Loadable(lazy(() => import('views/dashboard')));
 const ProductIntelligence = Loadable(lazy(() => import('views/productAdmin/ProductIntelligence')));
-const OrganizationIntelligenceDetail = Loadable(
-  lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationDetail'))
-);
-const OrganizationReportDetail = Loadable(
-  lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationReportDetail'))
-);
-const OrganizationSpecialTaskDetail = Loadable(
-  lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationSpecialTaskDetail'))
-);
+const OrganizationIntelligenceDetail = Loadable(lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationDetail')));
+const OrganizationReportDetail = Loadable(lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationReportDetail')));
+const OrganizationSpecialTaskDetail = Loadable(lazy(() => import('views/productAdmin/ProductIntelligence/OrganizationSpecialTaskDetail')));
 
 // utilities routing
 const UtilsTypography = Loadable(lazy(() => import('views/utilities/Typography')));
@@ -107,6 +101,7 @@ const UtilsShadow = Loadable(lazy(() => import('views/utilities/Shadow')));
 // sample page routing
 const SamplePage = Loadable(lazy(() => import('views/sample-page')));
 const PendingActs = Loadable(lazy(() => import('views/billing/PendingActs')));
+const CourtWorkspacePage = Loadable(lazy(() => import('views/yurist/CourtWorkspace')));
 
 const useCurrentUser = () => useCustomizationStore((state) => state.user);
 
@@ -433,6 +428,22 @@ const MainRoutes: MainRoutesProps = {
     {
       path: 'yurist',
       children: [
+        {
+          path: 'court-workspace',
+          element: <CourtWorkspacePage />
+        },
+        {
+          path: 'target-assignments',
+          element: <Navigate to="/yurist/court-workspace?tab=targets" replace />
+        },
+        {
+          path: 'court-sessions',
+          element: <Navigate to="/yurist/court-workspace?tab=sessions" replace />
+        },
+        {
+          path: 'postal-dispatches',
+          element: <Navigate to="/yurist/court-workspace?tab=postal" replace />
+        },
         {
           path: 'qarzdorAbonentlar',
           element: <QarzdorAbonentlar />
