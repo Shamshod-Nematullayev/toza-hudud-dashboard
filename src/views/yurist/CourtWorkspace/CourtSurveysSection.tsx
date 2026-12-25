@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import {
   Add as AddIcon,
+  AutoAwesomeOutlined as SuggestIcon,
   FactCheckOutlined as EmptyIcon,
   GavelOutlined as GavelIcon,
   PictureAsPdfOutlined as PdfIcon,
@@ -29,6 +30,7 @@ import AbonentLookupPicker from 'views/yurist/shared/AbonentLookupPicker';
 import {
   AbonentLookupItem,
   COURT_SURVEY_STOP_LABELS,
+  CourtSurveySuggestionItem,
   CourtSurveyTaskItem,
   InspectorAssigneeOption,
   MONO_FONT,
@@ -38,6 +40,7 @@ import {
   listCourtSurveyTasksApi
 } from 'services/courtPostalTarget.service';
 import CleanDataTable, { CleanColumn } from './CleanDataTable';
+import CourtSurveySuggestionsDrawer from './CourtSurveySuggestionsDrawer';
 import type { OpenSessionIntent } from './types';
 
 interface CourtSurveysSectionProps {
@@ -57,6 +60,7 @@ export default function CourtSurveysSection({ inspectors, onOpenCourtSession }: 
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [loading, setLoading] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [downloadingBatch, setDownloadingBatch] = useState(false);
@@ -328,6 +332,59 @@ export default function CourtSurveysSection({ inspectors, onOpenCourtSession }: 
             </IconButton>
           </Tooltip>
           <Button
+            variant="outlined"
+            color="primary"
+            startIcon={
+              <SuggestIcon
+                sx={{
+                  '@keyframes gzSparkleWiggle': {
+                    '0%, 100%': { transform: 'rotate(0deg) scale(1)' },
+                    '20%': { transform: 'rotate(-14deg) scale(1.18)' },
+                    '40%': { transform: 'rotate(12deg) scale(1.12)' },
+                    '60%': { transform: 'rotate(-6deg) scale(1.06)' },
+                    '80%': { transform: 'rotate(0deg) scale(1)' }
+                  },
+                  animation: 'gzSparkleWiggle 2.8s ease-in-out infinite',
+                  '@media (prefers-reduced-motion: reduce)': {
+                    animation: 'none'
+                  }
+                }}
+              />
+            }
+            onClick={() => setSuggestionsOpen(true)}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              position: 'relative',
+              borderWidth: '1.5px',
+              bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(33,150,243,0.12)' : 'rgba(33,150,243,0.06)',
+              '@keyframes gzSuggestPulse': {
+                '0%': {
+                  boxShadow: '0 0 0 0 rgba(33, 150, 243, 0.42)'
+                },
+                '70%': {
+                  boxShadow: '0 0 0 9px rgba(33, 150, 243, 0)'
+                },
+                '100%': {
+                  boxShadow: '0 0 0 0 rgba(33, 150, 243, 0)'
+                }
+              },
+              animation: 'gzSuggestPulse 2.4s ease-out infinite',
+              transition: 'transform 160ms ease, border-width 160ms ease',
+              '&:hover': {
+                animationPlayState: 'paused',
+                transform: 'translateY(-1px)',
+                borderWidth: '1.5px'
+              },
+              '@media (prefers-reduced-motion: reduce)': {
+                animation: 'none'
+              }
+            }}
+          >
+            Takliflar
+          </Button>
+          <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => setCreateOpen(true)}
@@ -430,7 +487,18 @@ export default function CourtSurveysSection({ inspectors, onOpenCourtSession }: 
           <DialogTitle sx={{ fontWeight: 700 }}>Majburiy undiruv xatlovi topshirig‘ini yaratish</DialogTitle>
           <DialogContent dividers>
             <Stack spacing={2}>
-              <AbonentLookupPicker value={pickedAbonent} onSelect={setPickedAbonent} />
+              <AbonentLookupPicker
+                value={pickedAbonent}
+                onSelect={(abonent) => {
+                  setPickedAbonent(abonent);
+                  if (abonent?.assignedInspectorId) {
+                    const matched = inspectors.find((ins) => ins.id === abonent.assignedInspectorId);
+                    setAssignedTo(matched ? matched._id : '');
+                  } else {
+                    setAssignedTo('');
+                  }
+                }}
+              />
               <TextField
                 select
                 required
@@ -469,6 +537,27 @@ export default function CourtSurveysSection({ inspectors, onOpenCourtSession }: 
           </DialogActions>
         </form>
       </Dialog>
+      <CourtSurveySuggestionsDrawer
+        open={suggestionsOpen}
+        onClose={() => setSuggestionsOpen(false)}
+        onTaskCreated={() => setRefreshTick((t) => t + 1)}
+        onAssignManually={(item: CourtSurveySuggestionItem) => {
+          setPickedAbonent({
+            abonentId: item.abonentId,
+            accountNumber: item.accountNumber,
+            fullName: item.fullName,
+            mahallaId: item.mahallaId,
+            mahallaName: item.mahallaName,
+            address: item.address,
+            debtAmount: item.debtAmount,
+            assignedInspectorId: item.assignedInspectorId,
+            assignedInspectorName: item.assignedInspectorName
+          });
+          setAssignedTo('');
+          setSuggestionsOpen(false);
+          setCreateOpen(true);
+        }}
+      />
     </Stack>
   );
 }

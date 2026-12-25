@@ -255,18 +255,23 @@ const DocumentRenderer = ({
       return <Death {...commonProps} recalculationPeriods={recalculationPeriods} useMahalla2026Blank={useMahalla2026Blank} />;
     case 'cancelContract':
       return <CancelContract {...commonProps} />;
-    case 'gps':
+    case 'gps': {
+      const effectiveMuzlatiladi =
+        muzlatiladi !== undefined
+          ? muzlatiladi === true || muzlatiladi === 'true'
+          : ariza?.muzlatiladi === true || ariza?.muzlatiladi === 'true';
       return (
         <Gps
           {...commonProps}
           recalculationPeriods={recalculationPeriods}
-          muzlatiladi={muzlatiladi}
+          muzlatiladi={effectiveMuzlatiladi}
           photos={photos}
           documentType="gps"
           gpsReason={ariza?.gpsReason || (useCreateArizaStore.getState() as any)?.gpsReason}
           useMahalla2026Blank={useMahalla2026Blank}
         />
       );
+    }
     case 'pul_kuchirish': {
       const applicantDetails = ariza.applicantInfo?.fullName
         ? {
@@ -518,6 +523,11 @@ export default function PrintSection({
     if (!ariza) return ariza;
     return { ...ariza, sana: effectivePrintDate.toISOString() };
   }, [ariza, effectivePrintDate]);
+
+  const effectiveMuzlatiladi =
+    muzlatiladi !== undefined
+      ? muzlatiladi === true || muzlatiladi === 'true'
+      : ariza?.muzlatiladi === true || ariza?.muzlatiladi === 'true';
 
   // Amaldagi hujjat turi
   const effectiveDocType = documentType || ariza?.document_type;
@@ -1307,7 +1317,7 @@ export default function PrintSection({
                 mahalla2={mahalla2}
                 aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
                 recalculationPeriods={recalculationPeriods}
-                muzlatiladi={muzlatiladi}
+                muzlatiladi={effectiveMuzlatiladi}
                 asoslantiruvchi={comment}
                 olderPeriod={olderPeriod}
                 setOlderPeriod={setOlderPeriod}
@@ -1980,7 +1990,7 @@ export default function PrintSection({
                             abonentData2,
                             aniqlanganYashovchiSoni,
                             recalculationPeriods,
-                            muzlatiladi,
+                            muzlatiladi: effectiveMuzlatiladi,
                             vakil: vakilData
                           })
                         )
@@ -2007,7 +2017,7 @@ export default function PrintSection({
             mahalla2={mahalla2}
             aniqlanganYashovchiSoni={aniqlanganYashovchiSoni}
             recalculationPeriods={recalculationPeriods}
-            muzlatiladi={muzlatiladi}
+            muzlatiladi={effectiveMuzlatiladi}
             asoslantiruvchi={comment}
             olderPeriod={olderPeriod}
             setOlderPeriod={setOlderPeriod}

@@ -149,6 +149,8 @@ export interface AbonentLookupItem {
   address?: string;
   electricityAccountNumber?: string;
   debtAmount?: number;
+  assignedInspectorId?: number;
+  assignedInspectorName?: string;
 }
 
 export interface InspectorAssigneeOption {
@@ -538,6 +540,33 @@ export interface CourtSurveyTaskItem {
 export async function listCourtSurveyTasksApi(params: Record<string, any>): Promise<PaginatedResponse<CourtSurveyTaskItem>> {
   const { data } = await api.get('/targets/court-surveys', { params });
   return data;
+}
+
+export interface CourtSurveySuggestionItem {
+  abonentId: number;
+  accountNumber: string;
+  fullName: string;
+  mahallaId?: number;
+  mahallaName?: string;
+  address?: string;
+  debtAmount: number;
+  debtMonths?: number;
+  assignedInspectorId?: number;
+  assignedInspectorName?: string;
+  assignedInspectorMongoId?: string;
+}
+
+export async function listCourtSurveySuggestionsApi(params: {
+  minDebt?: number;
+  limit?: number;
+  mahallaId?: number;
+}): Promise<{ ok?: boolean; data: CourtSurveySuggestionItem[]; total: number }> {
+  const { data } = await api.get('/targets/court-surveys/suggestions', { params });
+  return {
+    ok: data?.ok,
+    data: Array.isArray(data?.data) ? data.data : [],
+    total: Number(data?.total || 0)
+  };
 }
 
 export async function createCourtSurveyTaskApi(payload: {

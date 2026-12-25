@@ -27,7 +27,7 @@ function Gps({
   documentType: string;
   ariza: any;
   recalculationPeriods: any[];
-  muzlatiladi: boolean;
+  muzlatiladi?: boolean;
   photos: any[];
   asoslantiruvchi?: string;
   gpsReason?: string;
@@ -85,7 +85,7 @@ function Gps({
           mahalla={mahalla}
           documentType={documentType}
           recalculationPeriods={recalculationPeriods}
-          muzlatiladi={muzlatiladi}
+          muzlatiladi={muzlatiladi ?? ariza?.muzlatiladi}
           asoslantiruvchi={asoslantiruvchi}
           gpsReason={gpsReason || ariza?.gpsReason}
           vakil={vakil}

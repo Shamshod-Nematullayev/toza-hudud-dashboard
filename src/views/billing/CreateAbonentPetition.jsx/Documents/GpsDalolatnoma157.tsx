@@ -58,6 +58,11 @@ export default function GpsDalolatnoma157({
 }: GpsDalolatnoma157Props) {
   const { company, user } = useCustomizationStore();
 
+  const isMuzlatiladi =
+    muzlatiladi !== undefined
+      ? muzlatiladi === true || (muzlatiladi as unknown) === 'true'
+      : ariza?.muzlatiladi === true || ariza?.muzlatiladi === 'true';
+
   const defaultReasonCyr = 'йўлнинг яроқсизлиги (ёки техник сабаблар) туфайли';
   const effectiveReason = cyr(ariza?.gpsReason || gpsReason || defaultReasonCyr);
 
@@ -220,7 +225,7 @@ export default function GpsDalolatnoma157({
         ) : (
           <>{formattedLoc} «{cyr(mahallaName)}» МФЙдаги {cyr(streetName)} кўчаси {homeNumber ? `${homeNumber}-уй` : ''} {flatNumber ? `${flatNumber}-хонадонида` : 'хонадонида'} истиқомат қилувчи фуқаро <b>{cyr(abonentData?.fullName || '')}</b>га юқорида келтирилган манзил бўйича <b>{effectiveReason}</b> хизматлар кўрсатилмаганлигини (тегишли бўлмаган сифатдаги хизматлар кўрсатилганлигини) тасдиқлаймиз ва ҳисобга олишнинг ягона электрон тизимида қайта ҳисоб-китоб қилишни мақсадга мувофиқ деб ҳисоблаймиз. (GPS маълумоти илова қилинади).</>
         )}
-        {muzlatiladi && <> Ушбу абонентга бугунги кунда ҳам хизмат кўрсатиш имконияти мавжуд эмас.</>}
+        {isMuzlatiladi && <> Ушбу абонентга бугунги кунда ҳам хизмат кўрсатиш имконияти мавжуд эмас.</>}
       </p>
 
       {/* Izoh qismi (Kompyuterda yozilgan izoh + qo'shimcha yozish uchun 4 qator bo'sh chiziq) */}
