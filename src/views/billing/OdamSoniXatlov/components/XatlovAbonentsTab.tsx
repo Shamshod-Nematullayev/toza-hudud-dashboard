@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { DataGrid, GridRowSelectionModel } from '@mui/x-data-grid';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import DoDisturbAltOutlinedIcon from '@mui/icons-material/DoDisturbAltOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
@@ -32,6 +33,7 @@ import { useFillViewportHeight } from 'hooks/useFillViewportHeight';
 interface XatlovAbonentsTabProps {
   isMobile: boolean;
   canManage: boolean;
+  allowDirectIncrease: boolean;
   rows: any[];
   total: number;
   pagination: { page: number; limit: number; filter: any };
@@ -49,6 +51,8 @@ interface XatlovAbonentsTabProps {
   onCreateDalolatnoma: () => void;
   onDownloadExcel: () => void;
   onRefresh: () => void;
+  onConfirmDirectRow: (row: any) => void;
+  onConfirmDirectSelected: () => void;
   onCancelRow: (row: any) => void;
   onDeleteRow: (row: any) => void;
   onCancelSelected: () => void;
@@ -58,6 +62,7 @@ interface XatlovAbonentsTabProps {
 export default function XatlovAbonentsTab({
   isMobile,
   canManage,
+  allowDirectIncrease,
   rows,
   total,
   pagination,
@@ -75,6 +80,8 @@ export default function XatlovAbonentsTab({
   onCreateDalolatnoma,
   onDownloadExcel,
   onRefresh,
+  onConfirmDirectRow,
+  onConfirmDirectSelected,
   onCancelRow,
   onDeleteRow,
   onCancelSelected,
@@ -185,7 +192,20 @@ export default function XatlovAbonentsTab({
           </Tooltip>
 
           {canManage && selectedTab0RowIds.length > 0 && (
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              {allowDirectIncrease && (
+                <Button
+                  variant="contained"
+                  color="success"
+                  size={isMobile ? 'small' : 'medium'}
+                  startIcon={isBusy('batchConfirm0') ? <CircularProgress size={16} color="inherit" /> : <CheckCircleOutlineIcon />}
+                  disabled={isBusy('batchConfirm0')}
+                  onClick={onConfirmDirectSelected}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Tasdiqlash ({selectedTab0RowIds.length})
+                </Button>
+              )}
               <Button
                 variant="contained"
                 color="warning"
@@ -319,7 +339,26 @@ export default function XatlovAbonentsTab({
                   </Box>
 
                   {canManage && (
-                    <Stack direction="row" spacing={1} sx={{ mt: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+                    <Stack direction="row" spacing={1} sx={{ mt: 1, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+                      {allowDirectIncrease && (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          color="success"
+                          startIcon={
+                            isBusy(`confirm:${row._id}`) ? (
+                              <CircularProgress size={14} color="inherit" />
+                            ) : (
+                              <CheckCircleOutlineIcon fontSize="small" />
+                            )
+                          }
+                          disabled={row.isCancel || isBusy(`confirm:${row._id}`) || isBusy(`tab0:${row._id}`)}
+                          onClick={() => onConfirmDirectRow(row)}
+                          sx={{ textTransform: 'none', fontWeight: 700, fontSize: '0.75rem', py: 0.3 }}
+                        >
+                          Tasdiqlash
+                        </Button>
+                      )}
                       <Button
                         size="small"
                         variant="outlined"
@@ -403,7 +442,14 @@ export default function XatlovAbonentsTab({
               width: 160,
               renderCell: (params: any) => {
                 const isNew = params.value === 'yangi';
-                return <Chip label={isNew ? 'Yangi' : 'Xujjat yaratilgan'} color={isNew ? 'warning' : 'success'} size="small" variant="outlined" />;
+                return (
+                  <Chip
+                    label={isNew ? 'Yangi' : 'Xujjat yaratilgan'}
+                    color={isNew ? 'warning' : 'success'}
+                    size="small"
+                    variant="outlined"
+                  />
+                );
               }
             },
             ...(canManage
@@ -411,13 +457,32 @@ export default function XatlovAbonentsTab({
                   {
                     field: 'actions',
                     headerName: 'Amallar',
-                    width: 120,
+                    width: allowDirectIncrease ? 150 : 120,
                     sortable: false,
                     renderCell: (params: any) => {
                       const row = params.row;
                       const isRowBusy = isBusy(`tab0:${row._id}`);
+                      const isConfirmBusy = isBusy(`confirm:${row._id}`);
                       return (
                         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', height: '100%' }}>
+                          {allowDirectIncrease && (
+                            <Tooltip title="Hujjatsiz tasdiqlash (avto PDF chek bilan)">
+                              <span>
+                                <IconButton
+                                  size="small"
+                                  color="success"
+                                  disabled={row.isCancel || isRowBusy || isConfirmBusy}
+                                  onClick={() => onConfirmDirectRow(row)}
+                                >
+                                  {isConfirmBusy ? (
+                                    <CircularProgress size={16} color="success" />
+                                  ) : (
+                                    <CheckCircleOutlineIcon fontSize="small" />
+                                  )}
+                                </IconButton>
+                              </span>
+                            </Tooltip>
+                          )}
                           <Tooltip title="So‘rovni bekor qilish">
                             <span>
                               <IconButton

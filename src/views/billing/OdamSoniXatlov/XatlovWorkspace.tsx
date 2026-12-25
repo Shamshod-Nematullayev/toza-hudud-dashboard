@@ -46,6 +46,7 @@ export default function XatlovWorkspace({ defaultTab = 0 }: XatlovWorkspaceProps
   const [confirmAction, setConfirmAction] = useState<ConfirmActionOptions | null>(null);
   const [mahallaOptions, setMahallaOptions] = useState<any[]>([]);
   const [mahallalarList, setMahallalarList] = useState<any[]>([]);
+  const [allowDirectIncrease, setAllowDirectIncrease] = useState(false);
 
   const { isBusy, setKeyBusy, withBusy } = useBusyMap();
 
@@ -82,6 +83,13 @@ export default function XatlovWorkspace({ defaultTab = 0 }: XatlovWorkspaceProps
     api.get('/billing/get-all-active-mfy').then(({ data }) => {
       setMahallalarList(data.data || []);
     });
+
+    api
+      .get('/auth/company')
+      .then(({ data }) => {
+        setAllowDirectIncrease(Boolean(data?.company?.allowDirectInhabitantIncrease));
+      })
+      .catch(() => setAllowDirectIncrease(false));
   }, [ui.refreshToggle]);
 
   const abonents = useXatlovAbonents({
@@ -164,6 +172,7 @@ export default function XatlovWorkspace({ defaultTab = 0 }: XatlovWorkspaceProps
         <XatlovAbonentsTab
           isMobile={isMobile}
           canManage={canManage}
+          allowDirectIncrease={allowDirectIncrease}
           rows={abonents.rows}
           total={abonents.total}
           pagination={abonents.pagination}
@@ -181,6 +190,8 @@ export default function XatlovWorkspace({ defaultTab = 0 }: XatlovWorkspaceProps
           onCreateDalolatnoma={abonents.handleCreateDalolatnoma}
           onDownloadExcel={abonents.handleDownloadExcel}
           onRefresh={abonents.handleClickRefresh}
+          onConfirmDirectRow={abonents.handleConfirmDirectRow}
+          onConfirmDirectSelected={abonents.handleConfirmDirectSelectedRows}
           onCancelRow={abonents.handleCancelTab0Row}
           onDeleteRow={abonents.handleDeleteTab0Row}
           onCancelSelected={abonents.handleCancelSelectedTab0Rows}

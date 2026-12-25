@@ -67,6 +67,7 @@ interface CompanyProfileData {
   requireLocationForGpsActs?: boolean;
   notifySpecialTaskStatus?: boolean;
   requireDebtVerificationForCourt?: boolean;
+  allowDirectInhabitantIncrease?: boolean;
   smartGpsLogin?: string;
   smartGpsPassword?: string;
   smartGpsBaseUrl?: string;
@@ -136,6 +137,7 @@ export default function CompanyProfile() {
           requireLocationForGpsActs: !!data.company.requireLocationForGpsActs,
           notifySpecialTaskStatus: !!data.company.notifySpecialTaskStatus,
           requireDebtVerificationForCourt: !!data.company.requireDebtVerificationForCourt,
+          allowDirectInhabitantIncrease: !!data.company.allowDirectInhabitantIncrease,
           smartGpsLogin: data.company.smartGpsLogin || '',
           smartGpsPassword: '',
           smartGpsBaseUrl: data.company.smartGpsBaseUrl || ''
@@ -567,6 +569,30 @@ export default function CompanyProfile() {
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 6 }}>
                         {
                           "Yoqilsa, sud sessiyalarida aholi nazoratchisi tomonidan qarzdorlik haqqoniyligi bo'yicha imzolangan dalolatnoma talab etiladi. O'chirilsa, tekshiruv bosqichisiz to'g'ridan-to'g'ri sudga tayyorlash mumkin."
+                        }
+                      </Typography>
+                    </Paper>
+                  </Grid>
+
+                  {/* Yashovchi sonini hujjatsiz (avto PDF chek bilan) ko'paytirish */}
+                  <Grid size={{ xs: 12 }}>
+                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '12px' }}>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={!!form.allowDirectInhabitantIncrease}
+                            onChange={(e) => setForm({ ...form, allowDirectInhabitantIncrease: e.target.checked })}
+                          />
+                        }
+                        label={
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Yashovchi sonini hujjatsiz (avto PDF chek bilan) ko&apos;paytirishga ruxsat
+                          </Typography>
+                        }
+                      />
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 6 }}>
+                        {
+                          "Yoqilsa, tashkilot xodimlari Xatlov va Abonent 360 sahifalarida yashovchi sonini qo'lda hujjat yuklamasdan, avtomatik yaratilgan PDF chek bilan TozaMakon maxsus qulayligi orqali (aktsiz) ko'paytira oladi. O'chirilsa, bu tugma yashiriladi va hujjat yuklash talab etiladi."
                         }
                       </Typography>
                     </Paper>

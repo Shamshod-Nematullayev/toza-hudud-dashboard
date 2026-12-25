@@ -138,6 +138,63 @@ export function useXatlovAbonents({
       toggleRefresh();
     });
 
+  const handleConfirmDirectRow = (row: any) => {
+    const inspectorLabel = row.from?.first_name || row.from?.user_name || 'Nazoratchi';
+    setConfirmAction({
+      title: 'Hujjatsiz tasdiqlash (PDF chek)',
+      text: (
+        <>
+          <b>{row.fio || row.accountNumber}</b> (Hisob: <code>{row.accountNumber}</code>) yashovchi soni{' '}
+          <b>{row.currentInhabitantCount ?? 0} → {row.YASHOVCHILAR} nafar</b> ga oshiriladi.
+          <br />
+          <br />
+          Nazoratchi <b>{inspectorLabel}</b> nomi va vaqti ko‘rsatilgan kichik PDF chek avtomatik yaratilib, TozaMakon «Yashovchi sonini ko‘paytirish» qulayligi orqali (aktsiz) bazaga kiritiladi.
+        </>
+      ),
+      confirmLabel: 'Tasdiqlash',
+      color: 'success',
+      onConfirm: async () => {
+        setKeyBusy(`confirm:${row._id}`, true);
+        try {
+          const { data } = await api.post(`/yashovchi-soni-xatlov/confirm-direct/${row._id}`);
+          toast.success(data?.message || 'Yashovchi soni muvaffaqiyatli oshirildi');
+          toggleRefresh();
+        } catch (error: any) {
+          toast.error(error?.response?.data?.message || 'Tasdiqlashda xatolik yuz berdi');
+        } finally {
+          setKeyBusy(`confirm:${row._id}`, false);
+        }
+      }
+    });
+  };
+
+  const handleConfirmDirectSelectedRows = () => {
+    if (!selectedTab0RowIds.length) return;
+    setConfirmAction({
+      title: 'Tanlanganlarni hujjatsiz tasdiqlash',
+      text: `Tanlangan ${selectedTab0RowIds.length} ta abonentning yashovchi soni avtomatik PDF chek bilan TozaMakon «Yashovchi sonini ko‘paytirish» qulayligi orqali (aktsiz) bazaga kiritiladi. Davom etasizmi?`,
+      confirmLabel: `${selectedTab0RowIds.length} tasini tasdiqlash`,
+      color: 'success',
+      onConfirm: async () => {
+        setKeyBusy('batchConfirm0', true);
+        try {
+          const { data } = await api.post('/yashovchi-soni-xatlov/confirm-direct-many', { ids: selectedTab0RowIds });
+          if (data?.data?.failedCount > 0) {
+            toast.warning(data?.message || `${data.data.successCount} ta tasdiqlandi, ${data.data.failedCount} tasida xato`);
+          } else {
+            toast.success(data?.message || `${selectedTab0RowIds.length} ta yozuv tasdiqlandi`);
+          }
+          setSelectionModelTab0({ type: 'include', ids: new Set() });
+          toggleRefresh();
+        } catch (error: any) {
+          toast.error(error?.response?.data?.message || 'Tasdiqlashda xatolik yuz berdi');
+        } finally {
+          setKeyBusy('batchConfirm0', false);
+        }
+      }
+    });
+  };
+
   const handleCancelTab0Row = (row: any) => {
     setConfirmAction({
       title: 'So‘rovni bekor qilish',
@@ -250,6 +307,8 @@ export function useXatlovAbonents({
     handleCreateDalolatnoma,
     handleDownloadExcel,
     handleClickRefresh,
+    handleConfirmDirectRow,
+    handleConfirmDirectSelectedRows,
     handleCancelTab0Row,
     handleDeleteTab0Row,
     handleCancelSelectedTab0Rows,

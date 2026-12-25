@@ -332,7 +332,12 @@ export interface IAbonentPageActionsStore {
 
   setOpenIIBInhabitantsDialog: (open: boolean) => void;
   getIIBInhabitants: (cadastralNumber: string, residentId?: number, forceRefresh?: boolean) => Promise<PermamentsResponse>;
-  addInhabitantsToAbonent: (residentId: number, inhabitantCount: number, file: File) => Promise<void>;
+  addInhabitantsToAbonent: (
+    residentId: number,
+    inhabitantCount: number,
+    file?: File,
+    options?: { autoReceipt?: boolean; inspectorName?: string }
+  ) => Promise<void>;
 
   setOpenAddInhabitantsDialog: (open: boolean) => void;
 
@@ -672,10 +677,17 @@ export const useAbonentStore = create<IAbonentPageStore>((set, get) => ({
     });
     return data;
   },
-  addInhabitantsToAbonent: async (residentId, inhabitantCount, file) => {
+  addInhabitantsToAbonent: async (residentId, inhabitantCount, file, options) => {
     const formData = new FormData();
     formData.append('inhabitantCount', inhabitantCount.toString());
-    formData.append('file', file);
+    if (file) {
+      formData.append('file', file);
+    } else if (options?.autoReceipt) {
+      formData.append('autoReceipt', 'true');
+      if (options.inspectorName) {
+        formData.append('inspectorName', options.inspectorName);
+      }
+    }
     await api.post('/abonents/add-inhabitants/' + residentId, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
     await get().getDetails(residentId);
     await get().getDhjRows();

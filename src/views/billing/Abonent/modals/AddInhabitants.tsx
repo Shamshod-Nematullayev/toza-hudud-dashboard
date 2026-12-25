@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import DraggableDialog from 'ui-component/extended/DraggableDialog';
 import { useAbonentStore } from '../hooks/abonentStore';
 import { useAbonentLogic } from '../hooks/useAbonentLogic';
@@ -27,14 +27,38 @@ function AddInhabitants() {
   const { residentId } = useAbonentLogic();
   const [inhabitantCnt, setInhabitantCnt] = useState('');
   const [file, setFile] = useState<File | undefined>(undefined);
-  const [mode, setMode] = useState<'direct' | 'xatlov'>('direct');
+  const [mode, setMode] = useState<'auto' | 'direct' | 'xatlov'>('direct');
+  const [allowDirectIncrease, setAllowDirectIncrease] = useState(false);
+  const [inspectorName, setInspectorName] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    api
+      .get('/auth/company')
+      .then(({ data }) => {
+        if (!active) return;
+        const allowed = Boolean(data?.company?.allowDirectInhabitantIncrease);
+        setAllowDirectIncrease(allowed);
+        setMode(allowed ? 'auto' : 'direct');
+      })
+      .catch(() => {
+        if (!active) return;
+        setAllowDirectIncrease(false);
+        setMode('direct');
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const handleClose = () => {
     setOpenAddInhabitantsDialog(false);
     setInhabitantCnt('');
     setFile(undefined);
-    setMode('direct');
+    setInspectorName('');
+    setMode(allowDirectIncrease ? 'auto' : 'direct');
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -47,7 +71,13 @@ function AddInhabitants() {
 
     setLoading(true);
     try {
-      if (mode === 'direct') {
+      if (mode === 'auto') {
+        await addInhabitantsToAbonent(residentId, Number(inhabitantCnt), undefined, {
+          autoReceipt: true,
+          inspectorName: inspectorName.trim() || undefined
+        });
+        toast.success("Yashovchi soni muvaffaqiyatli oshirildi (avto PDF chek bilan)");
+      } else if (mode === 'direct') {
         await addInhabitantsToAbonent(residentId, Number(inhabitantCnt), file!);
         toast.success(t('successMessages.successSave'));
       } else {
@@ -79,11 +109,19 @@ function AddInhabitants() {
             <FormLabel component="legend" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>
               Qo'shish usulini tanlang:
             </FormLabel>
-            <RadioGroup value={mode} onChange={(e) => setMode(e.target.value as any)} row>
+            <RadioGroup value={mode} onChange={(e) => setMode(e.target.value as any)}>
+              {allowDirectIncrease && (
+                <FormControlLabel
+                  value="auto"
+                  control={<Radio size="small" />}
+                  label={<Typography variant="body2" fontWeight={600}>Darhol (Hujjatsiz — avto PDF chek)</Typography>}
+                  disabled={loading}
+                />
+              )}
               <FormControlLabel
                 value="direct"
                 control={<Radio size="small" />}
-                label={<Typography variant="body2">Darhol TozaMakonga kiritish (Akt)</Typography>}
+                label={<Typography variant="body2">Darhol TozaMakonga kiritish (Fayl bilan)</Typography>}
                 disabled={loading}
               />
               <FormControlLabel
@@ -108,7 +146,23 @@ function AddInhabitants() {
           />
 
           {/* file input */}
-          {mode === 'direct' ? (
+          {mode === 'auto' ? (
+            <>
+              <TextField
+                label="Ma'lumot bergan nazoratchi F.I.Sh (ixtiyoriy)"
+                placeholder="Bo'sh qoldirilsa, sizning ismingiz yoziladi"
+                value={inspectorName}
+                onChange={(e) => setInspectorName(e.target.value)}
+                fullWidth
+                disabled={loading}
+                size="small"
+              />
+              <Alert severity="success" sx={{ fontSize: '0.8rem' }}>
+                Hujjat yuklash shart emas: nazoratchi ismi va vaqti ko&apos;rsatilgan kichik PDF chek avtomatik yaratilib, TozaMakon
+                «Yashovchi sonini ko&apos;paytirish» qulayligi orqali (aktsiz) bazaga kiritiladi.
+              </Alert>
+            </>
+          ) : mode === 'direct' ? (
             <>
               {file && <Alert color="success">{file?.name}</Alert>}
               <FileUpload onChange={(e) => setFile(e.target.files?.[0])} disabled={loading} />
@@ -127,10 +181,10 @@ function AddInhabitants() {
           <Button
             type="submit"
             variant="contained"
-            color="primary"
+            color={mode === 'auto' ? 'success' : 'primary'}
             disabled={!inhabitantCnt || (mode === 'direct' && !file) || loading}
           >
-            {loading ? 'Saqlanmoqda...' : mode === 'xatlov' ? "Xatlovga qo'shish" : t('buttons.saveChanges')}
+            {loading ? 'Saqlanmoqda...' : mode === 'xatlov' ? "Xatlovga qo'shish" : mode === 'auto' ? 'Tasdiqlash' : t('buttons.saveChanges')}
           </Button>
         </DialogActions>
       </form>

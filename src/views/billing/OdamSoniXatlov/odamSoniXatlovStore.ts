@@ -144,6 +144,8 @@ const useOdamSoniXatlovStore = create<XatlovState>((set, get) => ({
           mahallaId: row.mahallaId,
           mahallaName: row.mahallaName
         },
+        from: row.from,
+        date: row.date,
         status: !row.document_id ? 'yangi' : 'xujjat yaratilgan'
       }));
 
